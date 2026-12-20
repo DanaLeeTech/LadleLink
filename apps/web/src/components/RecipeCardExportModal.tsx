@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { Recipe } from "@ladlelink/types";
+import { splitBySection, resolveStoredPhotos, withStepGroupStarts } from "@ladlelink/types";
 import type { ScaledIngredient } from "@ladlelink/scaling";
 import {
   DEFAULT_RECIPE_CARD_COLORS,
+  QR_OMITTED_NOTICE,
   RECIPE_CARD_HEIGHT,
   RECIPE_CARD_WIDTH,
   buildExportPayload,
@@ -13,24 +15,43 @@ import {
   slugFilename,
   type RecipeCardColors,
 } from "../lib/recipe-card-export";
+import { formatTemperatures, type TempUnit } from "../lib/temperature";
+import { photoReadUrl } from "../lib/photo-proxy";
 
 interface Props {
   recipe: Recipe;
   scaled: ScaledIngredient[];
   servings: number;
+  temperatureDefaultUnit?: TempUnit;
   onClose: () => void;
 }
 
-export function RecipeCardExportModal({ recipe, scaled, servings, onClose }: Props) {
+export function RecipeCardExportModal({
+  recipe,
+  scaled,
+  servings,
+  temperatureDefaultUnit,
+  onClose,
+}: Props) {
   const cardRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const [colors, setColors] = useState<RecipeCardColors>(DEFAULT_RECIPE_CARD_COLORS);
   const [qrUrl, setQrUrl] = useState<string | null>(null);
+  const [qrNotice, setQrNotice] = useState<string | null>(null);
+  const [qrReady, setQrReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [previewScale, setPreviewScale] = useState(0.28);
+  const [previewPhotoFailed, setPreviewPhotoFailed] = useState(false);
+  const coverPhoto =
+    resolveStoredPhotos(recipe.photos, recipe.photoPath, recipe.imageUrl)[0] ?? null;
+  const previewPhoto = coverPhoto ? photoReadUrl(coverPhoto) : null;
+
+  useEffect(() => {
+    setPreviewPhotoFailed(false);
+  }, [coverPhoto]);
 
   const payload = useMemo(
     () => buildExportPayload(recipe, scaled, servings),
@@ -38,18 +59,40 @@ export function RecipeCardExportModal({ recipe, scaled, servings, onClose }: Pro
   );
 
   const ingredientLines = useMemo(() => scaled.map((ing) => formatIngredientLine(ing)), [scaled]);
+  const stepLines = useMemo(
+    () => recipe.steps.map((step) => formatTemperatures(step, temperatureDefaultUnit)),
+    [recipe.steps, temperatureDefaultUnit]
+  );
+  const ingredientGroups = useMemo(
+    () => splitBySection("ingredients", ingredientLines, recipe.sections ?? []),
+    [ingredientLines, recipe.sections]
+  );
+  const stepGroups = useMemo(
+    () => withStepGroupStarts(splitBySection("steps", stepLines, recipe.sections ?? [])),
+    [stepLines, recipe.sections]
+  );
 
   const dense =
     ingredientLines.length + recipe.steps.length > 18 || recipe.steps.some((s) => s.length > 160);
 
   useEffect(() => {
     let cancelled = false;
+    setQrReady(false);
+    setQrUrl(null);
+    setQrNotice(null);
     void generateQrDataUrl(payload)
-      .then(({ dataUrl }) => {
-        if (!cancelled) setQrUrl(dataUrl);
+      .then((result) => {
+        if (cancelled) return;
+        setQrUrl(result.dataUrl);
+        setQrNotice(result.notice);
+        setQrReady(true);
       })
-      .catch((err: Error) => {
-        if (!cancelled) setError(err.message || "Could not generate QR code");
+      .catch(() => {
+        if (cancelled) return;
+        // A QR problem never blocks the PNG: the full recipe is in its metadata.
+        setQrUrl(null);
+        setQrNotice(QR_OMITTED_NOTICE);
+        setQrReady(true);
       });
     return () => {
       cancelled = true;
@@ -90,7 +133,7 @@ export function RecipeCardExportModal({ recipe, scaled, servings, onClose }: Pro
   }
 
   async function onDownload() {
-    if (!qrUrl) return;
+    if (!qrReady) return;
     setBusy(true);
     setError(null);
     try {
@@ -98,8 +141,11 @@ export function RecipeCardExportModal({ recipe, scaled, servings, onClose }: Pro
         title: recipe.title,
         ingredients: ingredientLines,
         steps: recipe.steps,
+        sections: recipe.sections,
+        temperatureDefaultUnit,
         colors,
         qrDataUrl: qrUrl,
+        coverPhotoUrl: coverPhoto,
         payload,
         dense,
       });
@@ -131,8 +177,8 @@ export function RecipeCardExportModal({ recipe, scaled, servings, onClose }: Pro
             Export image
           </h2>
           <p className="lede">
-            1080×1920 recipe card. Notes and source link are stored in the QR and file data, not
-            shown on the card.
+            1080×1920 recipe card. Notes and source link are stored in the file data (and the QR
+            when it fits), not shown on the card.
           </p>
         </div>
 
@@ -163,16 +209,42 @@ export function RecipeCardExportModal({ recipe, scaled, servings, onClose }: Pro
                   <h1 className="recipe-card-title" style={{ color: colors.title }}>
                     {recipe.title}
                   </h1>
+                  {previewPhoto && !previewPhotoFailed && (
+                    <img
+                      className="recipe-card-photo"
+                      src={previewPhoto}
+                      alt=""
+                      onError={() => setPreviewPhotoFailed(true)}
+                    />
+                  )}
 
                   <h2 className="recipe-card-section" style={{ color: colors.section }}>
                     Ingredients
                   </h2>
-                  <div className="recipe-card-ingredients-row">
-                    <ul className="recipe-card-ingredients">
-                      {ingredientLines.map((line, i) => (
-                        <li key={i}>{line}</li>
+                  <div
+                    className={`recipe-card-ingredients-row${
+                      qrUrl ? "" : " recipe-card-ingredients-row--no-qr"
+                    }`}
+                  >
+                    <div className="recipe-card-ingredients-groups">
+                      {ingredientGroups.map((group, gi) => (
+                        <Fragment key={gi}>
+                          {group.title && (
+                            <h3
+                              className="recipe-card-subsection"
+                              style={{ color: colors.section }}
+                            >
+                              {group.title}
+                            </h3>
+                          )}
+                          <ul className="recipe-card-ingredients">
+                            {group.items.map((line, i) => (
+                              <li key={i}>{line}</li>
+                            ))}
+                          </ul>
+                        </Fragment>
                       ))}
-                    </ul>
+                    </div>
                     {qrUrl ? (
                       <div className="recipe-card-qr-block">
                         <img
@@ -193,16 +265,31 @@ export function RecipeCardExportModal({ recipe, scaled, servings, onClose }: Pro
                   <h2 className="recipe-card-section" style={{ color: colors.section }}>
                     Steps
                   </h2>
-                  <ol className="recipe-card-steps">
-                    {recipe.steps.map((step, i) => (
-                      <li key={i}>
-                        <span className="recipe-card-step-num" style={{ color: colors.section }}>
-                          {i + 1}
-                        </span>
-                        <span>{step}</span>
-                      </li>
-                    ))}
-                  </ol>
+                  {stepGroups.map((group, gi) => (
+                    <Fragment key={gi}>
+                      {group.title && (
+                        <h3
+                          className="recipe-card-subsection recipe-card-subsection--step"
+                          style={{ color: colors.section }}
+                        >
+                          {group.title}
+                        </h3>
+                      )}
+                      <ol className="recipe-card-steps" start={group.start}>
+                        {group.items.map((step, i) => (
+                          <li key={i}>
+                            <span
+                              className="recipe-card-step-num"
+                              style={{ color: colors.section }}
+                            >
+                              {group.start + i}
+                            </span>
+                            <span>{step}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </Fragment>
+                  ))}
                 </div>
               </div>
             </div>
@@ -231,10 +318,21 @@ export function RecipeCardExportModal({ recipe, scaled, servings, onClose }: Pro
               ))}
             </div>
 
+            {qrNotice && (
+              <p className="hint" role="status">
+                {qrNotice}
+              </p>
+            )}
+
             {error && <p className="error">{error}</p>}
 
             <div className="toolbar">
-              <button className="btn" type="button" onClick={onDownload} disabled={busy || !qrUrl}>
+              <button
+                className="btn"
+                type="button"
+                onClick={onDownload}
+                disabled={busy || !qrReady}
+              >
                 {busy ? "Exporting…" : "Download PNG"}
               </button>
               <button className="btn secondary" type="button" onClick={onClose}>

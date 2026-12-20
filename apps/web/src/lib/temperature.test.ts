@@ -1,7 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  defaultTemperatureUnit,
   formatTemperature,
+  formatTemperatures,
   splitTemperatures,
   temperatureCycle,
   type TemperatureSegment,
@@ -141,5 +143,33 @@ describe("temperatureCycle", () => {
 
   it("always cycles all three when the recipe wrote the temperature in K", () => {
     assert.deepEqual(temperatureCycle(temperature("300K"), false), ["k", "c", "f"]);
+  });
+});
+
+describe("default temperature units", () => {
+  it("defaults to Celsius in °C display regions, whatever the recipe region", () => {
+    for (const region of ["au", "metric", "uk", "jp"] as const) {
+      assert.equal(defaultTemperatureUnit(region), "c", region);
+    }
+    assert.equal(defaultTemperatureUnit("us"), undefined);
+    assert.equal(defaultTemperatureUnit("au", true), undefined);
+  });
+
+  it("converts glueless °F and °F ranges to °C but leaves non-temperatures alone", () => {
+    assert.equal(formatTemperatures("air fry at 380F.", "c"), "air fry at 193C.");
+    assert.equal(formatTemperatures("350f then 350 °F", "c"), "177c then 177 °C");
+    assert.equal(formatTemperatures("Set 350-375F.", "c"), "Set 177-191C.");
+    assert.equal(
+      formatTemperatures("Add 5 fl oz of F-word fun.", "c"),
+      "Add 5 fl oz of F-word fun."
+    );
+    assert.equal(
+      formatTemperatures("Bake at 180C and finish at 300K.", "c"),
+      "Bake at 180C and finish at 300K."
+    );
+  });
+
+  it("keeps authored text when no default unit is set", () => {
+    assert.equal(formatTemperatures("air fry at 380F.", undefined), "air fry at 380F.");
   });
 });

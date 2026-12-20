@@ -4,7 +4,13 @@ import type {
   MeasurementPrefs,
   Recipe,
 } from "@ladlelink/types";
-import { DEFAULT_MEASUREMENT_PREFS } from "@ladlelink/types";
+import {
+  displayRegionFor,
+  isMeasurementRegion,
+  legacyPrefsForRegion,
+  needsRegionMigration,
+  normaliseMeasurementPrefs,
+} from "@ladlelink/units";
 import type { DataSourceMode, DockerConfig, RecipeConflict } from "./repository";
 
 export interface RecipeMeta {
@@ -97,11 +103,36 @@ export async function saveSyncMeta(meta: SyncMeta): Promise<void> {
 }
 
 export async function loadMeasurementPrefs(): Promise<MeasurementPrefs> {
-  return getSetting("measurement", { ...DEFAULT_MEASUREMENT_PREFS });
+  const raw = await getSetting<unknown>("measurement", null);
+  const prefs = normaliseMeasurementPrefs(raw);
+  // Once on load: older browser storage gets its region fields written back.
+  if (raw == null || needsRegionMigration(raw)) {
+    await setSetting("measurement", prefs);
+  }
+  return prefs;
 }
 
-export async function saveMeasurementPrefs(prefs: MeasurementPrefs): Promise<void> {
-  await setSetting("measurement", prefs);
+export async function saveMeasurementPrefs(prefs: MeasurementPrefs): Promise<MeasurementPrefs> {
+  const current = normaliseMeasurementPrefs(await getSetting<unknown>("measurement", null));
+  const incoming = (
+    prefs && typeof prefs === "object" ? prefs : {}
+  ) as Partial<MeasurementPrefs>;
+  const merged: Partial<MeasurementPrefs> = { ...current, ...incoming };
+  if (!isMeasurementRegion(incoming.displayRegion)) {
+    const legacy = { ...merged, displayRegion: undefined };
+    delete legacy.displayRegion;
+    merged.displayRegion = displayRegionFor(legacy);
+  }
+  if (!isMeasurementRegion(incoming.defaultRecipeRegion)) {
+    merged.defaultRecipeRegion = isMeasurementRegion(current.defaultRecipeRegion)
+      ? current.defaultRecipeRegion
+      : merged.displayRegion;
+  }
+  const next = normaliseMeasurementPrefs(merged);
+  const region = displayRegionFor(next);
+  Object.assign(next, legacyPrefsForRegion(region), { displayRegion: region });
+  await setSetting("measurement", next);
+  return next;
 }
 
 export async function loadConflicts(): Promise<RecipeConflict[]> {
@@ -110,6 +141,13 @@ export async function loadConflicts(): Promise<RecipeConflict[]> {
 
 export async function saveConflicts(conflicts: RecipeConflict[]): Promise<void> {
   await setSetting("conflicts", conflicts);
+}
+
+/** Main list order: newest added first, never moved by edits or reimports. */
+export function sortRecipesByDateAdded(recipes: Recipe[]): Recipe[] {
+  return [...recipes].sort(
+    (a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)
+  );
 }
 
 export async function listLocalRecipes(q?: string): Promise<Recipe[]> {
@@ -128,7 +166,7 @@ export async function listLocalRecipes(q?: string): Promise<Recipe[]> {
         (r.notes || "").toLowerCase().includes(needle)
     );
   }
-  return recipes.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return sortRecipesByDateAdded(recipes);
 }
 
 export async function getLocalRecipe(id: string): Promise<Recipe | undefined> {
@@ -188,7 +226,7 @@ export async function removeMeta(id: string): Promise<void> {
 
 export async function exportLocal(): Promise<ExportPayload> {
   const recipes = await listLocalRecipes();
-  const measurement = await loadMeasurementPrefs();
+  const measurement = normaliseMeasurementPrefs(await loadMeasurementPrefs());
   return {
     version: 1,
     exportedAt: new Date().toISOString(),
@@ -220,7 +258,10 @@ export async function replaceAllLocal(
     });
   }
   if (measurement) {
-    await tx.objectStore("settings").put({ key: "measurement", value: measurement });
+    const next = normaliseMeasurementPrefs(measurement);
+    const region = displayRegionFor(next);
+    Object.assign(next, legacyPrefsForRegion(region), { displayRegion: region });
+    await tx.objectStore("settings").put({ key: "measurement", value: next });
   }
   await tx.done;
 }

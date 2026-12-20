@@ -3,8 +3,9 @@ import type { ParsedRecipe, RecipeSection } from "@ladlelink/types";
 import {
   asStringArray,
   cleanRecipeText,
+  leadingStepNumber,
   parseIngredientLine,
-  parseServings,
+  parseServingsValue,
 } from "./ingredient-line.js";
 import { resolvePhotoUrls } from "./photo-url.js";
 
@@ -27,7 +28,7 @@ function unwrapGraph(data: unknown): unknown[] {
 
 /**
  * Flatten `recipeInstructions` into steps, keeping HowToSection headings as
- * section rows ("For the icing").
+ * section rows ("For the icing") and their first position/leading step number.
  */
 export function instructionsWithSections(value: unknown): {
   steps: string[];
@@ -36,14 +37,34 @@ export function instructionsWithSections(value: unknown): {
   const steps: string[] = [];
   const sections: RecipeSection[] = [];
 
-  const walk = (node: unknown) => {
+  const positionNumber = (value: unknown): number | null => {
+    const n = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+    return Number.isInteger(n) && n > 0 ? n : null;
+  };
+
+  const addStepNumber = (section: RecipeSection | null, number: number | null) => {
+    if (number == null) return;
+    if (section) {
+      if (section.start == null) section.start = number;
+      return;
+    }
+    if (steps.length === 1 && number !== 1) {
+      sections.unshift({ kind: "steps", at: 0, title: "", start: number });
+    }
+  };
+
+  const walk = (node: unknown, section: RecipeSection | null) => {
     if (!node) return;
     if (typeof node === "string") {
-      steps.push(...asStringArray(node));
+      for (const raw of asStringArray(node)) {
+        const number = leadingStepNumber(raw);
+        steps.push(raw);
+        addStepNumber(section, number);
+      }
       return;
     }
     if (Array.isArray(node)) {
-      node.forEach(walk);
+      node.forEach((item) => walk(item, section));
       return;
     }
     if (typeof node !== "object") return;
@@ -52,18 +73,26 @@ export function instructionsWithSections(value: unknown): {
     const children = obj.itemListElement ?? obj.steps;
     if (children) {
       const name = typeof obj.name === "string" ? cleanRecipeText(obj.name) : "";
-      if (name) sections.push({ kind: "steps", at: steps.length, title: name });
-      walk(children);
+      let nextSection = section;
+      if (name) {
+        const created: RecipeSection = { kind: "steps", at: steps.length, title: name };
+        sections.push(created);
+        nextSection = created;
+      }
+      walk(children, nextSection);
       return;
     }
-    if (typeof obj.text === "string") {
-      steps.push(...asStringArray(obj.text));
-      return;
-    }
-    if (typeof obj.name === "string") steps.push(...asStringArray(obj.name));
+    const rawText =
+      typeof obj.text === "string" ? obj.text : typeof obj.name === "string" ? obj.name : "";
+    if (!rawText) return;
+    const number = positionNumber(obj.position) ?? leadingStepNumber(rawText);
+    const cleaned = asStringArray(rawText);
+    if (!cleaned.length) return;
+    steps.push(...cleaned);
+    addStepNumber(section, number);
   };
 
-  walk(value);
+  walk(value, null);
   return { steps, sections };
 }
 
@@ -97,10 +126,12 @@ function recipeFromJsonLd(
   const photoUrl = photoUrlCandidates[0] ?? null;
 
   const title = String(obj.name ?? obj.headline ?? "Untitled recipe").trim();
+  const sourceServings = parseServingsValue(obj.recipeYield ?? obj.yield);
 
   return {
     title,
-    servings: parseServings(obj.recipeYield ?? obj.yield ?? 1),
+    servings: sourceServings ?? 1,
+    servingsFromSource: sourceServings != null,
     ingredients: ingredientLines.map(parseIngredientLine),
     steps,
     ...(sections.length ? { sections } : {}),

@@ -19,6 +19,7 @@ import {
   mlPerCup,
   pluralProduceName,
   pluralUnitLabel,
+  preferredUnitFor,
   resolveConversionName,
   resolveDensity,
   resolvePieceGrams,
@@ -510,6 +511,36 @@ describe("conversion keys", () => {
     expect(lookupDensity("spice")?.densityGPerMl).toBeCloseTo(0.25, 3);
   });
 
+  it("gives garam masala and unlisted spice blends a ground-spice density", () => {
+    expect(lookupDensity("garam masala")).toMatchObject({ key: "spice", kind: "dry" });
+    expect(lookupDensity("garam masala")?.densityGPerMl).toBeCloseTo(0.4, 3);
+    expect(lookupDensity("garam masala powder")?.densityGPerMl).toBeCloseTo(0.4, 3);
+    expect(lookupDensity("chaat masala")?.densityGPerMl).toBeCloseTo(0.4, 3);
+    expect(lookupDensity("tandoori spice blend")?.densityGPerMl).toBeCloseTo(0.4, 3);
+    expect(lookupDensity("asafoetida powder")?.densityGPerMl).toBeCloseTo(0.4, 3);
+
+    // Named entries and truly unknown items keep their own results.
+    expect(lookupDensity("cocoa powder")?.key).toBe("cocoa");
+    expect(lookupDensity("cocoa powder")?.densityGPerMl).toBeCloseTo(0.41, 3);
+    expect(lookupDensity("baking powder")?.key).toBe("baking powder");
+    expect(lookupDensity("baking powder")?.densityGPerMl).toBeCloseTo(0.8, 3);
+    expect(lookupDensity("icing sugar")?.key).toBe("powdered sugar");
+    expect(lookupDensity("milk powder")?.key).toBe("milk");
+    expect(lookupDensity("xyzzy mystery powder")).toBeNull();
+  });
+
+  it("uses the name's ground-spice row over a generic spice conversionKey", () => {
+    const tsp: Ingredient = {
+      quantity: 1,
+      unit: "tsp",
+      name: "garam masala",
+      conversionKey: "spice",
+    };
+    const result = convertIngredient(tsp, "g", metric);
+    expect(result.needsDensity).toBeUndefined();
+    expect(result.quantity).toBeCloseTo(2, 1);
+  });
+
   it("keeps tarragon on its own herb row, apart from the spice catch-all", () => {
     expect(inferConversionKey("tarragon")).toBe("herb");
     expect(inferConversionKey("fresh tarragon")).toBe("herb");
@@ -687,5 +718,104 @@ describe("expanded units", () => {
     const egg = convertIngredient({ quantity: 2, unit: "", name: "egg" }, "g", metric);
     expect(egg.unit).toBe("g");
     expect(egg.quantity).toBe(100);
+  });
+});
+
+describe("solid chocolate and cocoa density", () => {
+  const dana: MeasurementPrefs = {
+    ...DEFAULT_MEASUREMENT_PREFS,
+    displayRegion: "au",
+    defaultRecipeRegion: "au",
+    dryPreferredUnit: "g",
+    wetPreferredUnit: "ml",
+  };
+
+  it("maps every solid chocolate form to the chocolate chips density", () => {
+    for (const name of [
+      "melting chocolate",
+      "chocolate melts",
+      "chocolate wafers",
+      "melting chocolate wafers",
+      "chocolate buttons",
+      "chopped chocolate",
+      "grated chocolate",
+      "dark chocolate",
+      "milk chocolate",
+      "white chocolate",
+      "semi-sweet chocolate",
+      "chocolate chunks",
+      "chocolate chips",
+      "choc chips",
+      "dark melting chocolate",
+      "white chocolate chips",
+      "semi-sweet chocolate chunks",
+    ]) {
+      expect(lookupDensity(name), name).toMatchObject({
+        key: "chocolate_chips",
+        densityGPerMl: 0.9375,
+      });
+      expect(inferConversionKey(name), name).toBe("chocolate chips");
+    }
+    expect(lookupDensity("milk chocolate")?.key).not.toBe("milk");
+    expect(lookupDensity("choc chips")?.key).not.toBe("chips");
+  });
+
+  it("shows solid chocolate in grams for 1/2 US cup", () => {
+    const chocolate: Ingredient = {
+      quantity: 0.5,
+      unit: "cup",
+      name: "Melting Chocolate",
+      conversionKey: "milk",
+    };
+    expect(preferredUnitFor(chocolate, dana)).toBe("g");
+    const converted = convertIngredient(chocolate, "g", us);
+    expect(converted).toMatchObject({ quantity: 113, unit: "g" });
+    expect(converted.needsDensity).toBeUndefined();
+  });
+
+  it("maps cocoa powders to cocoa and leaves drinks/syrups/spreads off solid chocolate", () => {
+    for (const name of [
+      "cocoa powder",
+      "cacao powder",
+      "drinking chocolate",
+      "hot chocolate powder",
+      "chocolate powder",
+      "Milo",
+    ]) {
+      expect(lookupDensity(name), name).toMatchObject({ key: "cocoa", densityGPerMl: 0.41 });
+    }
+    expect(lookupDensity("chocolate milk")?.key).toBe("chocolate_milk");
+    expect(lookupDensity("chocolate syrup")?.key).toBe("chocolate_syrup");
+    expect(lookupDensity("chocolate spread")?.key).not.toBe("chocolate_chips");
+    expect(lookupDensity("hot chocolate drink")?.key).not.toBe("chocolate_chips");
+    const milo = convertIngredient(
+      { quantity: 1, unit: "tsp", name: "Milo", conversionKey: "cocoa" },
+      "g",
+      us
+    );
+    expect(milo).toMatchObject({ unit: "g", kind: "dry" });
+    expect(milo.quantity).toBeGreaterThan(1.8);
+    expect(milo.quantity).toBeLessThan(2.2);
+  });
+
+  it("lets the name beat an unrelated conversionKey", () => {
+    const cacao = convertIngredient(
+      {
+        quantity: 1,
+        unit: "tbsp",
+        name: "Cacao Powder ( or cocoa powder)",
+        conversionKey: "spice",
+      },
+      "g",
+      us
+    );
+    expect(cacao).toMatchObject({ unit: "g" });
+    expect(cacao.quantity).toBeCloseTo(6.06, 2);
+    const chocolate = convertIngredient(
+      { quantity: 0.5, unit: "cup", name: "Milk Chocolate", conversionKey: "spice" },
+      "g",
+      us
+    );
+    expect(chocolate).toMatchObject({ quantity: 113, unit: "g" });
   });
 });

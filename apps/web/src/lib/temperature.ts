@@ -3,6 +3,8 @@
  * become tappable in the reader. Only these number + unit pairs count; a
  * number with no c/f/k letter is left alone.
  */
+import type { MeasurementRegion } from "@ladlelink/types";
+
 export type TempUnit = "c" | "f" | "k";
 
 export interface TemperatureToken {
@@ -96,4 +98,27 @@ export function temperatureCycle(token: TemperatureToken, includeKelvin: boolean
     return [...CYCLE.slice(start), ...CYCLE.slice(0, start)];
   }
   return token.unit === "c" ? ["c", "f"] : ["f", "c"];
+}
+
+/**
+ * Default display unit for temperatures in steps and notes. °C display regions
+ * show authored °F as °C; US display keeps the authored unit, as does Show original.
+ */
+export function defaultTemperatureUnit(
+  displayRegion: MeasurementRegion,
+  showOriginal = false
+): TempUnit | undefined {
+  if (showOriginal) return undefined;
+  return displayRegion === "us" ? undefined : "c";
+}
+
+/** Plain-text temperatures (for the exported card) with the reader's default unit. */
+export function formatTemperatures(text: string, defaultUnit?: TempUnit): string {
+  return splitTemperatures(text)
+    .map((segment) => {
+      if (segment.type === "text") return segment.text;
+      const unit = defaultUnit === "c" && segment.token.unit === "f" ? "c" : segment.token.unit;
+      return formatTemperature(segment.token, unit);
+    })
+    .join("");
 }

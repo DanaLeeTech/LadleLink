@@ -1,6 +1,6 @@
 import * as cheerio from "cheerio";
 import type { ParsedRecipe } from "@ladlelink/types";
-import { parseIngredientLine, parseServings } from "./ingredient-line.js";
+import { leadingStepNumber, parseIngredientLine, parseServingsValue } from "./ingredient-line.js";
 import { resolvePhotoUrls } from "./photo-url.js";
 
 export function parseMicrodata(html: string, sourceUrl: string): ParsedRecipe | null {
@@ -19,9 +19,11 @@ export function parseMicrodata(html: string, sourceUrl: string): ParsedRecipe | 
     .map((el) => parseIngredientLine($(el).text()));
 
   const steps: string[] = [];
-  const sections: ParsedRecipe["sections"] = [];
+  const sections: NonNullable<ParsedRecipe["sections"]> = [];
   const seen = new Set<string>();
   let currentTitle: string | null = null;
+  let currentSection: (typeof sections)[number] | null = null;
+  let untitledStart: number | null = null;
 
   const instructionEls = recipeEl
     .find('[itemprop="recipeInstructions"] [itemprop="text"], [itemprop="recipeInstructions"] li')
@@ -33,6 +35,7 @@ export function parseMicrodata(html: string, sourceUrl: string): ParsedRecipe | 
     if ($el.find('[itemprop="text"], li').length) continue;
     const stepText = $el.text().replace(/\s+/g, " ").trim();
     if (!stepText || stepText.length >= 2000 || seen.has(stepText)) continue;
+    const stepNumber = leadingStepNumber(stepText);
 
     // Group steps under their HowToSection name ("For the icing").
     const $section = $el.parents('[itemtype*="HowToSection"]').first();
@@ -41,13 +44,25 @@ export function parseMicrodata(html: string, sourceUrl: string): ParsedRecipe | 
         $section.find('[itemprop="name"]').first().text().replace(/\s+/g, " ").trim() ||
         $section.find("h1, h2, h3, h4, h5, h6").first().text().replace(/\s+/g, " ").trim();
       if (title && title !== currentTitle) {
-        sections.push({ kind: "steps", at: steps.length, title });
+        const created = { kind: "steps" as const, at: steps.length, title };
+        sections.push(created);
         currentTitle = title;
+        currentSection = created;
       }
     }
 
     seen.add(stepText);
     steps.push(stepText);
+    if (stepNumber != null) {
+      if (currentSection) {
+        if (currentSection.start == null) currentSection.start = stepNumber;
+      } else if (untitledStart == null) {
+        untitledStart = stepNumber;
+      }
+    }
+  }
+  if (!sections.length && untitledStart != null && untitledStart !== 1) {
+    sections.push({ kind: "steps", at: 0, title: "", start: untitledStart });
   }
 
   if (!instructionEls.length) {
@@ -61,6 +76,7 @@ export function parseMicrodata(html: string, sourceUrl: string): ParsedRecipe | 
   }
 
   const yieldText = recipeEl.find('[itemprop="recipeYield"]').first().text();
+  const sourceServings = parseServingsValue(yieldText);
   const itempropImages = recipeEl
     .find('[itemprop="image"]')
     .toArray()
@@ -76,7 +92,8 @@ export function parseMicrodata(html: string, sourceUrl: string): ParsedRecipe | 
 
   return {
     title,
-    servings: parseServings(yieldText || 1),
+    servings: sourceServings ?? 1,
+    servingsFromSource: sourceServings != null,
     ingredients,
     steps,
     ...(sections.length ? { sections } : {}),

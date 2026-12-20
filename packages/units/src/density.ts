@@ -48,8 +48,8 @@ const HAND_DENSITY_OVERRIDES: DensityEntry[] = [
     key: "butter",
     aliases: ["butter", "unsalted butter", "salted butter", "softened butter", "melted butter"],
     densityGPerMl: 0.911,
-    kind: "wet",
-  },
+    kind: "dry",
+  }, // solid fat: dry/mass defaults (melted butter stays on this row too)
   {
     key: "oil",
     aliases: [
@@ -141,7 +141,18 @@ const HAND_DENSITY_OVERRIDES: DensityEntry[] = [
   },
   {
     key: "cocoa",
-    aliases: ["cocoa", "cocoa powder", "unsweetened cocoa"],
+    aliases: [
+      "cocoa",
+      "cocoa powder",
+      "unsweetened cocoa",
+      "unsweetened cocoa powder",
+      "cacao",
+      "cacao powder",
+      "drinking chocolate",
+      "hot chocolate powder",
+      "chocolate powder",
+      "milo",
+    ],
     densityGPerMl: 0.41,
     kind: "dry",
   },
@@ -182,6 +193,26 @@ const HAND_DENSITY_OVERRIDES: DensityEntry[] = [
     kind: "other",
   },
   {
+    key: "puffed rice cereal",
+    aliases: [
+      "puffed rice cereal",
+      "puffed rice",
+      "rice bubbles",
+      "rice bubble cereal",
+      "rice krispies",
+      "rice krispie",
+      "rice krispies cereal",
+    ],
+    densityGPerMl: 0.12,
+    kind: "dry",
+  }, // ~30 g per Australian cup
+  {
+    key: "cornflakes",
+    aliases: ["cornflakes", "corn flakes", "cornflake cereal", "corn flakes cereal"],
+    densityGPerMl: 0.12,
+    kind: "dry",
+  }, // ~30 g per Australian cup
+  {
     key: "rice",
     aliases: ["rice", "white rice", "uncooked rice"],
     densityGPerMl: 0.7708,
@@ -198,6 +229,62 @@ const HAND_DENSITY_OVERRIDES: DensityEntry[] = [
    * Catch-all for dried herbs & ground spices (~1 g/tsp leafy herbs).
    * Fresh soft herbs (basil, parsley, cilantro) stay on their own rows.
    */
+  {
+    // Ground/powdered spices are denser than leafy herbs (~2 g per tsp). Same
+    // conversion key "spice" so inferred keys and labels stay unchanged.
+    key: "spice",
+    aliases: [
+      "ground spice",
+      "ground spices",
+      "paprika",
+      "smoked paprika",
+      "cumin",
+      "ground cumin",
+      "garlic powder",
+      "onion powder",
+      "chili powder",
+      "chilli powder",
+      "cayenne",
+      "cayenne pepper",
+      "cinnamon",
+      "ground cinnamon",
+      "turmeric",
+      "ground turmeric",
+      "nutmeg",
+      "ground nutmeg",
+      "allspice",
+      "ground allspice",
+      "cardamom",
+      "ground cardamom",
+      "cloves",
+      "ground cloves",
+      "five spice",
+      "five-spice",
+      "chinese five spice",
+      "mixed spice",
+      "curry powder",
+      "garam masala",
+      "garam masala powder",
+      "ground ginger",
+      "ginger powder",
+      "coriander powder",
+      "ground coriander",
+      "dhania powder",
+      "white pepper",
+      "ground white pepper",
+      "mace",
+      "ground mace",
+      "mustard powder",
+      "celery seeds",
+      "caraway seeds",
+      "anise seeds",
+      "star anise",
+      "ground star anise",
+      "fennel seeds",
+    ],
+    densityGPerMl: 0.4,
+    kind: "dry",
+  },
   {
     key: "spice",
     aliases: [
@@ -220,28 +307,13 @@ const HAND_DENSITY_OVERRIDES: DensityEntry[] = [
       "marjoram",
       "italian seasoning",
       "herbes de provence",
-      "paprika",
-      "smoked paprika",
-      "cumin",
-      "ground cumin",
-      "garlic powder",
-      "onion powder",
-      "chili powder",
-      "chilli powder",
       "chili flakes",
       "chilli flakes",
       "red pepper flakes",
       "crushed red pepper",
-      "cayenne",
-      "cinnamon",
-      "ground cinnamon",
-      "turmeric",
-      "nutmeg",
-      "ground nutmeg",
       "bay leaf",
       "bay leaves",
       "dried bay leaf",
-      "ground coriander",
       "coriander seeds",
     ],
     densityGPerMl: 0.25,
@@ -254,6 +326,28 @@ const HAND_DENSITY_OVERRIDES: DensityEntry[] = [
  * resolve (aubergine → eggplant, prawn → shrimp, etc.).
  */
 const EXTRA_DENSITY_ALIASES: Record<string, string[]> = {
+  chocolate_chips: [
+    "melting chocolate",
+    "chocolate melts",
+    "chocolate melt",
+    "chocolate wafers",
+    "chocolate wafer",
+    "melting chocolate wafers",
+    "melting chocolate wafer",
+    "chocolate buttons",
+    "chocolate button",
+    "chopped chocolate",
+    "grated chocolate",
+    "dark chocolate",
+    "milk chocolate",
+    "white chocolate",
+    "semi-sweet chocolate",
+    "semisweet chocolate",
+    "semi sweet chocolate",
+    "chocolate chunks",
+    "chocolate chunk",
+    "choc chips",
+  ],
   eggplant: ["aubergine", "aubergines"],
   zucchini: ["courgette", "courgettes"],
   beets: ["beet", "beetroot", "beetroots"],
@@ -302,6 +396,24 @@ export const DENSITY_TABLE: DensityEntry[] = withExtraAliases([
   ...GENERATED_DENSITY_TABLE.filter((e) => !overrideKeys.has(e.key)),
 ]);
 
+/** Ground spice blends (~2 g per tsp) that the table has no named row for. */
+const GROUND_SPICE_CATCH_ALL: DensityEntry = {
+  key: "spice",
+  aliases: [],
+  densityGPerMl: 0.4,
+  kind: "dry",
+};
+
+const SPICE_POWDER_WORD =
+  /\b(?:masala|spice|spices|seasoning|curry|paprika|cumin|coriander|chilli|chili|cayenne|pepper|turmeric|cinnamon|nutmeg|cardamom|cloves?|allspice|ginger|garlic|onion|mustard|celery|fennel|fenugreek|sumac|za'?atar|harissa|saffron|mace|anise|star\s+anise|asafoetida|hing|tandoori|biryani|ras\s+el\s+hanout|baharat|panch\s+phoron|taco|fajita|cajun|jerk|barbecue|bbq|ranch|poultry|herbs?|oregano|thyme|rosemary|sage|marjoram|bay|dill|mint|parsley|basil|tarragon|kitchen\s+king|old\s+bay|lemon\s+pepper|chaat)\b/i;
+
+/** Name clearly reads as a ground spice or spice blend (not cocoa, baking powder, etc.). */
+function isGroundSpiceBlendName(name: string): boolean {
+  if (/\b(?:masala|spice\s+(?:blend|mix)|seasoning|curry\s+powder)\b/i.test(name)) return true;
+  if (/\bground\b/i.test(name)) return true;
+  return /\bpowder\b/i.test(name) && SPICE_POWDER_WORD.test(name);
+}
+
 function normalizeName(name: string): string {
   return name
     .toLowerCase()
@@ -330,6 +442,7 @@ export function lookupDensity(name: string): DensityEntry | null {
       }
     }
   }
+  if (!best && isGroundSpiceBlendName(n)) return GROUND_SPICE_CATCH_ALL;
   return best;
 }
 

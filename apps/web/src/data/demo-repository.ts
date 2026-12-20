@@ -11,8 +11,18 @@ import type {
   Recipe,
   RecipeInput,
 } from "@ladlelink/types";
+import {
+  photoCoverFields,
+  resolveInputPhotos,
+  resolveStoredPhotos,
+} from "@ladlelink/types";
+import {
+  defaultRecipeRegionFor,
+  isMeasurementRegion,
+  normalizeCountryCode,
+} from "@ladlelink/units";
 import { importRecipeInBrowser } from "../lib/demo-url-import";
-import { checkBackupPayload, validateImportRecipes } from "./recipe-validation";
+import { checkBackupPayload, cleanIngredientForStorage, validateImportRecipes } from "./recipe-validation";
 import {
   clearAllLocal,
   exportLocal,
@@ -56,18 +66,26 @@ export function createDemoRepository(): RecipeRepository {
 
     async createRecipe(input: RecipeInput) {
       const ts = nowIso();
+      const prefs = await loadMeasurementPrefs();
+      const photos = resolveInputPhotos(input);
+      const cover = photoCoverFields(photos);
       const recipe: Recipe = {
         id: newId(),
         title: input.title,
         servings: input.servings,
         steps: input.steps,
-        ingredients: input.ingredients,
+        ingredients: input.ingredients.map(cleanIngredientForStorage),
         sections: input.sections,
         tags: input.tags ?? [],
         notes: input.notes ?? null,
-        photoPath: input.photoPath ?? null,
-        imageUrl: input.imageUrl ?? null,
+        photos,
+        photoPath: cover.photoPath,
+        imageUrl: cover.imageUrl,
         sourceUrl: input.sourceUrl ?? null,
+        measurementRegion: isMeasurementRegion(input.measurementRegion)
+          ? input.measurementRegion
+          : defaultRecipeRegionFor(prefs),
+        measurementCountry: normalizeCountryCode(input.measurementCountry),
         createdAt: ts,
         updatedAt: ts,
       };
@@ -78,18 +96,36 @@ export function createDemoRepository(): RecipeRepository {
     async updateRecipe(id: string, input: RecipeInput) {
       const existing = await getLocalRecipe(id);
       if (!existing) throw new Error("Recipe not found");
+      const existingPhotos = resolveStoredPhotos(
+        existing.photos,
+        existing.photoPath,
+        existing.imageUrl
+      );
+      const photos = resolveInputPhotos(input, existingPhotos);
+      const cover = photoCoverFields(photos);
       const recipe: Recipe = {
         ...existing,
         title: input.title,
         servings: input.servings,
         steps: input.steps,
-        ingredients: input.ingredients,
+        ingredients: input.ingredients.map(cleanIngredientForStorage),
         sections: input.sections ?? existing.sections,
         tags: input.tags ?? [],
         notes: input.notes ?? null,
-        photoPath: input.photoPath ?? null,
-        imageUrl: input.imageUrl ?? existing.imageUrl ?? null,
+        photos,
+        photoPath: cover.photoPath,
+        imageUrl: cover.imageUrl,
         sourceUrl: input.sourceUrl ?? null,
+        measurementRegion:
+          input.measurementRegion === undefined
+            ? (existing.measurementRegion ?? null)
+            : isMeasurementRegion(input.measurementRegion)
+              ? input.measurementRegion
+              : null,
+        measurementCountry:
+          input.measurementCountry === undefined
+            ? (existing.measurementCountry ?? null)
+            : normalizeCountryCode(input.measurementCountry),
         updatedAt: nowIso(),
       };
       await putLocalRecipe(recipe, { dirty: false });
@@ -106,8 +142,7 @@ export function createDemoRepository(): RecipeRepository {
     getMeasurementPrefs: () => loadMeasurementPrefs(),
 
     async setMeasurementPrefs(prefs: MeasurementPrefs) {
-      await saveMeasurementPrefs(prefs);
-      return prefs;
+      return saveMeasurementPrefs(prefs);
     },
 
     exportAll: () => exportLocal(),

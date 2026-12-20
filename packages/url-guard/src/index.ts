@@ -29,6 +29,7 @@ export const USER_AGENT = "LadleLink/0.1 (+local; user-initiated recipe import; 
 export const DEFAULT_ALLOWED_PORTS = [80, 443];
 export const DEFAULT_MAX_URL_LENGTH = 2048;
 export const DEFAULT_MAX_BYTES = 5 * 1024 * 1024;
+export const DEFAULT_MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 export const DEFAULT_MAX_REDIRECTS = 5;
 export const DEFAULT_TIMEOUT_MS = 10_000;
 
@@ -76,10 +77,18 @@ export interface SafeFetchOptions extends UrlGuardOptions {
   maxBytes?: number;
   maxRedirects?: number;
   userAgent?: string;
+  headers?: Record<string, string>;
 }
 
 export interface SafeFetchResult {
   html: string;
+  finalUrl: string;
+  bytes: number;
+  contentType: string;
+}
+
+export interface SafeImageFetchResult {
+  image: Buffer;
   finalUrl: string;
   bytes: number;
   contentType: string;
@@ -228,7 +237,10 @@ interface RawResponse {
 function requestOnce(
   url: URL,
   pinnedAddress: string,
-  options: Required<Pick<SafeFetchOptions, "timeoutMs" | "maxBytes" | "userAgent">>
+  options: Required<Pick<SafeFetchOptions, "timeoutMs" | "maxBytes" | "userAgent">> & {
+    accept: string;
+    headers: Record<string, string>;
+  }
 ): Promise<RawResponse> {
   return new Promise((resolve, reject) => {
     const isHttps = url.protocol === "https:";
@@ -267,8 +279,9 @@ function requestOnce(
           method: "GET",
           headers: {
             "User-Agent": options.userAgent,
-            Accept: "text/html,application/xhtml+xml,text/plain;q=0.8",
+            Accept: options.accept,
             "Accept-Encoding": "gzip, deflate, br",
+            ...options.headers,
           },
           lookup: pinnedLookup as unknown as LookupFunction,
           servername: isHttps ? url.hostname : undefined,
@@ -299,12 +312,17 @@ function requestOnce(
           });
           response.on("end", () => {
             if (settled) return;
+            const body = decodeBody(response, Buffer.concat(chunks));
+            if (body.length > options.maxBytes) {
+              fail("response-too-large", `The response is larger than ${options.maxBytes} bytes`);
+              return;
+            }
             settled = true;
             resolve({
               status,
               location,
               contentType,
-              body: decodeBody(response, Buffer.concat(chunks)),
+              body,
             });
           });
           response.on("error", (err: Error) => fail("request-failed", err.message));
@@ -329,24 +347,51 @@ function isHtmlContentType(contentType: string): boolean {
   return value === "text/html" || value === "application/xhtml+xml";
 }
 
-/**
- * Fetch a page with the full safety guard applied. Returns the decoded HTML and
- * the final URL after redirects. Throws UnsafeUrlError when anything is unsafe.
- */
-export async function fetchHtmlSafely(
+const IMAGE_CONTENT_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/avif",
+  "image/bmp",
+]);
+
+/** Raster image types only: SVG could run scripts if opened under our origin. */
+export function isImageContentType(contentType: string): boolean {
+  const value = contentType.split(";")[0]?.trim().toLowerCase() ?? "";
+  return IMAGE_CONTENT_TYPES.has(value);
+}
+
+interface GuardedFetchConfig {
+  accept: string;
+  defaultMaxBytes: number;
+  isAllowedContentType: (contentType: string, body: Buffer) => boolean;
+  invalidContentMessage: (contentType: string) => string;
+  failureMessage: (status: number) => string;
+  allowedHost?: string;
+}
+
+async function fetchGuarded(
   raw: string,
-  options: SafeFetchOptions = {}
-): Promise<SafeFetchResult> {
+  options: SafeFetchOptions,
+  config: GuardedFetchConfig
+): Promise<{ body: Buffer; finalUrl: string; contentType: string }> {
   const maxRedirects = options.maxRedirects ?? DEFAULT_MAX_REDIRECTS;
   const settings = {
     timeoutMs: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-    maxBytes: options.maxBytes ?? DEFAULT_MAX_BYTES,
+    maxBytes: options.maxBytes ?? config.defaultMaxBytes,
     userAgent: options.userAgent ?? USER_AGENT,
+    accept: config.accept,
+    headers: options.headers ?? {},
   };
 
   let current = raw;
   for (let hop = 0; hop <= maxRedirects; hop += 1) {
     const { url, addresses } = await assertUrlSafe(current, options);
+    if (config.allowedHost && url.hostname.toLowerCase() !== config.allowedHost) {
+      throw new UnsafeUrlError("blocked-host", `Host is not allowed: ${url.hostname}`);
+    }
     const response = await requestOnce(url, addresses[0], settings);
 
     if (isRedirectStatus(response.status)) {
@@ -356,34 +401,158 @@ export async function fetchHtmlSafely(
           `HTTP ${response.status} without a Location header`
         );
       }
-      const next = new URL(response.location, url);
+      let next: URL;
+      try {
+        next = new URL(response.location, url);
+      } catch {
+        throw new UnsafeUrlError("invalid-url", "The server returned an invalid redirect address");
+      }
       current = next.href;
       continue;
     }
     if (response.status < 200 || response.status >= 300) {
-      throw new UnsafeUrlError(
-        "request-failed",
-        `Failed to fetch recipe page: HTTP ${response.status}`
-      );
+      throw new UnsafeUrlError("request-failed", config.failureMessage(response.status));
     }
-    if (!isHtmlContentType(response.contentType)) {
+    if (!config.isAllowedContentType(response.contentType, response.body)) {
       throw new UnsafeUrlError(
         "unexpected-content-type",
-        `That link did not return a web page (${response.contentType || "unknown content type"})`
+        config.invalidContentMessage(response.contentType)
       );
     }
-    const html = response.body.toString("utf8");
-    return {
-      html,
-      finalUrl: url.href,
-      bytes: response.body.length,
-      contentType: response.contentType,
-    };
+    return { body: response.body, finalUrl: url.href, contentType: response.contentType };
   }
   throw new UnsafeUrlError(
     "too-many-redirects",
     `That link redirected more than ${maxRedirects} times`
   );
+}
+
+/**
+ * Fetch a page with the full safety guard applied. Returns the decoded HTML and
+ * the final URL after redirects. Throws UnsafeUrlError when anything is unsafe.
+ */
+export async function fetchHtmlSafely(
+  raw: string,
+  options: SafeFetchOptions = {}
+): Promise<SafeFetchResult> {
+  const result = await fetchGuarded(raw, options, {
+    accept: "text/html,application/xhtml+xml,text/plain;q=0.8",
+    defaultMaxBytes: DEFAULT_MAX_BYTES,
+    isAllowedContentType: isHtmlContentType,
+    invalidContentMessage: (contentType) =>
+      `That link did not return a web page (${contentType || "unknown content type"})`,
+    failureMessage: (status) => `Failed to fetch recipe page: HTTP ${status}`,
+  });
+  return {
+    html: result.body.toString("utf8"),
+    finalUrl: result.finalUrl,
+    bytes: result.body.length,
+    contentType: result.contentType,
+  };
+}
+
+const READER_HOST = "r.jina.ai";
+const CHALLENGE_TITLE =
+  /^(?:just a moment|attention required|verify you are human|checking your browser|access denied|forbidden|403\b)/i;
+const READER_ERROR_TITLE =
+  /^(?:just a moment|attention required|verify you are human|checking your browser|access denied|forbidden|403\b|404\b|not found|page not found|error\b)/i;
+
+function htmlTitle(html: string): string {
+  return (
+    /<title[^>]*>([\s\S]*?)<\/title>/i
+      .exec(html)?.[1]
+      ?.replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim() ?? ""
+  );
+}
+
+/** True when a page is a Cloudflare-style blocking challenge rather than content. */
+export function isChallengeHtml(html: string): boolean {
+  if (CHALLENGE_TITLE.test(htmlTitle(html))) return true;
+  return /cf-mitigated\s*[:=]\s*challenge|cf-browser-verification|id=["']challenge-form["']/i.test(
+    html.slice(0, 8000)
+  );
+}
+
+export function looksLikeHtmlDocument(body: Buffer | string): boolean {
+  const text = (typeof body === "string" ? body : body.toString("utf8")).replace(/^\uFEFF/, "");
+  return /^\s*(?:<!doctype\s+html|<html(?:\s|>)|<head(?:\s|>)|<body(?:\s|>))/i.test(text);
+}
+
+function isPlainTextContentType(contentType: string): boolean {
+  const value = contentType.split(";")[0]?.trim().toLowerCase() ?? "";
+  return value === "text/plain";
+}
+
+/**
+ * Read a blocked recipe page through the fixed r.jina.ai reader. The user's URL
+ * is validated first and only the reader host is contacted; the reader response
+ * is accepted as text/plain only when the body is real HTML, never a challenge.
+ */
+export async function fetchReaderHtml(
+  raw: string,
+  options: SafeFetchOptions = {}
+): Promise<SafeFetchResult> {
+  const source = await assertUrlSafe(raw, options);
+  const readerUrl = `https://${READER_HOST}/${source.url.href}`;
+  const result = await fetchGuarded(
+    readerUrl,
+    {
+      ...options,
+      maxRedirects: 0,
+      headers: { "X-Return-Format": "html", ...(options.headers ?? {}) },
+    },
+    {
+      accept: "text/html,application/xhtml+xml,text/plain;q=0.8",
+      defaultMaxBytes: DEFAULT_MAX_BYTES,
+      allowedHost: READER_HOST,
+      isAllowedContentType: (contentType, body) =>
+        isHtmlContentType(contentType) ||
+        (isPlainTextContentType(contentType) && looksLikeHtmlDocument(body)),
+      invalidContentMessage: (contentType) =>
+        `Reader did not return HTML (${contentType || "unknown content type"})`,
+      failureMessage: (status) => `Reader failed: HTTP ${status}`,
+    }
+  );
+  const html = result.body.toString("utf8");
+  if (!looksLikeHtmlDocument(html)) {
+    throw new UnsafeUrlError("unexpected-content-type", "Reader did not return HTML");
+  }
+  if (READER_ERROR_TITLE.test(htmlTitle(html)) || isChallengeHtml(html)) {
+    throw new UnsafeUrlError("request-failed", "Reader returned an error or challenge page");
+  }
+  return {
+    html,
+    finalUrl: source.url.href,
+    bytes: result.body.length,
+    contentType: result.contentType,
+  };
+}
+
+/**
+ * Fetch a remote image with the same safety guard as recipe pages: image content
+ * types only, private addresses blocked after DNS and every redirect, and a 15 MB
+ * default cap. Used by the photo proxy.
+ */
+export async function fetchImageSafely(
+  raw: string,
+  options: SafeFetchOptions = {}
+): Promise<SafeImageFetchResult> {
+  const result = await fetchGuarded(raw, options, {
+    accept: "image/avif,image/webp,image/apng,image/png,image/jpeg,image/gif,image/*;q=0.8",
+    defaultMaxBytes: DEFAULT_MAX_IMAGE_BYTES,
+    isAllowedContentType: isImageContentType,
+    invalidContentMessage: (contentType) =>
+      `That address did not return an image (${contentType || "unknown content type"})`,
+    failureMessage: (status) => `Failed to fetch image: HTTP ${status}`,
+  });
+  return {
+    image: result.body,
+    finalUrl: result.finalUrl,
+    bytes: result.body.length,
+    contentType: result.contentType,
+  };
 }
 
 const CLAMAV_CHUNK_SIZE = 64 * 1024;

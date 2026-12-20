@@ -38,16 +38,18 @@ export function patchFromMeasureSelect(value: string): {
 }
 
 /** Display value for the single quantity field: `4`, `4-8` or `1 ½`; blank when quantity is 0. */
-export function formatQuantityField(ing: Pick<Ingredient, "quantity" | "quantityMax">): string {
+export function formatQuantityField(
+  ing: Pick<Ingredient, "quantity" | "quantityMax"> & { unit?: string }
+): string {
   if (
     ing.quantityMax != null &&
     Number.isFinite(ing.quantityMax) &&
     ing.quantityMax !== ing.quantity
   ) {
-    return `${formatFieldNum(ing.quantity)}-${formatFieldNum(ing.quantityMax)}`;
+    return `${formatFieldNum(ing.quantity, ing.unit)}-${formatFieldNum(ing.quantityMax, ing.unit)}`;
   }
   if (!Number.isFinite(ing.quantity) || ing.quantity === 0) return "";
-  return formatFieldNum(ing.quantity);
+  return formatFieldNum(ing.quantity, ing.unit);
 }
 
 /** Committed ingredient qty must be finite and greater than zero. */
@@ -119,10 +121,10 @@ export function parseQuantityFieldForCommit(raw: string): {
   return parsed;
 }
 
-function formatFieldNum(n: number): string {
+function formatFieldNum(n: number, unit?: string): string {
   if (!Number.isFinite(n)) return "0";
-  // `piece` is the countable fallback: whole numbers, friendly fractions, else 2 dp.
-  return formatQuantity(n, "piece");
+  // Metric units stay decimal; `piece` is the countable fallback (whole numbers, fractions, else 2 dp).
+  return formatQuantity(n, unit || "piece");
 }
 
 /** Quantity for the line preview — fractions for spoon/cup measures. */
@@ -143,13 +145,52 @@ export function capitalizeFirst(text: string): string {
   return text.slice(0, i) + text.charAt(i).toUpperCase() + text.slice(i + 1);
 }
 
-/** Lowercase leading capitals in names; keep ALL-CAPS words (BBQ, USDA) intact. */
+/**
+ * Lowercase leading capitals in names; keep ALL-CAPS words (BBQ, USDA) and
+ * proper-noun shapes like Weet-Bix / iPhone (an uppercase letter inside the word).
+ */
 export function softenNameCase(name: string): string {
   return name.replace(/[A-Za-z][A-Za-z'’-]*/g, (word) => {
     const letters = word.replace(/[^A-Za-z]/g, "");
     if (letters.length > 1 && letters === letters.toUpperCase()) return word;
+    if (/[A-Z]/.test(letters.slice(1))) return word;
     return word.charAt(0).toLowerCase() + word.slice(1);
   });
+}
+
+export type IngredientPatch = Omit<Partial<Ingredient>, "quantityMax" | "conversionKey"> & {
+  quantityMax?: number | null;
+  conversionKey?: string | null;
+};
+
+/** Apply an editor row patch, clearing optional fields when told to. */
+export function applyIngredientPatch(ing: Ingredient, patch: IngredientPatch): Ingredient {
+  const next: Ingredient = { ...ing };
+  if ("quantity" in patch && patch.quantity != null) next.quantity = patch.quantity;
+  if ("quantityMax" in patch) {
+    if (patch.quantityMax == null) delete next.quantityMax;
+    else next.quantityMax = patch.quantityMax;
+  }
+  if (patch.unit !== undefined) next.unit = patch.unit;
+  if (patch.name !== undefined) next.name = patch.name;
+  if ("conversionKey" in patch) {
+    if (patch.conversionKey == null || patch.conversionKey === "") {
+      delete next.conversionKey;
+    } else next.conversionKey = patch.conversionKey;
+  }
+  if ("size" in patch) {
+    if (patch.size) next.size = patch.size;
+    else delete next.size;
+  }
+  if ("notes" in patch) {
+    if (patch.notes) next.notes = patch.notes;
+    else delete next.notes;
+  }
+  if ("quantity" in patch || "quantityMax" in patch || patch.unit !== undefined) {
+    delete next.combinedFrom;
+    delete next.combinedParts;
+  }
+  return next;
 }
 
 export function formatIngredientPreview(ing: Ingredient): string {

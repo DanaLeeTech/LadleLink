@@ -1,10 +1,16 @@
-import type { Ingredient, MeasurementPrefs, ProduceSize, Recipe } from "@ladlelink/types";
+import type {
+  Ingredient,
+  MeasurementPrefs,
+  MeasurementRegion,
+  ProduceSize,
+  Recipe,
+} from "@ladlelink/types";
 import { DEFAULT_MEASUREMENT_PREFS } from "@ladlelink/types";
 import {
-  applyDisplayPrefs,
   canonicalizeUnit,
   convertIngredient,
   formatQuantityRange,
+  preferredUnitFor,
   resolvePieceGrams,
   roundQuantity,
   unitFamily,
@@ -21,12 +27,19 @@ export interface ScaleOptions {
    * quantity is mass-preserved (authored qty × authored size grams) across size/unit views.
    */
   sizeOverrides?: Record<number, ProduceSize>;
+  /**
+   * Region the authored units are written in (for per-row unit switches). Without it
+   * authored units are interpreted with the display prefs, exactly as before.
+   */
+  sourceRegion?: MeasurementRegion;
 }
 
 export interface ScaledIngredient extends Ingredient {
   displayQuantity: string;
   needsDensity?: boolean;
   needsWeight?: boolean;
+  /** Default unit conversion had no density, so the volume/weight value is shown. */
+  densityFallback?: boolean;
 }
 
 export function scaleFactor(baseServings: number, targetServings: number): number {
@@ -40,7 +53,8 @@ export function scaleIngredient(
   factor: number,
   prefs: MeasurementPrefs = DEFAULT_MEASUREMENT_PREFS,
   targetUnit?: string,
-  displaySize?: ProduceSize
+  displaySize?: ProduceSize,
+  sourceRegion?: MeasurementRegion
 ): ScaledIngredient {
   const unit = canonicalizeUnit(ingredient.unit);
   const authoredSize = ingredient.size;
@@ -74,7 +88,7 @@ export function scaleIngredient(
         if (baseGramsMax != null) asGrams.quantityMax = baseGramsMax;
         else delete asGrams.quantityMax;
 
-        const converted = convertIngredient(asGrams, targetUnit, prefs);
+        const converted = convertIngredient(asGrams, targetUnit, prefs, { sourceRegion });
         const result: ScaledIngredient = {
           ...ingredient,
           quantity: converted.quantity,
@@ -133,7 +147,7 @@ export function scaleIngredient(
   }
 
   if (targetUnit) {
-    const converted = convertIngredient(scaled, targetUnit, prefs);
+    const converted = convertIngredient(scaled, targetUnit, prefs, { sourceRegion });
     return {
       ...scaled,
       quantity: converted.quantity,
@@ -165,20 +179,30 @@ export function scaleRecipeIngredients(
   const prefs = options.prefs ?? DEFAULT_MEASUREMENT_PREFS;
   const factor = scaleFactor(baseServings, targetServings);
 
-  const scaled = ingredients.map((ing, index) => {
+  return ingredients.map((ing, index) => {
     const override = options.unitOverrides?.[index];
     const sizeOverride = options.sizeOverrides?.[index];
-    return scaleIngredient(ing, factor, prefs, override, sizeOverride);
+    let targetUnit = override;
+    let preferred = false;
+    if (!targetUnit && options.applyPreferredUnits) {
+      const preferredUnit = preferredUnitFor(ing, prefs);
+      if (preferredUnit !== canonicalizeUnit(ing.unit)) {
+        targetUnit = preferredUnit;
+        preferred = true;
+      }
+    }
+    const result = scaleIngredient(
+      ing,
+      factor,
+      prefs,
+      targetUnit,
+      sizeOverride,
+      options.sourceRegion
+    );
+    // Density unknown: keep the region-converted volume/weight and flag the hint.
+    if (preferred && result.needsDensity) return { ...result, densityFallback: true };
+    return result;
   });
-
-  if (options.applyPreferredUnits) {
-    return applyDisplayPrefs(scaled, prefs, { applyDefaults: true }).map((ing) => ({
-      ...ing,
-      displayQuantity: ing.displayQuantity,
-    }));
-  }
-
-  return scaled;
 }
 
 export function scaleRecipe(

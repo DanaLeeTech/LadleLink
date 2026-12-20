@@ -7,7 +7,12 @@
  * recipe is then extracted in the visitor's browser by the same parser the
  * server would have used.
  */
-import { NotARecipeError, parseRecipeHtml, parseRecipeText } from "@ladlelink/parser";
+import {
+  NotARecipeError,
+  detectRecipeRegion,
+  parseRecipeHtml,
+  parseRecipeText,
+} from "@ladlelink/parser";
 import type { ParsedRecipe } from "@ladlelink/types";
 
 const SOURCE_TIMEOUT_MS = 6000;
@@ -159,7 +164,20 @@ export async function importRecipeInBrowser(
       throw new Error("Not a reader view");
     }
     const parsed = parseRecipeText(markdown);
-    if (isUsableRecipe(parsed)) return { ...parsed, sourceUrl: target };
+    if (isUsableRecipe(parsed)) {
+      try {
+        parsed.regionDetection = detectRecipeRegion({
+          sourceUrl: target,
+          ingredients: parsed.ingredients,
+          steps: parsed.steps,
+          notes: parsed.notes,
+          title: parsed.title,
+        });
+      } catch {
+        // Keep the text-only detection if URL signals fail.
+      }
+      return { ...parsed, sourceUrl: target };
+    }
   } catch {
     if (signal?.aborted) throw new Error("Import cancelled");
   }

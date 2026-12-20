@@ -1,11 +1,15 @@
-import type { ParsedRecipe } from "@ladlelink/types";
+import type { ParsedRecipe, RecipeSection } from "@ladlelink/types";
+import { mergeSections } from "@ladlelink/types";
 import {
   cleanRecipeText,
   cleanRecipeTitle,
+  leadingStepNumber,
   parseIngredientLine,
-  parseServings,
+  parseServingsValue,
   stripStepNumber,
 } from "./ingredient-line.js";
+import { combineRecipeAmounts } from "./combine-amounts.js";
+import { detectRecipeRegion } from "./region-detect.js";
 
 /** "Ingredients", "Ingredients:", "Ingredients List", "🧑‍🍳 Ingredients", "@& Ingredients" (OCR). */
 const INGREDIENTS_HEADER = /^(?:[^\p{L}\p{N}]{1,4}\s*)?ingredients?(?:\s+list)?\b[:\s\-–—]*$/iu;
@@ -187,11 +191,131 @@ function isNumberedStep(line: string): boolean {
   return /^\d+\s*[.):\-]\s+\S/.test(line);
 }
 
-/** "For the sauce" / "To the topping" — a group heading, not something you can buy. */
+/** "For the sauce" / "To the topping" / "To serve" — a group heading, not something you can buy. */
 function isBareSubHeading(line: string): boolean {
-  if (!/^(?:for|to)\s+(?:the|a|an)\b/i.test(line.trim())) return false;
+  if (!/^(?:for\s+(?:the|a|an)|to\s+(?:the|a|an|serve))\b/i.test(line.trim())) return false;
   const parsed = parseIngredientLine(line);
   return parsed.quantity === 0 && !parsed.unit && !parsed.notes;
+}
+
+/** Words that mark a short quantity-less line as a group name ("Wet ingredients", "Topping"). */
+const SUB_HEADING_WORDS =
+  /^(?:wet|dry|remaining|rest|other|main|optional|assembly|assemble|topping|filling|frosting|icing|glaze|dough|batter|crumb|streusel|sauce|dressing|marinade|rub|spice mix|garnish|decorat\w*|coating|syrup|ganache|cream|base|crust|pastry|shell|salsa|dip|broth|stock|soup)\b/i;
+
+function isSubHeadingLike(line: string): boolean {
+  const t = line.trim();
+  if (!t || t.length > 60) return false;
+  if (isNoiseLine(t, true)) return false;
+  if (INGREDIENTS_HEADER.test(t) || STEPS_HEADER.test(t)) return false;
+  if (isNumberedStep(t)) return false;
+  if (/\d/.test(t)) return false;
+  const parsed = parseIngredientLine(t);
+  if (parsed.quantity > 0 || parsed.unit) return false;
+  if (t.endsWith(":")) return true;
+  if (isBareSubHeading(t)) return true;
+  if (t.split(/\s+/).length > 6) return false;
+  if (/[.!?]$/.test(t)) return false;
+  return SUB_HEADING_WORDS.test(t) || /\bingredients?$/i.test(t);
+}
+
+function headingTitle(line: string): string {
+  return line
+    .trim()
+    .replace(/[:\s]+$/g, "")
+    .trim();
+}
+
+/** Short label-shaped line, not a sentence or quantity line. */
+function isMethodHeadingShape(line: string): boolean {
+  const t = line.trim();
+  if (!t || t.length > 60) return false;
+  if (isNoiseLine(t, true)) return false;
+  if (INGREDIENTS_HEADER.test(t) || STEPS_HEADER.test(t)) return false;
+  if (isNumberedStep(t)) return false;
+  if (/\d/.test(t)) return false;
+  if (/[.!?]$/.test(t)) return false;
+  if (t.split(/\s+/).length > 6) return false;
+  const parsed = parseIngredientLine(t);
+  if (parsed.quantity > 0 || parsed.unit) return false;
+  return true;
+}
+
+/** Pasted method label ("Make the batter", "Bake") when a numbered step follows it. */
+function isMethodSubHeading(line: string, nextLine: string | undefined): boolean {
+  if (!nextLine || !isNumberedStep(nextLine)) return false;
+  return isMethodHeadingShape(line);
+}
+
+/**
+ * Turn sub-heading lines inside an ingredient or step block into sections, keeping
+ * the remaining item lines in order. Conservative: a heading only counts when an
+ * item line follows it.
+ */
+function extractLineSections(
+  kind: "ingredients" | "steps",
+  lines: string[]
+): { lines: string[]; sections: RecipeSection[] } {
+  const nextContentLine = (from: number): string | undefined => {
+    for (let j = from; j < lines.length; j++) {
+      if (lines[j]!.trim()) return lines[j];
+    }
+    return undefined;
+  };
+  const isHeadingAt = (index: number): boolean => {
+    const line = lines[index]!;
+    if (isSubHeadingLike(line)) return true;
+    if (kind !== "steps") return false;
+    return isMethodSubHeading(line, nextContentLine(index + 1));
+  };
+  const itemLines: string[] = [];
+  const marks: { at: number; title: string }[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!;
+    if (isHeadingAt(i)) {
+      let followedByItem = false;
+      for (let j = i + 1; j < lines.length; j++) {
+        const next = lines[j]!;
+        if (!next.trim()) continue;
+        followedByItem = !isHeadingAt(j);
+        break;
+      }
+      const title = headingTitle(line);
+      if (title) {
+        if (followedByItem) marks.push({ at: itemLines.length, title });
+        continue;
+      }
+    }
+    itemLines.push(line);
+  }
+  const groups: { title: string | null; items: string[]; start?: number }[] = [];
+  let start = 0;
+  let title: string | null = null;
+  for (const mark of marks) {
+    if (mark.at > start) groups.push({ title, items: itemLines.slice(start, mark.at) });
+    title = mark.title;
+    start = mark.at;
+  }
+  groups.push({ title, items: itemLines.slice(start) });
+  const nonEmpty = groups.filter((group) => group.items.length > 0);
+  if (nonEmpty.length > 1) {
+    const placeholder = kind === "ingredients" ? "Ingredients" : "Method";
+    nonEmpty.forEach((group, index) => {
+      if (!group.title) group.title = index === 0 ? placeholder : `Section ${index + 1}`;
+    });
+  }
+  if (kind === "steps") {
+    for (const group of nonEmpty) {
+      for (const line of group.items) {
+        const number = leadingStepNumber(line);
+        if (number != null) {
+          group.start = number;
+          break;
+        }
+      }
+    }
+  }
+  const merged = mergeSections(kind, nonEmpty);
+  return { lines: itemLines, sections: merged.sections };
 }
 
 function findServingsRaw(lines: string[]): string | undefined {
@@ -248,6 +372,10 @@ function splitIngredientsAndSteps(
         inSteps = true;
         continue;
       }
+      if (authoritative && isSubHeadingLike(line)) {
+        ingredientLines.push(line);
+        continue;
+      }
       if (
         isNumberedStep(line) ||
         (!authoritative && !looksLikeIngredientLine(line) && ingredientLines.length > 0)
@@ -272,7 +400,7 @@ function splitIngredientsAndSteps(
     stepLines.push(line);
   }
 
-  return { ingredientLines, stepLines: coalesceStepLines(stepLines) };
+  return { ingredientLines, stepLines };
 }
 
 /**
@@ -333,6 +461,8 @@ export function parseRecipeText(text: string): ParsedRecipe {
 
   let ingredientLines: string[];
   let stepLines: string[];
+  let ingredientSections: RecipeSection[] = [];
+  let stepSections: RecipeSection[] = [];
 
   if (ingredientsIdx >= 0 && stepsIdx >= 0) {
     ingredientLines = lines.slice(ingredientsIdx + 1, stepsIdx).filter(
@@ -343,11 +473,9 @@ export function parseRecipeText(text: string): ParsedRecipe {
         !isNoiseLine(l, true) &&
         !METADATA_LINE.test(l)
     );
-    stepLines = coalesceStepLines(
-      lines
-        .slice(stepsIdx + 1)
-        .filter((l) => !isBlank(l) && !STEPS_HEADER.test(l) && !isNoiseLine(l))
-    );
+    stepLines = lines
+      .slice(stepsIdx + 1)
+      .filter((l) => !isBlank(l) && !STEPS_HEADER.test(l) && !isNoiseLine(l));
   } else if (ingredientsIdx >= 0) {
     const body = lines.slice(ingredientsIdx + 1);
     const split = splitIngredientsAndSteps(body, true);
@@ -394,10 +522,19 @@ export function parseRecipeText(text: string): ParsedRecipe {
   }
 
   // Inside an explicit Ingredients section the list is authoritative: keep lines as
-  // written, dropping section sub-headings ("For the filling:", "For the sauce").
+  // written, turning group sub-headings into sections instead of ingredient rows.
   const inIngredientsSection = ingredientsIdx >= 0;
+  if (inIngredientsSection) {
+    const extracted = extractLineSections("ingredients", ingredientLines);
+    ingredientLines = extracted.lines;
+    ingredientSections = extracted.sections;
+  }
+  const extractedSteps = extractLineSections("steps", stepLines);
+  stepLines = coalesceStepLines(extractedSteps.lines);
+  stepSections = extractedSteps.sections;
+
   const candidateLines = inIngredientsSection
-    ? ingredientLines.filter((l) => !l.trim().endsWith(":") && !isBareSubHeading(l))
+    ? ingredientLines
     : ingredientLines.some((l) => looksLikeIngredientLine(l))
       ? ingredientLines.filter((l) => looksLikeIngredientLine(l))
       : ingredientLines;
@@ -431,14 +568,45 @@ export function parseRecipeText(text: string): ParsedRecipe {
     (headingTitle || title || "Untitled recipe").replace(/\s*[@#][\s#\d!?.]*$/g, "")
   ).trim();
 
-  return {
+  const sections = [...ingredientSections, ...stepSections];
+  const sourceServings = parseServingsValue(servingsRaw);
+  const recipe: ParsedRecipe = {
     title: cleanedTitle || "Untitled recipe",
-    servings: parseServings(servingsRaw || 1),
+    servings: sourceServings ?? 1,
+    servingsFromSource: sourceServings != null,
     ingredients,
     steps,
+    ...(sections.length ? { sections } : {}),
     notes: noteLines.length ? noteLines.join("\n") : null,
     sourceUrl: "",
   };
+  // Pasted text and OCR have no page markup: detect from units and words only.
+  try {
+    recipe.regionDetection = detectRecipeRegion({
+      ingredients,
+      steps,
+      notes: recipe.notes,
+      title: recipe.title,
+    });
+  } catch {
+    recipe.regionDetection = {
+      region: null,
+      country: null,
+      confidence: "none",
+      reasons: [],
+    };
+  }
+  try {
+    combineRecipeAmounts(
+      recipe,
+      recipe.regionDetection.confidence !== "none" && recipe.regionDetection.region
+        ? recipe.regionDetection.region
+        : "metric"
+    );
+  } catch {
+    // Amount combining is best-effort and must never fail an import.
+  }
+  return recipe;
 }
 
 /** Rough quality score for choosing among OCR candidates. */

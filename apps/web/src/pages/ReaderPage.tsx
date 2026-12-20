@@ -1,9 +1,20 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { MeasurementPrefs, ProduceSize, Recipe } from "@ladlelink/types";
-import { DEFAULT_MEASUREMENT_PREFS } from "@ladlelink/types";
-import { scaleRecipeIngredients } from "@ladlelink/scaling";
-import { canonicalizeUnit, pluralProduceName, pluralUnitLabel, unitFamily } from "@ladlelink/units";
+import {
+  DEFAULT_MEASUREMENT_PREFS,
+  resolveStoredPhotos,
+  sectionTitleAt,
+  splitBySection,
+  withStepGroupStarts,
+} from "@ladlelink/types";
+import {
+  REGION_LABELS,
+  canonicalizeUnit,
+  pluralProduceName,
+  pluralUnitLabel,
+  unitFamily,
+} from "@ladlelink/units";
 import { isValidServings, ServingsInput, type ServingsValue } from "../components/ServingsInput";
 import { TemperatureText } from "../components/TemperatureText";
 import { isProduceSize, UnitSelect } from "../components/UnitSelect";
@@ -13,6 +24,8 @@ import { RecipeCardExportModal } from "../components/RecipeCardExportModal";
 import { capitalizeFirst, softenNameCase } from "../lib/ingredient-ui";
 import { sanitizeRecipe } from "../data/recipe-validation";
 import { formatIngredientLine } from "../lib/recipe-card-export";
+import { recipeRegionView, viewIngredients } from "../lib/recipe-view";
+import { defaultTemperatureUnit } from "../lib/temperature";
 import { servingsForMultiplier } from "../lib/recipe-form";
 import { useWakeLock } from "../lib/wake-lock";
 
@@ -43,12 +56,14 @@ export function ReaderPage() {
   const [error, setError] = useState<string | null>(null);
   const [unreadable, setUnreadable] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
-  const [photoFailed, setPhotoFailed] = useState(false);
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const [failedPhotos, setFailedPhotos] = useState<Set<string>>(new Set());
   const [menuOpen, setMenuOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState(false);
   const [cooking, setCooking] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [checkedIngredients, setCheckedIngredients] = useState<Record<number, boolean>>({});
+  const [showOriginal, setShowOriginal] = useState(false);
   const deleteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const deletingId = useRef<string | null>(null);
   const moreRef = useRef<HTMLDivElement>(null);
@@ -114,6 +129,9 @@ export function ReaderPage() {
         setRecipe(r);
         setPrefs(p);
         setServings(r.servings);
+        setShowOriginal(false);
+        setPhotoIndex(0);
+        setFailedPhotos(new Set());
         const overrides: Record<number, string> = {};
         r.ingredients.forEach((ing, i) => {
           if (ing.displayUnit) overrides[i] = ing.displayUnit;
@@ -124,15 +142,20 @@ export function ReaderPage() {
       .catch((err: Error) => setError(err.message));
   }, [id, repo]);
 
+  const { displayRegion, recipeRegion, regionDiffers } = useMemo(
+    () => recipeRegionView(recipe, prefs),
+    [recipe, prefs]
+  );
+
   const scaled = useMemo(() => {
     if (!recipe) return [];
     const activeServings = isValidServings(servings) ? servings : recipe.servings;
-    return scaleRecipeIngredients(recipe.ingredients, recipe.servings, activeServings, {
-      prefs,
+    return viewIngredients(recipe, prefs, activeServings, {
       unitOverrides,
       sizeOverrides,
+      showOriginal: regionDiffers && showOriginal,
     });
-  }, [recipe, servings, prefs, unitOverrides, sizeOverrides]);
+  }, [recipe, servings, prefs, unitOverrides, sizeOverrides, regionDiffers, showOriginal]);
 
   function onMeasureChange(index: number, value: string, includeSizes: boolean) {
     if (includeSizes && isProduceSize(value)) {
@@ -200,9 +223,31 @@ export function ReaderPage() {
     );
   }
 
-  const sectionTitle = (kind: "ingredients" | "steps", at: number): string | null =>
-    recipe?.sections?.find((s) => s.kind === kind && s.at === at)?.title ?? null;
+  const ingredientGroups = splitBySection("ingredients", recipe.ingredients, recipe.sections ?? []);
+  const ingredientGroupOffsets: number[] = [];
+  {
+    let offset = 0;
+    for (const group of ingredientGroups) {
+      ingredientGroupOffsets.push(offset);
+      offset += group.items.length;
+    }
+  }
+  const stepGroups = withStepGroupStarts(
+    splitBySection("steps", recipe.steps, recipe.sections ?? [])
+  );
+  const showingOriginal = regionDiffers && showOriginal;
   const includeKelvin = Boolean(prefs.includeKelvin);
+  const regionBadge = regionDiffers
+    ? `${REGION_LABELS[recipeRegion]} recipe, ${
+        showOriginal
+          ? "showing original measures"
+          : `converted to ${REGION_LABELS[displayRegion]} measures`
+      }`
+    : null;
+  const temperatureDefaultUnit = defaultTemperatureUnit(
+    displayRegion,
+    regionDiffers && showOriginal
+  );
 
   if (pendingDelete) {
     return (
@@ -221,6 +266,16 @@ export function ReaderPage() {
 
   if (cooking) {
     const step = recipe.steps[stepIndex];
+    const stepSection = sectionTitleAt(recipe.sections, "steps", stepIndex);
+    let displayedStep = stepIndex + 1;
+    let consumed = 0;
+    for (const group of stepGroups) {
+      if (stepIndex < consumed + group.items.length) {
+        displayedStep = group.start + (stepIndex - consumed);
+        break;
+      }
+      consumed += group.items.length;
+    }
     return (
       <main className="panel cooking">
         <div className="toolbar">
@@ -231,30 +286,50 @@ export function ReaderPage() {
         </div>
 
         <h2 className="section-label">Ingredients</h2>
-        <ul className="cooking-ingredients">
-          {scaled.map((ing, i) => (
-            <li key={`${ing.name}-${i}`}>
-              <label className={`cooking-ing${checkedIngredients[i] ? " is-done" : ""}`}>
-                <input
-                  type="checkbox"
-                  checked={Boolean(checkedIngredients[i])}
-                  onChange={(e) =>
-                    setCheckedIngredients((prev) => ({ ...prev, [i]: e.target.checked }))
-                  }
-                />
-                <span>{formatIngredientLine(ing)}</span>
-              </label>
-            </li>
-          ))}
-        </ul>
+        {regionBadge && <p className="region-badge">{regionBadge}</p>}
+        {ingredientGroups.map((group, groupIndex) => {
+          const groupOffset = ingredientGroupOffsets[groupIndex]!;
+          return (
+            <Fragment key={groupIndex}>
+              {group.title && (
+                <h3 className="section-label cooking-section-label">{group.title}</h3>
+              )}
+              <ul className="cooking-ingredients">
+                {group.items.map((_, localIndex) => {
+                  const i = groupOffset + localIndex;
+                  const ing = scaled[i]!;
+                  return (
+                    <li key={`${ing.name}-${i}`}>
+                      <label className={`cooking-ing${checkedIngredients[i] ? " is-done" : ""}`}>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(checkedIngredients[i])}
+                          onChange={(e) =>
+                            setCheckedIngredients((prev) => ({ ...prev, [i]: e.target.checked }))
+                          }
+                        />
+                        <span>{formatIngredientLine(ing)}</span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Fragment>
+          );
+        })}
 
         {recipe.steps.length > 0 && (
           <>
             <h2 className="section-label">
-              Step {stepIndex + 1} of {recipe.steps.length}
+              Step {displayedStep} of {recipe.steps.length}
+              {stepSection && <span className="step-section-name"> · {stepSection}</span>}
             </h2>
             <p className="cooking-step">
-              <TemperatureText text={step} includeKelvin={includeKelvin} />
+              <TemperatureText
+                text={step}
+                includeKelvin={includeKelvin}
+                defaultUnit={temperatureDefaultUnit}
+              />
             </p>
             <div className="toolbar">
               <button
@@ -288,17 +363,43 @@ export function ReaderPage() {
 
   const activeServings = isValidServings(servings) ? servings : recipe.servings;
   // The public demo keeps no photos; there is no blank box when a recipe has none.
-  const photo = isDemoMode() ? null : recipe.photoPath || recipe.imageUrl;
+  const photos = isDemoMode()
+    ? []
+    : resolveStoredPhotos(recipe.photos, recipe.photoPath, recipe.imageUrl);
+  const currentPhotoIndex = Math.min(photoIndex, Math.max(0, photos.length - 1));
+  const photo = photos[currentPhotoIndex] ?? null;
 
   return (
     <main className="panel">
-      {photo && !photoFailed && (
+      {photo && !failedPhotos.has(photo) && (
         <img
           className="recipe-photo"
           src={photo}
           alt={recipe.title}
-          onError={() => setPhotoFailed(true)}
+          onError={() => setFailedPhotos((prev) => new Set(prev).add(photo))}
         />
+      )}
+      {photos.length > 1 && (
+        <ul className="photo-thumbs" aria-label="Recipe photos">
+          {photos.map((url, index) => (
+            <li key={`${url}-${index}`}>
+              <button
+                type="button"
+                className="photo-thumb"
+                aria-label={`Show photo ${index + 1} of ${photos.length}`}
+                aria-pressed={index === currentPhotoIndex}
+                onClick={() => setPhotoIndex(index)}
+              >
+                <img
+                  src={url}
+                  alt=""
+                  loading="lazy"
+                  onError={() => setFailedPhotos((prev) => new Set(prev).add(url))}
+                />
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
 
       <div className="hero-block">
@@ -313,7 +414,11 @@ export function ReaderPage() {
         )}
         {recipe.notes && (
           <p className="lede">
-            <TemperatureText text={recipe.notes} includeKelvin={includeKelvin} />
+            <TemperatureText
+              text={recipe.notes}
+              includeKelvin={includeKelvin}
+              defaultUnit={temperatureDefaultUnit}
+            />
           </p>
         )}
         {recipe.tags.length > 0 && (
@@ -373,6 +478,7 @@ export function ReaderPage() {
           recipe={recipe}
           scaled={scaled}
           servings={activeServings}
+          temperatureDefaultUnit={temperatureDefaultUnit}
           onClose={() => setExportOpen(false)}
         />
       )}
@@ -413,103 +519,149 @@ export function ReaderPage() {
         </div>
       </div>
 
-      <h2 className="section-label">Ingredients</h2>
-      <ul className="ingredient-list">
-        {scaled.map((ing, i) => {
-          const authored = recipe.ingredients[i]!;
-          const includeSizes = Boolean(authored.size);
-          const unitText = String(ing.unit || authored.unit || "");
-          const fixedUnit = !includeSizes && isFixedReaderUnit(unitText);
-          const showMeasure =
-            !fixedUnit && (includeSizes || Boolean(ing.unit) || Boolean(authored.unit));
-          const measureValue = unitOverrides[i]
-            ? unitOverrides[i]!
-            : includeSizes
-              ? (sizeOverrides[i] ?? authored.size ?? "")
-              : String(ing.unit || authored.unit || "");
-          const showSize = !includeSizes && Boolean(ing.size);
-          const lineStartsWithQty = Boolean(ing.displayQuantity);
-          const qtyForPlural = ing.quantityMax ?? ing.quantity;
-          const unitLabel = pluralUnitLabel(unitText, qtyForPlural);
-          // Same rule as the import preview: a countable name pluralizes itself.
-          const displayName = softenNameCase(
-            ing.unit ? ing.name : pluralProduceName(ing.name, qtyForPlural)
-          );
-          // Match import preview: sentence-case the first token when the line has no qty.
-          const nameLeadsLine = !lineStartsWithQty && !showSize && !fixedUnit && !showMeasure;
+      <div className="ingredients-head">
+        <h2 className="section-label">Ingredients</h2>
+        {regionDiffers && (
+          <div className="region-conversion">
+            <span className="region-badge">{regionBadge}</span>
+            <button
+              type="button"
+              className="btn secondary region-toggle"
+              aria-pressed={showOriginal}
+              onClick={() => setShowOriginal((value) => !value)}
+            >
+              {showOriginal ? "Show converted" : "Show original"}
+            </button>
+          </div>
+        )}
+      </div>
+      {ingredientGroups.map((group, groupIndex) => {
+        const groupOffset = ingredientGroupOffsets[groupIndex]!;
+        return (
+          <Fragment key={groupIndex}>
+            {group.title && <h3 className="section-label">{group.title}</h3>}
+            <ul className="ingredient-list">
+              {group.items.map((_, localIndex) => {
+                const i = groupOffset + localIndex;
+                const ing = scaled[i]!;
+                const authored = recipe.ingredients[i]!;
+                const originalCombined = showingOriginal && Boolean(authored.combinedFrom);
+                const includeSizes = Boolean(authored.size) && !originalCombined;
+                const unitText = String(ing.unit || authored.unit || "");
+                const fixedUnit = !originalCombined && !includeSizes && isFixedReaderUnit(unitText);
+                const showMeasure =
+                  !originalCombined &&
+                  !fixedUnit &&
+                  (includeSizes || Boolean(ing.unit) || Boolean(authored.unit));
+                const measureValue = unitOverrides[i]
+                  ? unitOverrides[i]!
+                  : includeSizes
+                    ? (sizeOverrides[i] ?? authored.size ?? "")
+                    : originalCombined
+                      ? ""
+                      : String(ing.unit || authored.unit || "");
+                const showSize = !originalCombined && !includeSizes && Boolean(ing.size);
+                const displayQuantity = originalCombined
+                  ? authored.combinedFrom!
+                  : ing.displayQuantity;
+                const lineStartsWithQty = Boolean(displayQuantity);
+                const qtyForPlural = ing.quantityMax ?? ing.quantity;
+                const unitLabel = pluralUnitLabel(unitText, qtyForPlural);
+                // Same rule as the import preview: a countable name pluralizes itself.
+                const displayName = softenNameCase(
+                  ing.unit ? ing.name : pluralProduceName(ing.name, qtyForPlural)
+                );
+                // Match import preview: sentence-case the first token when the line has no qty.
+                const nameLeadsLine = !lineStartsWithQty && !showSize && !fixedUnit && !showMeasure;
 
-          return (
-            <li key={`${ing.name}-${i}`}>
-              {sectionTitle("ingredients", i) && (
-                <h3 className="section-label">{sectionTitle("ingredients", i)}</h3>
-              )}
-              <div className="ingredient-main ingredient-main--reader">
-                {ing.displayQuantity ? <span className="qty">{ing.displayQuantity}</span> : null}
-                {showSize ? (
-                  <span className="size-label">
-                    {!lineStartsWithQty ? capitalizeFirst(ing.size!) : ing.size}
-                  </span>
-                ) : null}
-                {fixedUnit ? (
-                  <span className="unit-label">
-                    {!lineStartsWithQty && !showSize ? capitalizeFirst(unitLabel) : unitLabel}
-                  </span>
-                ) : null}
-                {showMeasure ? (
-                  <UnitSelect
-                    className="unit-select unit-select--reader"
-                    value={measureValue}
-                    quantity={qtyForPlural}
-                    allowEmpty={false}
-                    includeSizes={includeSizes}
-                    allowedCountable={
-                      unitFamily(authored.unit) === "countable" && authored.unit
-                        ? String(authored.unit)
-                        : null
-                    }
-                    title={includeSizes ? "Change size or unit" : "Change unit"}
-                    aria-label={
-                      includeSizes ? `Size or unit for ${ing.name}` : `Unit for ${ing.name}`
-                    }
-                    onChange={(value) => onMeasureChange(i, value, includeSizes)}
-                  />
-                ) : null}
-                <span className="ingredient-name">
-                  {nameLeadsLine ? capitalizeFirst(displayName) : displayName}
-                </span>
-                {ing.notes && <span className="meta">({ing.notes})</span>}
-              </div>
-              {ing.needsWeight && (
-                <span className="hint">
-                  Average piece weight unknown for this conversion — try grams/ounces, or pick a
-                  different unit.
-                </span>
-              )}
-              {ing.needsDensity && (
-                <span className="hint">
-                  Density needed for this volume↔mass conversion — try another unit, or edit the
-                  ingredient to set density g/ml.
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+                return (
+                  <li key={`${ing.name}-${i}`}>
+                    <div className="ingredient-main ingredient-main--reader">
+                      {displayQuantity ? <span className="qty">{displayQuantity}</span> : null}
+                      {showSize ? (
+                        <span className="size-label">
+                          {!lineStartsWithQty ? capitalizeFirst(ing.size!) : ing.size}
+                        </span>
+                      ) : null}
+                      {fixedUnit ? (
+                        <span className="unit-label">
+                          {!lineStartsWithQty && !showSize ? capitalizeFirst(unitLabel) : unitLabel}
+                        </span>
+                      ) : null}
+                      {showMeasure ? (
+                        <UnitSelect
+                          className="unit-select unit-select--reader"
+                          value={measureValue}
+                          quantity={qtyForPlural}
+                          allowEmpty={false}
+                          includeSizes={includeSizes}
+                          allowedCountable={
+                            unitFamily(authored.unit) === "countable" && authored.unit
+                              ? String(authored.unit)
+                              : null
+                          }
+                          title={includeSizes ? "Change size or unit" : "Change unit"}
+                          aria-label={
+                            includeSizes ? `Size or unit for ${ing.name}` : `Unit for ${ing.name}`
+                          }
+                          onChange={(value) => onMeasureChange(i, value, includeSizes)}
+                        />
+                      ) : null}
+                      <span className="ingredient-name">
+                        {nameLeadsLine ? capitalizeFirst(displayName) : displayName}
+                      </span>
+                      {ing.notes && <span className="meta">({ing.notes})</span>}
+                    </div>
+                    {ing.densityFallback && (
+                      <span className="hint">
+                        {unitFamily(ing.unit) === "volume"
+                          ? "Density unknown — shown by volume"
+                          : "Density unknown — shown as written"}
+                      </span>
+                    )}
+                    {!ing.densityFallback && ing.needsWeight && (
+                      <span className="hint">
+                        Average piece weight unknown for this conversion — try grams/ounces, or pick
+                        a different unit.
+                      </span>
+                    )}
+                    {!ing.densityFallback && ing.needsDensity && (
+                      <span className="hint">
+                        Density needed for this volume↔mass conversion — try another unit, or edit
+                        the ingredient to set density g/ml.
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </Fragment>
+        );
+      })}
 
       <h2 className="section-label">Steps</h2>
-      <ol className="step-list">
-        {recipe.steps.map((step, i) => (
-          <li key={i}>
-            {sectionTitle("steps", i) && (
-              <h3 className="section-label">{sectionTitle("steps", i)}</h3>
-            )}
-            <span className="step-num">{i + 1}</span>
-            <span>
-              <TemperatureText text={step} includeKelvin={includeKelvin} />
-            </span>
-          </li>
-        ))}
-      </ol>
+      {stepGroups.map((group, groupIndex) => (
+        <Fragment key={groupIndex}>
+          {group.title && <h3 className="section-label">{group.title}</h3>}
+          <ol className="step-list" start={group.start}>
+            {group.items.map((step, stepOffset) => {
+              const number = group.start + stepOffset;
+              return (
+                <li key={`${group.start}-${stepOffset}`}>
+                  <span className="step-num">{number}</span>
+                  <span>
+                    <TemperatureText
+                      text={step}
+                      includeKelvin={includeKelvin}
+                      defaultUnit={temperatureDefaultUnit}
+                    />
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </Fragment>
+      ))}
     </main>
   );
 }

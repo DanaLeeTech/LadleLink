@@ -8,10 +8,18 @@ function normalizeBase(baseUrl: string): string {
   return baseUrl.replace(/\/$/, "");
 }
 
+const IMPORT_REQUEST_TIMEOUT_MS = 120_000;
+
 async function nativeOrFetch(
   baseUrl: string,
   path: string,
-  options: { method?: string; body?: unknown; token?: string; signal?: AbortSignal } = {}
+  options: {
+    method?: string;
+    body?: unknown;
+    token?: string;
+    signal?: AbortSignal;
+    readTimeout?: number;
+  } = {}
 ): Promise<unknown> {
   const url = `${normalizeBase(baseUrl)}${path}`;
   const headers: Record<string, string> = {};
@@ -25,7 +33,7 @@ async function nativeOrFetch(
       headers,
       data: options.body,
       connectTimeout: 15000,
-      readTimeout: 30000,
+      readTimeout: options.readTimeout ?? 30000,
     });
     if (res.status < 200 || res.status >= 300) {
       const err =
@@ -117,6 +125,7 @@ export async function dockerImportFromUrl(
     body: { url },
     token: cfg.authToken || undefined,
     signal,
+    readTimeout: IMPORT_REQUEST_TIMEOUT_MS,
   });
 }
 

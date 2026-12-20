@@ -86,21 +86,22 @@ describe("minus amounts", () => {
     expect(ing.notes).toBeUndefined();
   });
 
-  it("keeps the minus note when the leading measure wins", () => {
+  it("adds the minus amount into the leading measure", () => {
     expect(parseIngredientLine("2 cups minus 2 tbsp cake flour")).toMatchObject({
-      quantity: 2,
+      quantity: 1.875,
       unit: "cup",
       name: "cake flour",
-      notes: "minus 2 tbsp",
+      combinedFrom: "2 cups minus 2 tbsp",
     });
   });
 
-  it("still treats plus like before", () => {
+  it("adds plus amounts into one amount", () => {
     expect(parseIngredientLine("2 cups plus 2 tbsp flour, sifted")).toMatchObject({
-      quantity: 2,
+      quantity: 2.125,
       unit: "cup",
       name: "flour",
-      notes: "sifted, plus 2 tbsp",
+      notes: "sifted",
+      combinedFrom: "2 cups plus 2 tbsp",
     });
   });
 });

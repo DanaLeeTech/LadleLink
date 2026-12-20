@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { servingsForMultiplier, splitTags, validateRecipeForm } from "./recipe-form";
+import { servingsForMultiplier, splitTags, tagsForSave, validateRecipeForm } from "./recipe-form";
 
 describe("validateRecipeForm", () => {
   it("accepts a normal title and servings", () => {
@@ -34,6 +34,21 @@ describe("splitTags", () => {
 
   it("keeps separate tags and drops blanks and duplicates", () => {
     assert.deepEqual(splitTags(["dinner", "", " dinner ", "quick,"]), ["dinner", "quick"]);
+  });
+});
+
+describe("tagsForSave", () => {
+  it("keeps stored comma tags exact when the field is untouched", () => {
+    assert.deepEqual(tagsForSave("chicken, curry", ["chicken, curry"]), ["chicken, curry"]);
+    assert.deepEqual(tagsForSave("", []), []);
+  });
+
+  it("splits typed commas after the field changes", () => {
+    assert.deepEqual(tagsForSave("chicken, curry, dinner", ["chicken, curry"]), [
+      "chicken",
+      "curry",
+      "dinner",
+    ]);
   });
 });
 

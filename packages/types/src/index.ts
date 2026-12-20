@@ -1,6 +1,7 @@
 export type IngredientKind = "dry" | "wet" | "other";
 
 export type CupStandard = "metric" | "us";
+export type MeasurementRegion = "au" | "metric" | "uk" | "us" | "jp";
 export type MassSystem = "metric" | "imperial";
 export type VolumeSystem = "metric" | "customary";
 
@@ -126,6 +127,16 @@ export type CanonicalUnit =
   | "garnish"
   | string;
 
+export type CombinedAmountOperator = "+" | "plus" | "and" | "minus";
+
+/** One original amount part before a compound amount is combined for a recipe region. */
+export interface CombinedAmountPart {
+  quantity: number;
+  unit: CanonicalUnit;
+  /** Connector before this part; omitted for the first part or a space-separated pair. */
+  operator?: CombinedAmountOperator;
+}
+
 export interface Ingredient {
   quantity: number;
   /** Upper bound when the amount is a range (e.g. 4-8 oz → quantity 4, quantityMax 8). */
@@ -142,15 +153,15 @@ export interface Ingredient {
   kind?: IngredientKind;
   densityGPerMl?: number;
   displayUnit?: CanonicalUnit;
+  /** Original parts text for a combined import amount ("⅓ cup + 2 tbsp"); display-only. */
+  combinedFrom?: string;
+  /** Import-time parts used to recombine when the review region changes; stripped before saving. */
+  combinedParts?: CombinedAmountPart[];
 }
 
-/** A heading row ("For the icing") that appears before a list row. */
-export interface RecipeSection {
-  kind: "ingredients" | "steps";
-  /** Index in that list of the row the heading appears before. */
-  at: number;
-  title: string;
-}
+export * from "./photos.js";
+export * from "./sections.js";
+import type { RecipeSection } from "./sections.js";
 
 export interface Recipe {
   id: string;
@@ -161,10 +172,16 @@ export interface Recipe {
   sections?: RecipeSection[];
   tags: string[];
   notes?: string | null;
+  /** Ordered photos; the first is the cover. */
+  photos?: string[];
   photoPath?: string | null;
   /** Remote image address from the imported page (photoPath is a local uploaded file). */
   imageUrl?: string | null;
   sourceUrl?: string | null;
+  /** Measurement region used to interpret the authored units (group value). */
+  measurementRegion?: MeasurementRegion | null;
+  /** ISO 3166-1 alpha-2 country when known (picker context only). */
+  measurementCountry?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -177,14 +194,27 @@ export interface RecipeInput {
   sections?: RecipeSection[];
   tags?: string[];
   notes?: string | null;
+  /** Ordered photos; the first is the cover. */
+  photos?: string[];
   photoPath?: string | null;
   imageUrl?: string | null;
   sourceUrl?: string | null;
+  measurementRegion?: MeasurementRegion | null;
+  measurementCountry?: string | null;
+}
+
+export interface RegionDetection {
+  region: MeasurementRegion | null;
+  country?: string | null;
+  confidence: "high" | "medium" | "low" | "none";
+  reasons: string[];
 }
 
 export interface ParsedRecipe {
   title: string;
   servings: number;
+  /** True when the source actually stated a yield; false when servings fell back to 1. */
+  servingsFromSource?: boolean;
   steps: string[];
   ingredients: Ingredient[];
   sections?: RecipeSection[];
@@ -194,6 +224,8 @@ export interface ParsedRecipe {
   /** Every image the page offered, in order (photoUrl is the first). */
   photoUrlCandidates?: string[];
   sourceUrl: string;
+  /** Prefill hint for the import review screen; never stored with the recipe. */
+  regionDetection?: RegionDetection;
 }
 
 export interface MeasurementPrefs {
@@ -212,6 +244,10 @@ export interface MeasurementPrefs {
    * Off by default (C ⇄ F), except temperatures authored in K, which always cycle all three.
    */
   includeKelvin?: boolean;
+  /** Group whose measures recipes are shown in ("Show recipes in"). */
+  displayRegion?: MeasurementRegion;
+  /** Group used for new recipes and undetected imports. Defaults to displayRegion. */
+  defaultRecipeRegion?: MeasurementRegion;
 }
 
 export const DEFAULT_MEASUREMENT_PREFS: MeasurementPrefs = {
@@ -254,6 +290,9 @@ export interface RecipeCardPayload {
     steps: string[];
     notes?: string | null;
     sourceUrl?: string | null;
+    sections?: RecipeSection[];
+    measurementRegion?: MeasurementRegion | null;
+    measurementCountry?: string | null;
   };
 }
 

@@ -34,6 +34,8 @@ export function roundQuantity(quantity: number, unit: string): number {
     const whole = Math.floor(quantity + 1e-9);
     const frac = quantity - whole;
     if (frac < 1e-6) return whole;
+    // A near-whole amount (0.96 cup) rounds up to the whole cup, not down to ⅞.
+    if (frac > 0.9375) return whole + 1;
     const snapped = whole + nearestFraction(frac).value;
     return snapped === 0 && quantity > 0 ? 0.125 : snapped;
   }

@@ -1,8 +1,22 @@
 import { Router } from "express";
 import type { Ingredient, MeasurementPrefs, Recipe } from "@ladlelink/types";
-import { DEFAULT_MEASUREMENT_PREFS } from "@ladlelink/types";
+import {
+  DEFAULT_MEASUREMENT_PREFS,
+  normalisePhotoList,
+  photoCoverFields,
+  repairSections,
+  resolveStoredPhotos,
+} from "@ladlelink/types";
 import { scaleRecipe } from "@ladlelink/scaling";
-import { convertIngredient } from "@ladlelink/units";
+import {
+  convertIngredient,
+  convertIngredientsForRegion,
+  displayRegionFor,
+  isMeasurementRegion,
+  legacyPrefsForRegion,
+  normaliseMeasurementPrefs,
+  normalizeCountryCode,
+} from "@ladlelink/units";
 import type { RecipeStore } from "../db/store.js";
 
 export function utilRouter(store: RecipeStore): Router {
@@ -11,12 +25,15 @@ export function utilRouter(store: RecipeStore): Router {
   router.post("/scale", (req, res) => {
     const recipe = req.body?.recipe as Pick<Recipe, "servings" | "ingredients"> | undefined;
     const targetServings = Number(req.body?.targetServings);
-    const prefs = {
+    const prefs = normaliseMeasurementPrefs({
       ...store.getMeasurementPrefs(),
       ...(req.body?.prefs ?? {}),
-    } as MeasurementPrefs;
+    });
     const applyPreferredUnits = Boolean(req.body?.applyPreferredUnits);
     const unitOverrides = req.body?.unitOverrides as Record<number, string> | undefined;
+    const recipeRegion = isMeasurementRegion(req.body?.recipeRegion)
+      ? req.body.recipeRegion
+      : undefined;
 
     if (!recipe || !Array.isArray(recipe.ingredients) || !(recipe.servings > 0)) {
       res.status(400).json({ error: "recipe with servings and ingredients is required" });
@@ -27,7 +44,15 @@ export function utilRouter(store: RecipeStore): Router {
       return;
     }
 
-    const result = scaleRecipe(recipe, targetServings, {
+    let ingredients = recipe.ingredients;
+    if (recipeRegion) {
+      const displayRegion = displayRegionFor(prefs);
+      if (recipeRegion !== displayRegion) {
+        ingredients = convertIngredientsForRegion(ingredients, recipeRegion, displayRegion, prefs);
+      }
+    }
+
+    const result = scaleRecipe({ ...recipe, ingredients }, targetServings, {
       prefs,
       applyPreferredUnits,
       unitOverrides,
@@ -38,10 +63,13 @@ export function utilRouter(store: RecipeStore): Router {
   router.post("/convert", (req, res) => {
     const ingredient = req.body?.ingredient as Ingredient | undefined;
     const targetUnit = req.body?.targetUnit as string | undefined;
-    const prefs = {
+    const prefs = normaliseMeasurementPrefs({
       ...store.getMeasurementPrefs(),
       ...(req.body?.prefs ?? {}),
-    } as MeasurementPrefs;
+    });
+    const recipeRegion = isMeasurementRegion(req.body?.recipeRegion)
+      ? req.body.recipeRegion
+      : undefined;
 
     if (!ingredient || typeof ingredient.name !== "string") {
       res.status(400).json({ error: "ingredient is required" });
@@ -52,7 +80,9 @@ export function utilRouter(store: RecipeStore): Router {
       return;
     }
 
-    const result = convertIngredient(ingredient, targetUnit, prefs);
+    const result = convertIngredient(ingredient, targetUnit, prefs, {
+      sourceRegion: recipeRegion,
+    });
     res.json(result);
   });
 
@@ -61,13 +91,10 @@ export function utilRouter(store: RecipeStore): Router {
   });
 
   router.put("/settings/measurement", (req, res) => {
-    const body = req.body as Partial<MeasurementPrefs>;
-    const current = store.getMeasurementPrefs();
-    const next: MeasurementPrefs = {
-      ...DEFAULT_MEASUREMENT_PREFS,
-      ...current,
-      ...body,
-    };
+    const body = (
+      req.body && typeof req.body === "object" ? req.body : {}
+    ) as Partial<MeasurementPrefs>;
+    const next = nextMeasurementPrefs(body, store.getMeasurementPrefs());
     res.json(store.setMeasurementPrefs(next));
   });
 
@@ -99,6 +126,40 @@ export function utilRouter(store: RecipeStore): Router {
   });
 
   return router;
+}
+
+/**
+ * Merge an incoming PUT (possibly from an older client that sends only the old
+ * cup fields) without wiping defaultRecipeRegion or accepting unknown regions.
+ */
+export function nextMeasurementPrefs(
+  body: Partial<MeasurementPrefs>,
+  current: MeasurementPrefs
+): MeasurementPrefs {
+  const merged: Partial<MeasurementPrefs> = {
+    ...DEFAULT_MEASUREMENT_PREFS,
+    ...current,
+    ...body,
+  };
+  // Older clients send only the old cup fields: map them to a display group.
+  if (!isMeasurementRegion(body.displayRegion)) {
+    const legacy = { ...merged, displayRegion: undefined };
+    delete legacy.displayRegion;
+    merged.displayRegion = displayRegionFor(legacy);
+  }
+  // An older client that omits defaultRecipeRegion must not wipe our saved one.
+  if (!isMeasurementRegion(body.defaultRecipeRegion)) {
+    merged.defaultRecipeRegion = isMeasurementRegion(current.defaultRecipeRegion)
+      ? current.defaultRecipeRegion
+      : merged.displayRegion;
+  }
+  const next = normaliseMeasurementPrefs(merged);
+  next.displayRegion = displayRegionFor(next);
+  next.defaultRecipeRegion = isMeasurementRegion(merged.defaultRecipeRegion)
+    ? merged.defaultRecipeRegion
+    : next.displayRegion;
+  if (next.displayRegion) Object.assign(next, legacyPrefsForRegion(next.displayRegion));
+  return next;
 }
 
 /** Required fields, non-blank title and ingredient names, and something to render. */
@@ -139,7 +200,7 @@ const OPTIONAL_TEXT_FIELDS = ["notes", "photoPath", "imageUrl", "sourceUrl"] as 
  * Same as the browser import: drop junk optional fields rather than storing them.
  * Required fields stay untouched so isImportableRecipe decides validity.
  */
-function sanitizeImportedRecipe(value: unknown): Recipe | null {
+export function sanitizeImportedRecipe(value: unknown): Recipe | null {
   if (!isImportableRecipe(value)) return null;
   const recipe: Recipe = {
     ...value,
@@ -147,12 +208,53 @@ function sanitizeImportedRecipe(value: unknown): Recipe | null {
       ? value.tags.filter((tag: unknown) => typeof tag === "string")
       : [],
   };
-  if (!Array.isArray(value.sections)) delete recipe.sections;
+  const sections = repairSections(value.sections, value.ingredients.length, value.steps.length);
+  if (sections.length) recipe.sections = sections;
+  else delete recipe.sections;
+  recipe.ingredients = value.ingredients.map((ingredient) => {
+    if (!ingredient || typeof ingredient !== "object" || Array.isArray(ingredient))
+      return ingredient;
+    const rest = { ...(ingredient as unknown as Record<string, unknown>) };
+    delete rest.combinedParts;
+    if (typeof rest.combinedFrom === "string" && rest.combinedFrom.trim()) {
+      rest.combinedFrom = rest.combinedFrom.trim();
+    } else {
+      delete rest.combinedFrom;
+    }
+    return rest as unknown as (typeof recipe.ingredients)[number];
+  });
   for (const field of OPTIONAL_TEXT_FIELDS) {
     const fieldValue = recipe[field];
     if (fieldValue !== undefined && fieldValue !== null && typeof fieldValue !== "string") {
       delete recipe[field];
     }
+  }
+  if (Array.isArray(value.photos)) {
+    const photos = normalisePhotoList(value.photos);
+    recipe.photos = photos;
+    const cover = photoCoverFields(photos);
+    if (cover.photoPath) recipe.photoPath = cover.photoPath;
+    else delete recipe.photoPath;
+    if (cover.imageUrl) recipe.imageUrl = cover.imageUrl;
+    else delete recipe.imageUrl;
+  } else {
+    const photos = resolveStoredPhotos(undefined, recipe.photoPath, recipe.imageUrl);
+    if (photos.length) {
+      recipe.photos = photos;
+      const cover = photoCoverFields(photos);
+      if (cover.photoPath) recipe.photoPath = cover.photoPath;
+      else delete recipe.photoPath;
+      if (cover.imageUrl) recipe.imageUrl = cover.imageUrl;
+      else delete recipe.imageUrl;
+    }
+  }
+  if (recipe.measurementRegion !== undefined && recipe.measurementRegion !== null) {
+    if (!isMeasurementRegion(recipe.measurementRegion)) delete recipe.measurementRegion;
+  }
+  if (recipe.measurementCountry !== undefined && recipe.measurementCountry !== null) {
+    const country = normalizeCountryCode(recipe.measurementCountry);
+    if (country) recipe.measurementCountry = country;
+    else delete recipe.measurementCountry;
   }
   return recipe;
 }

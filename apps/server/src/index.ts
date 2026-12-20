@@ -5,6 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openDatabase, RecipeStore, resolvePaths, sweepOrphanPhotos } from "./db/store.js";
 import { authMiddleware } from "./middleware/auth.js";
+import { photoProxyRouter } from "./routes/photo-proxy.js";
 import { photosRouter } from "./routes/photos.js";
 import { recipesRouter } from "./routes/recipes.js";
 import { utilRouter } from "./routes/util.js";
@@ -31,7 +32,8 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use("/api", authMiddleware(AUTH_TOKEN));
-app.use("/api/photos", photosRouter(paths.photosDir));
+app.use("/api/photo-proxy", photoProxyRouter());
+app.use("/api/photos", photosRouter(paths.photosDir, store));
 app.use("/api/recipes", recipesRouter(store));
 app.use("/api", utilRouter(store));
 

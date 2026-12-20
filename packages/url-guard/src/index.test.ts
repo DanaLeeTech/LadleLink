@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { assertUrlSafe, classifyIp, parseRecipeUrl, UnsafeUrlError } from "./index.js";
+import {
+  assertUrlSafe,
+  classifyIp,
+  isChallengeHtml,
+  looksLikeHtmlDocument,
+  parseRecipeUrl,
+  UnsafeUrlError,
+} from "./index.js";
 
 function expectCode(fn: () => unknown | Promise<unknown>, code: string) {
   return expect(fn()).rejects.toMatchObject({ name: "UnsafeUrlError", code });
@@ -144,6 +151,27 @@ describe("assertUrlSafe", () => {
     await expectCode(
       () => assertUrlSafe("https://empty.example.org/x", { resolve: async () => [] }),
       "resolution-failed"
+    );
+  });
+});
+
+describe("reader response checks", () => {
+  it("accepts HTML documents and rejects plain text or markdown", () => {
+    expect(looksLikeHtmlDocument("<!doctype html><html></html>")).toBe(true);
+    expect(looksLikeHtmlDocument('  <html lang="en"><body></body></html>')).toBe(true);
+    expect(looksLikeHtmlDocument(Buffer.from("<html><head></head></html>"))).toBe(true);
+    expect(looksLikeHtmlDocument("Title: Soup\n\nIngredients\n- 1 cup water")).toBe(false);
+    expect(looksLikeHtmlDocument("<!doctype html>")).toBe(true);
+    expect(looksLikeHtmlDocument("<div>fragment</div>")).toBe(false);
+  });
+
+  it("detects challenge pages by title or marker", () => {
+    expect(isChallengeHtml("<html><head><title>Just a moment...</title></head></html>")).toBe(true);
+    expect(isChallengeHtml("<html><title>Attention Required! | Cloudflare</title></html>")).toBe(
+      true
+    );
+    expect(isChallengeHtml("<html><head><title>Broccoli Cheese Soup</title></head></html>")).toBe(
+      false
     );
   });
 });

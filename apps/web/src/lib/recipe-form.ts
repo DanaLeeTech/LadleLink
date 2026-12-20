@@ -16,6 +16,12 @@ export function splitTags(tags: string[]): string[] {
   ];
 }
 
+/** Keep stored tags exact when the field was not edited; split typed commas otherwise. */
+export function tagsForSave(tagsText: string, storedTags: string[]): string[] {
+  if (tagsText === storedTags.join(", ")) return [...storedTags];
+  return splitTags([tagsText]);
+}
+
 /** Inline errors for the recipe form; empty object means it can be saved. */
 export function validateRecipeForm(
   title: string,

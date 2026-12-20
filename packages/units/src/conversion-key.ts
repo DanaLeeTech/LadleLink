@@ -632,11 +632,15 @@ function expandNameVariants(name: string): string[] {
   return [...variants];
 }
 
+const SOLID_CHOCOLATE_FORM =
+  /\b(?:melting chocolate|chocolate melts?|chocolate wafers?|melting chocolate wafers?|chocolate buttons?|chopped chocolate|grated chocolate|dark chocolate|milk chocolate|white chocolate|semi[\s-]?sweet chocolate|chocolate chunks?|chocolate chips?|choc chips?)\b/i;
+
 /**
  * Infer a conversion catalog key for a free-text ingredient name.
  * Returns undefined when no confident match (or name already is the key).
  */
 export function inferConversionKey(name: string): string | undefined {
+  if (SOLID_CHOCOLATE_FORM.test(name)) return "chocolate chips";
   const normalized = normalizeForInfer(name);
   if (!normalized) return undefined;
 

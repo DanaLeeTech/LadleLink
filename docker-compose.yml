@@ -8,6 +8,17 @@ services:
       DATA_DIR: /data
       # Set a strong token when exposing on a home network
       AUTH_TOKEN: ${AUTH_TOKEN:-}
+      # On-demand FlareSolverr helper (see README); internal compose network only.
+      FLARESOLVERR_URL: "http://flaresolverr:8191"
     volumes:
       - ./data:/data
+    depends_on:
+      - flaresolverr
     restart: unless-stopped
+  flaresolverr:
+    build: ./deploy/flaresolverr-waker
+    restart: unless-stopped
+    mem_limit: 1g
+    shm_size: 256m
+    environment:
+      WAKER_IDLE_SECONDS: "300"

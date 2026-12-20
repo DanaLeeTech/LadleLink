@@ -1,15 +1,22 @@
-import type { Ingredient, ParsedRecipe, RecipeCardPayload } from "@ladlelink/types";
+import type {
+  Ingredient,
+  MeasurementRegion,
+  ParsedRecipe,
+  RecipeCardPayload,
+  RecipeSection,
+} from "@ladlelink/types";
 import {
   RECIPE_CARD_PNG_KEYWORD,
   RECIPE_CARD_QR_PREFIX,
   RECIPE_CARD_QR_PREFIX_GZ,
+  normaliseSections,
+  repairSections,
 } from "@ladlelink/types";
+import { detectRecipeRegion } from "@ladlelink/parser";
+import { isMeasurementRegion, normalizeCountryCode } from "@ladlelink/units";
 import extract from "png-chunks-extract";
 import encode from "png-chunks-encode";
 import text from "png-chunk-text";
-
-/** Soft QR byte budget aiming for ECC Q; gzip/compact kick in above this. */
-const QR_SOFT_MAX_BYTES = 1500;
 
 export function buildRecipeCardPayload(input: {
   title: string;
@@ -18,6 +25,9 @@ export function buildRecipeCardPayload(input: {
   steps: string[];
   notes?: string | null;
   sourceUrl?: string | null;
+  sections?: RecipeSection[];
+  measurementRegion?: MeasurementRegion | null;
+  measurementCountry?: string | null;
 }): RecipeCardPayload {
   const recipe: RecipeCardPayload["recipe"] = {
     title: input.title,
@@ -29,6 +39,13 @@ export function buildRecipeCardPayload(input: {
   if (input.sourceUrl != null && input.sourceUrl !== "") {
     recipe.sourceUrl = input.sourceUrl;
   }
+  const sections = normaliseSections(input.sections, input.ingredients.length, input.steps.length);
+  if (sections.length) recipe.sections = sections;
+  if (isMeasurementRegion(input.measurementRegion)) {
+    recipe.measurementRegion = input.measurementRegion;
+  }
+  const country = normalizeCountryCode(input.measurementCountry);
+  if (country) recipe.measurementCountry = country;
   return {
     version: 1,
     kind: "ladlelink-recipe-card",
@@ -38,15 +55,35 @@ export function buildRecipeCardPayload(input: {
 
 export function payloadToParsedRecipe(payload: RecipeCardPayload): ParsedRecipe {
   const { recipe } = payload;
-  return {
+  const ingredients = recipe.ingredients.map(cloneIngredient);
+  const parsed: ParsedRecipe = {
     title: recipe.title,
     servings: recipe.servings > 0 ? recipe.servings : 1,
-    ingredients: recipe.ingredients.map(cloneIngredient),
+    servingsFromSource: recipe.servings > 0,
+    ingredients,
     steps: [...recipe.steps],
     tags: [],
     notes: recipe.notes ?? null,
     sourceUrl: recipe.sourceUrl ?? "",
   };
+  const sections = repairSections(recipe.sections, ingredients.length, recipe.steps.length);
+  if (sections.length) parsed.sections = sections;
+  if (isMeasurementRegion(recipe.measurementRegion)) {
+    parsed.regionDetection = {
+      region: recipe.measurementRegion,
+      country: normalizeCountryCode(recipe.measurementCountry),
+      confidence: "high",
+      reasons: ["Saved on the recipe card"],
+    };
+  } else {
+    parsed.regionDetection = detectRecipeRegion({
+      ingredients,
+      steps: parsed.steps,
+      notes: parsed.notes,
+      title: parsed.title,
+    });
+  }
+  return parsed;
 }
 
 function cloneIngredient(ing: Ingredient): Ingredient {
@@ -62,6 +99,7 @@ function cloneIngredient(ing: Ingredient): Ingredient {
   if (ing.kind) next.kind = ing.kind;
   if (ing.densityGPerMl != null) next.densityGPerMl = ing.densityGPerMl;
   if (ing.displayUnit) next.displayUnit = ing.displayUnit;
+  if (ing.combinedFrom) next.combinedFrom = ing.combinedFrom;
   return next;
 }
 
@@ -86,10 +124,6 @@ export function parseRecipeCardJson(raw: string): RecipeCardPayload | null {
   } catch {
     return null;
   }
-}
-
-function utf8Bytes(s: string): Uint8Array {
-  return new TextEncoder().encode(s);
 }
 
 async function gzipBase64(json: string): Promise<string> {
@@ -125,56 +159,60 @@ function compactPayload(payload: RecipeCardPayload): RecipeCardPayload {
         };
         if (ing.quantityMax != null) line.quantityMax = ing.quantityMax;
         if (ing.size) line.size = ing.size;
+        if (ing.combinedFrom) line.combinedFrom = ing.combinedFrom;
         return line;
       }),
       steps: payload.recipe.steps,
       notes: payload.recipe.notes ?? null,
       sourceUrl: payload.recipe.sourceUrl ?? null,
+      ...(payload.recipe.sections?.length ? { sections: payload.recipe.sections } : {}),
+      ...(payload.recipe.measurementRegion
+        ? { measurementRegion: payload.recipe.measurementRegion }
+        : {}),
+      ...(payload.recipe.measurementCountry
+        ? { measurementCountry: payload.recipe.measurementCountry }
+        : {}),
     },
   };
 }
 
 /**
- * Encode payload for a QR code. Prefers raw JSON; gzip when needed; compact fields as last resort.
+ * Encode payload for a QR code: picks the smallest of plain JSON, gzipped JSON and
+ * compact fields so the QR encoder has the best chance of fitting it.
  */
 export async function encodePayloadForQr(
   payload: RecipeCardPayload
 ): Promise<{ data: string; truncated: boolean }> {
   const full = JSON.stringify(payload);
-  if (utf8Bytes(RECIPE_CARD_QR_PREFIX + full).length <= QR_SOFT_MAX_BYTES) {
-    return { data: RECIPE_CARD_QR_PREFIX + full, truncated: false };
-  }
-
+  const candidates: Array<{ data: string; truncated: boolean }> = [
+    { data: RECIPE_CARD_QR_PREFIX + full, truncated: false },
+    {
+      data: RECIPE_CARD_QR_PREFIX + JSON.stringify(compactPayload(payload)),
+      truncated: true,
+    },
+  ];
   try {
-    const gz = await gzipBase64(full);
-    const gzData = RECIPE_CARD_QR_PREFIX_GZ + gz;
-    if (utf8Bytes(gzData).length <= QR_SOFT_MAX_BYTES) {
-      return { data: gzData, truncated: false };
-    }
+    candidates.push({
+      data: RECIPE_CARD_QR_PREFIX_GZ + (await gzipBase64(full)),
+      truncated: false,
+    });
   } catch {
-    // CompressionStream unavailable — fall through
+    // CompressionStream unavailable — plain encodings still work.
   }
-
-  const compact = JSON.stringify(compactPayload(payload));
-  if (utf8Bytes(RECIPE_CARD_QR_PREFIX + compact).length <= QR_SOFT_MAX_BYTES) {
-    return { data: RECIPE_CARD_QR_PREFIX + compact, truncated: true };
-  }
-
   try {
-    const gz = await gzipBase64(compact);
-    const gzData = RECIPE_CARD_QR_PREFIX_GZ + gz;
-    if (utf8Bytes(gzData).length <= QR_SOFT_MAX_BYTES) {
-      return { data: gzData, truncated: true };
-    }
+    candidates.push({
+      data: RECIPE_CARD_QR_PREFIX_GZ + (await gzipBase64(JSON.stringify(compactPayload(payload)))),
+      truncated: true,
+    });
   } catch {
-    // CompressionStream unavailable; fall back to the compact payload.
+    // CompressionStream unavailable — plain encodings still work.
   }
 
-  // Extreme fallback: drop steps from QR (PNG metadata still has full data).
-  const minimal = compactPayload(payload);
-  minimal.recipe.steps = minimal.recipe.steps.map((s, i) => `${i + 1}. ${s}`.slice(0, 80));
-  const minimalJson = JSON.stringify(minimal);
-  return { data: RECIPE_CARD_QR_PREFIX + minimalJson, truncated: true };
+  const encoder = new TextEncoder();
+  const smallest = candidates.reduce((best, next) =>
+    encoder.encode(next.data).length < encoder.encode(best.data).length ? next : best
+  );
+  return smallest;
 }
 
 export async function decodePayloadFromQrData(data: string): Promise<RecipeCardPayload | null> {

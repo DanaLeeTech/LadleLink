@@ -1,24 +1,53 @@
-import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import type { Ingredient, RecipeInput, RecipeSection } from "@ladlelink/types";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import type {
+  Ingredient,
+  MeasurementRegion,
+  Recipe,
+  RecipeInput,
+  SectionGroup,
+  SectionTitleError,
+} from "@ladlelink/types";
+import {
+  mergeSections,
+  removeItem,
+  resolveStoredPhotos,
+  splitBySection,
+  validateSectionGroups,
+  withStepGroupStarts,
+} from "@ladlelink/types";
+import {
+  defaultRecipeRegionFor,
+  isMeasurementRegion,
+  normalizeCountryCode,
+} from "@ladlelink/units";
+import { RegionPicker } from "../components/RegionPicker";
 import { UnitSelect } from "../components/UnitSelect";
 import { IngredientNameInput, MeasureAsSelect } from "../components/IngredientNameInput";
 import { QuantityInput } from "../components/QuantityInput";
+import { SectionEditor } from "../components/SectionEditor";
 import { ServingsInput, type ServingsValue } from "../components/ServingsInput";
-import { StepsTextarea } from "../components/StepsTextarea";
+import { StepsSectionTextarea } from "../components/StepsSectionTextarea";
 import { TemperatureFormatHint } from "../components/TemperatureFormatHint";
 import { PhotoPicker } from "../components/PhotoPicker";
 import { useRepository } from "../data/RepositoryProvider";
 import { isDemoMode } from "../data/demo";
 import { isNotFound } from "../data/repository";
-import { isUploadedPhoto } from "../lib/photo";
-import { formatStepsForEditor, parseStepsFromEditor } from "../lib/steps-text";
-import { splitTags, validateRecipeForm } from "../lib/recipe-form";
+import { tagsForSave, validateRecipeForm } from "../lib/recipe-form";
+import { scheduleSlowImportHint, SLOW_IMPORT_HINT_MESSAGE } from "../lib/import-progress";
+import {
+  REIMPORT_ERROR_MESSAGE,
+  buildReimportDraft,
+  mergeReimportPhotos,
+  saveReimportDraft,
+} from "../lib/reimport";
 import { useUnsavedChangesWarning } from "../lib/unsaved-changes";
 import {
+  applyIngredientPatch,
   formatIngredientPreview,
   measureSelectValue,
   patchFromMeasureSelect,
+  type IngredientPatch,
 } from "../lib/ingredient-ui";
 
 const emptyIngredient = (): Ingredient => ({
@@ -26,19 +55,126 @@ const emptyIngredient = (): Ingredient => ({
   unit: "g",
   name: "",
 });
+const emptyIngredientGroups = (): SectionGroup<Ingredient>[] => [
+  { title: null, items: [emptyIngredient()] },
+];
+const emptyStepGroups = (): SectionGroup<string>[] => [{ title: null, items: [] }];
 
 function snapshot(fields: {
   title: string;
   servings: ServingsValue;
-  ingredients: Ingredient[];
-  stepsText: string;
+  ingredientGroups: SectionGroup<Ingredient>[];
+  stepGroups: SectionGroup<string>[];
   tagsText: string;
   notes: string;
   sourceUrl: string;
-  photoPath: string | null;
-  imageUrl: string | null;
+  photos: string[];
+  measurementRegion: MeasurementRegion | null;
+  measurementCountry: string | null;
 }): string {
   return JSON.stringify(fields);
+}
+
+function isHttpUrl(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  try {
+    const url = new URL(trimmed);
+    return (url.protocol === "http:" || url.protocol === "https:") && Boolean(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
+interface ReimportDialogProps {
+  busy: boolean;
+  slow: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}
+
+function ReimportConfirmDialog({ busy, slow, onConfirm, onCancel }: ReimportDialogProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const onCancelRef = useRef(onCancel);
+  onCancelRef.current = onCancel;
+
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    cancelRef.current?.focus();
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onCancelRef.current();
+      }
+      if (event.key === "Tab" && panelRef.current) {
+        const focusables = Array.from(
+          panelRef.current.querySelectorAll<HTMLElement>("button:not(:disabled)")
+        );
+        if (!focusables.length) return;
+        const first = focusables[0]!;
+        const last = focusables[focusables.length - 1]!;
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      previous?.focus?.();
+    };
+  }, []);
+
+  return (
+    <div
+      className="modal-backdrop"
+      role="presentation"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !busy) onCancel();
+      }}
+    >
+      <div
+        ref={panelRef}
+        className="modal-panel confirm-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="reimport-dialog-title"
+        aria-describedby="reimport-dialog-message"
+      >
+        <h2 id="reimport-dialog-title" className="confirm-dialog-title">
+          Reimport from URL?
+        </h2>
+        <p id="reimport-dialog-message">
+          Replace ingredients and method with the latest version from this site? Your edits to them
+          will be lost.
+        </p>
+        {busy && slow && (
+          <p className="hint" role="status">
+            {SLOW_IMPORT_HINT_MESSAGE}
+          </p>
+        )}
+        <div className="toolbar confirm-dialog-actions">
+          <button
+            ref={cancelRef}
+            className="btn secondary"
+            type="button"
+            onClick={onCancel}
+            disabled={busy}
+          >
+            Cancel
+          </button>
+          <button className="btn" type="button" onClick={onConfirm} disabled={busy}>
+            {busy ? "Reimporting…" : "Reimport"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function EditPage() {
@@ -47,18 +183,29 @@ export function EditPage() {
   const navigate = useNavigate();
   const repo = useRepository();
   const demo = isDemoMode();
+  const [searchParams] = useSearchParams();
+  const reimportExpired = searchParams.get("reimport") === "missing";
   const [title, setTitle] = useState("");
   const [servings, setServings] = useState<ServingsValue>(4);
-  const [ingredients, setIngredients] = useState<Ingredient[]>([emptyIngredient()]);
-  const [stepsText, setStepsText] = useState("");
-  const [sections, setSections] = useState<RecipeSection[]>([]);
-  const [loadedStepCount, setLoadedStepCount] = useState<number | null>(null);
+  const [ingredientGroups, setIngredientGroups] =
+    useState<SectionGroup<Ingredient>[]>(emptyIngredientGroups);
+  const [stepGroups, setStepGroups] = useState<SectionGroup<string>[]>(emptyStepGroups);
+  const [sectionErrors, setSectionErrors] = useState<{
+    ingredients: SectionTitleError | null;
+    steps: SectionTitleError | null;
+  }>({ ingredients: null, steps: null });
   const [tagsText, setTagsText] = useState("");
+  const [storedTags, setStoredTags] = useState<string[]>([]);
   const [notes, setNotes] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
-  const [photoPath, setPhotoPath] = useState<string | null>(null);
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [measurementRegion, setMeasurementRegion] = useState<MeasurementRegion | null>(null);
+  const [measurementCountry, setMeasurementCountry] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reimportOpen, setReimportOpen] = useState(false);
+  const [reimportBusy, setReimportBusy] = useState(false);
+  const [reimportSlow, setReimportSlow] = useState(false);
+  const [reimportError, setReimportError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [saving, setSaving] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{ title?: string; servings?: string }>({});
@@ -66,118 +213,133 @@ export function EditPage() {
     snapshot({
       title: "",
       servings: 4,
-      ingredients: [emptyIngredient()],
-      stepsText: "",
+      ingredientGroups: emptyIngredientGroups(),
+      stepGroups: emptyStepGroups(),
       tagsText: "",
       notes: "",
       sourceUrl: "",
-      photoPath: null,
-      imageUrl: null,
+      photos: [],
+      measurementRegion: null,
+      measurementCountry: null,
     })
   );
 
   const current = snapshot({
     title,
     servings,
-    ingredients,
-    stepsText,
+    ingredientGroups,
+    stepGroups,
     tagsText,
     notes,
     sourceUrl,
-    photoPath,
-    imageUrl,
+    photos,
+    measurementRegion,
+    measurementCountry,
   });
   useUnsavedChangesWarning(current !== baseline);
 
   useEffect(() => {
-    if (!id) return;
-    repo
-      .getRecipe(id)
-      .then((recipe) => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const prefs = await repo.getMeasurementPrefs();
+        const defaultRegion = defaultRecipeRegionFor(prefs);
+        const recipe: Recipe | null = id ? await repo.getRecipe(id) : null;
+        if (cancelled) return;
+        if (!recipe) {
+          setMeasurementRegion(defaultRegion);
+          setMeasurementCountry(null);
+          setBaseline(
+            snapshot({
+              title: "",
+              servings: 4,
+              ingredientGroups: emptyIngredientGroups(),
+              stepGroups: emptyStepGroups(),
+              tagsText: "",
+              notes: "",
+              sourceUrl: "",
+              photos: [],
+              measurementRegion: defaultRegion,
+              measurementCountry: null,
+            })
+          );
+          return;
+        }
         const loadedIngredients = recipe.ingredients.length
           ? recipe.ingredients
           : [emptyIngredient()];
-        const loadedSteps = formatStepsForEditor(recipe.steps);
+        const loadedIngredientGroups = splitBySection(
+          "ingredients",
+          loadedIngredients,
+          recipe.sections ?? []
+        );
+        const loadedStepGroups = splitBySection("steps", recipe.steps, recipe.sections ?? []);
         const loadedTags = recipe.tags.join(", ");
         const loadedNotes = recipe.notes || "";
         const loadedSource = recipe.sourceUrl || "";
-        const loadedPhotoPath = recipe.photoPath ?? null;
-        const loadedImageUrl = recipe.imageUrl ?? null;
+        const loadedPhotos = resolveStoredPhotos(recipe.photos, recipe.photoPath, recipe.imageUrl);
+        const loadedRegion = isMeasurementRegion(recipe.measurementRegion)
+          ? recipe.measurementRegion
+          : defaultRegion;
+        const loadedCountry = normalizeCountryCode(recipe.measurementCountry);
         setTitle(recipe.title);
         setServings(recipe.servings);
-        setIngredients(loadedIngredients);
-        setStepsText(loadedSteps);
-        setSections(recipe.sections ?? []);
-        setLoadedStepCount(recipe.steps.length);
+        setIngredientGroups(loadedIngredientGroups);
+        setStepGroups(loadedStepGroups);
+        setSectionErrors({ ingredients: null, steps: null });
         setTagsText(loadedTags);
+        setStoredTags(recipe.tags);
         setNotes(loadedNotes);
         setSourceUrl(loadedSource);
-        setPhotoPath(loadedPhotoPath);
-        setImageUrl(loadedImageUrl);
+        setPhotos(loadedPhotos);
+        setMeasurementRegion(loadedRegion);
+        setMeasurementCountry(loadedCountry);
         setBaseline(
           snapshot({
             title: recipe.title,
             servings: recipe.servings,
-            ingredients: loadedIngredients,
-            stepsText: loadedSteps,
+            ingredientGroups: loadedIngredientGroups,
+            stepGroups: loadedStepGroups,
             tagsText: loadedTags,
             notes: loadedNotes,
             sourceUrl: loadedSource,
-            photoPath: loadedPhotoPath,
-            imageUrl: loadedImageUrl,
+            photos: loadedPhotos,
+            measurementRegion: loadedRegion,
+            measurementCountry: loadedCountry,
           })
         );
-      })
-      .catch((err: Error) => {
-        if (isNotFound(err)) setNotFound(true);
-        else setError(err.message);
-      });
+      } catch (err) {
+        if (cancelled) return;
+        if (err instanceof Error && isNotFound(err)) setNotFound(true);
+        else setError(err instanceof Error ? err.message : "Failed to load recipe");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [id, repo]);
 
-  function updateIngredient(
-    index: number,
-    patch: Omit<Partial<Ingredient>, "quantityMax" | "conversionKey"> & {
-      quantityMax?: number | null;
-      conversionKey?: string | null;
-    }
-  ) {
-    setIngredients((prev) =>
-      prev.map((ing, i) => {
-        if (i !== index) return ing;
-        const next: Ingredient = { ...ing };
-        if (patch.quantity != null) next.quantity = patch.quantity;
-        if ("quantityMax" in patch) {
-          if (patch.quantityMax == null) delete next.quantityMax;
-          else next.quantityMax = patch.quantityMax;
-        }
-        if (patch.unit !== undefined) next.unit = patch.unit;
-        if (patch.name !== undefined) next.name = patch.name;
-        if ("conversionKey" in patch) {
-          if (patch.conversionKey == null || patch.conversionKey === "") {
-            delete next.conversionKey;
-          } else next.conversionKey = patch.conversionKey;
-        }
-        if ("size" in patch) {
-          if (patch.size) next.size = patch.size;
-          else delete next.size;
-        }
-        if ("notes" in patch) {
-          if (patch.notes) next.notes = patch.notes;
-          else delete next.notes;
-        }
-        return next;
-      })
+  const ingredientCount = ingredientGroups.reduce((sum, group) => sum + group.items.length, 0);
+  const effectiveStepStarts = withStepGroupStarts(stepGroups);
+
+  function updateIngredient(groupIndex: number, itemIndex: number, patch: IngredientPatch) {
+    setIngredientGroups((prev) =>
+      prev.map((group, gi) =>
+        gi !== groupIndex
+          ? group
+          : {
+              ...group,
+              items: group.items.map((ing, ii) =>
+                ii === itemIndex ? applyIngredientPatch(ing, patch) : ing
+              ),
+            }
+      )
     );
   }
 
-  function removeIngredient(index: number) {
-    setIngredients((prev) => prev.filter((_, i) => i !== index));
-    // Section headings are index-based: shift them down and drop the one on the removed row.
-    setSections((prev) =>
-      prev
-        .map((s) => (s.kind === "ingredients" && s.at > index ? { ...s, at: s.at - 1 } : s))
-        .filter((s) => !(s.kind === "ingredients" && s.at === index))
-    );
+  function removeIngredient(groupIndex: number, itemIndex: number) {
+    if (ingredientCount <= 1) return;
+    setIngredientGroups((prev) => removeItem(prev, groupIndex, itemIndex));
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -185,43 +347,108 @@ export function EditPage() {
     const found = validateRecipeForm(title, servings);
     setFieldErrors(found);
     if (found.title || found.servings) return;
+    const cleanedIngredientGroups = ingredientGroups.map((group) => ({
+      ...group,
+      items: group.items.filter((ing) => ing.name.trim()),
+    }));
+    const cleanedStepGroups = stepGroups.map((group) => ({
+      ...group,
+      items: group.items.filter((step) => step.trim()),
+    }));
+    const ingredientError = validateSectionGroups("ingredients", cleanedIngredientGroups);
+    if (ingredientError) {
+      setSectionErrors({ ingredients: ingredientError, steps: null });
+      return;
+    }
+    const stepError = validateSectionGroups("steps", cleanedStepGroups);
+    if (stepError) {
+      setSectionErrors({ ingredients: null, steps: stepError });
+      return;
+    }
+    setSectionErrors({ ingredients: null, steps: null });
     setSaving(true);
     setError(null);
-    const keptIngredients = ingredients.filter((i) => i.name.trim());
-    const steps = parseStepsFromEditor(stepsText);
-    // Headings are index-based: clear step headings when the step rows changed shape,
-    // and remap ingredient headings when unnamed rows are dropped on save.
-    let safeSections =
-      steps.length === loadedStepCount ? sections : sections.filter((s) => s.kind !== "steps");
-    if (keptIngredients.length !== ingredients.length) {
-      const rowMap = new Map<number, number>();
-      ingredients.forEach((ing, i) => {
-        if (ing.name.trim()) rowMap.set(i, rowMap.size);
-      });
-      safeSections = safeSections
-        .filter((s) => s.kind !== "ingredients" || rowMap.has(s.at))
-        .map((s) => (s.kind === "ingredients" ? { ...s, at: rowMap.get(s.at)! } : s));
-    }
+    const mergedIngredients = mergeSections("ingredients", cleanedIngredientGroups);
+    const mergedSteps = mergeSections("steps", cleanedStepGroups);
     const input: RecipeInput = {
       title: title.trim(),
       servings: servings as number,
-      ingredients: keptIngredients,
-      steps,
-      sections: safeSections,
-      tags: splitTags([tagsText]),
+      ingredients: mergedIngredients.items,
+      steps: mergedSteps.items,
+      sections: [...mergedIngredients.sections, ...mergedSteps.sections],
+      tags: tagsForSave(tagsText, storedTags),
       notes: notes.trim() || null,
       sourceUrl: sourceUrl.trim() || null,
-      photoPath,
-      imageUrl,
+      photos,
+      measurementRegion,
+      measurementCountry,
     };
     try {
       const recipe = isNew ? await repo.createRecipe(input) : await repo.updateRecipe(id!, input);
       setBaseline(current);
       navigate(`/recipes/${recipe.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Save failed");
+      const message = err instanceof Error ? err.message : "Save failed";
+      if (message.startsWith("Give each ingredient section")) {
+        setSectionErrors({
+          ingredients: { kind: "ingredients", index: 0, message },
+          steps: null,
+        });
+      } else if (message.startsWith("Give each method section")) {
+        setSectionErrors({
+          ingredients: null,
+          steps: { kind: "steps", index: 0, message },
+        });
+      }
+      setError(message);
     } finally {
       setSaving(false);
+    }
+  }
+
+  const showReimport = Boolean(id) && isHttpUrl(sourceUrl);
+
+  async function onConfirmReimport() {
+    if (!id || reimportBusy) return;
+    setReimportBusy(true);
+    setReimportSlow(false);
+    setReimportError(null);
+    const cancelSlowHint = scheduleSlowImportHint(() => setReimportSlow(true));
+    try {
+      const parsed = await repo.importFromUrl(sourceUrl.trim());
+      if (!parsed || !parsed.ingredients?.length || !parsed.steps?.length) {
+        throw new Error("Not a recipe");
+      }
+      const saved = await repo.getRecipe(id);
+      const savedRegion = isMeasurementRegion(saved.measurementRegion)
+        ? saved.measurementRegion
+        : isMeasurementRegion(measurementRegion)
+          ? measurementRegion
+          : defaultRecipeRegionFor(await repo.getMeasurementPrefs());
+      const keptRegion = isMeasurementRegion(measurementRegion) ? measurementRegion : savedRegion;
+      const keptCountry = measurementCountry ?? normalizeCountryCode(saved.measurementCountry);
+      const existingForDraft: Recipe = {
+        ...saved,
+        notes: notes.trim() || null,
+        tags: tagsForSave(tagsText, storedTags),
+        photos,
+        photoPath: null,
+        imageUrl: null,
+        measurementRegion: keptRegion,
+        measurementCountry: keptCountry,
+      };
+      const merged = demo ? { photos: [], added: [] } : await mergeReimportPhotos(photos, parsed);
+      const draft = buildReimportDraft(existingForDraft, parsed, merged, keptRegion, keptCountry);
+      saveReimportDraft(draft);
+      setReimportOpen(false);
+      navigate(`/import?reimport=${encodeURIComponent(id)}`);
+    } catch {
+      setReimportOpen(false);
+      setReimportError(REIMPORT_ERROR_MESSAGE);
+    } finally {
+      cancelSlowHint();
+      setReimportSlow(false);
+      setReimportBusy(false);
     }
   }
 
@@ -240,6 +467,11 @@ export function EditPage() {
         <h1 className="page-title">{isNew ? "Add recipe" : "Edit recipe"}</h1>
         <p className="lede">Ingredients, steps, tags, and notes for this recipe.</p>
       </div>
+      {reimportExpired && (
+        <p className="hint" role="status">
+          The reimport review expired — start the reimport again from this recipe’s source URL.
+        </p>
+      )}
 
       <form className="form-grid" noValidate onSubmit={onSubmit}>
         <div className="field">
@@ -282,16 +514,17 @@ export function EditPage() {
           )}
         </div>
 
-        {!demo && (
-          <PhotoPicker
-            value={photoPath || imageUrl}
-            canUpload={!repo.isNative()}
-            onChange={(url) => {
-              setPhotoPath(isUploadedPhoto(url) ? url : null);
-              setImageUrl(url && !isUploadedPhoto(url) ? url : null);
-            }}
-          />
-        )}
+        <RegionPicker
+          id="measurementRegion"
+          region={measurementRegion}
+          country={measurementCountry}
+          onChange={(choice) => {
+            setMeasurementRegion(choice.region);
+            setMeasurementCountry(choice.country);
+          }}
+        />
+
+        {!demo && <PhotoPicker photos={photos} canUpload={!repo.isNative()} onChange={setPhotos} />}
 
         <h2 className="section-label">Ingredients</h2>
         <div className="ingredient-col-headers ingredient-col-headers--edit" aria-hidden="true">
@@ -301,67 +534,133 @@ export function EditPage() {
           <span>Advanced</span>
           <span />
         </div>
-        <ul className="ingredient-list">
-          {ingredients.map((ing, i) => (
-            <li key={i}>
-              <div className="ingredient-main ingredient-review-row">
-                <QuantityInput
-                  quantity={ing.quantity}
-                  quantityMax={ing.quantityMax}
-                  onCommit={(next) => updateIngredient(i, next)}
-                />
-                <UnitSelect
-                  value={measureSelectValue(ing)}
-                  includeSizes
-                  aria-label="Size or unit"
-                  title="Change size or unit"
-                  onChange={(value) => updateIngredient(i, patchFromMeasureSelect(value))}
-                />
-                <IngredientNameInput
-                  value={ing.name}
-                  onChangeName={(name) => updateIngredient(i, { name })}
-                  required={i === 0}
-                />
-                <details className="measure-advanced" open={ing.conversionKey ? true : undefined}>
-                  <summary className="measure-advanced-toggle">Advanced</summary>
-                  <label className="advanced-field">
-                    <span>Measure as</span>
-                    <MeasureAsSelect
-                      name={ing.name}
-                      conversionKey={ing.conversionKey}
-                      onChange={(conversionKey) =>
-                        updateIngredient(i, { conversionKey: conversionKey ?? null })
+        <SectionEditor
+          kind="ingredients"
+          groups={ingredientGroups}
+          onChange={setIngredientGroups}
+          error={sectionErrors.ingredients}
+          onErrorCleared={() => setSectionErrors((prev) => ({ ...prev, ingredients: null }))}
+          addSectionLabel="Add ingredient section"
+          renderItems={(group, groupIndex, actions) => (
+            <ul className="ingredient-list">
+              {group.items.map((ing, itemIndex) => (
+                <li key={itemIndex}>
+                  <div className="ingredient-main ingredient-review-row">
+                    <QuantityInput
+                      quantity={ing.quantity}
+                      quantityMax={ing.quantityMax}
+                      unit={ing.unit}
+                      onCommit={(next) => updateIngredient(groupIndex, itemIndex, next)}
+                    />
+                    <UnitSelect
+                      value={measureSelectValue(ing)}
+                      includeSizes
+                      aria-label="Size or unit"
+                      title="Change size or unit"
+                      onChange={(value) =>
+                        updateIngredient(groupIndex, itemIndex, patchFromMeasureSelect(value))
                       }
                     />
-                  </label>
-                  <label className="advanced-field">
-                    <span>Note</span>
-                    <input
-                      value={ing.notes ?? ""}
-                      placeholder="melted, to serve"
-                      onChange={(e) => updateIngredient(i, { notes: e.target.value || undefined })}
+                    <IngredientNameInput
+                      value={ing.name}
+                      onChangeName={(name) => updateIngredient(groupIndex, itemIndex, { name })}
+                      required={groupIndex === 0 && itemIndex === 0}
                     />
-                  </label>
-                </details>
-                <button
-                  type="button"
-                  className="btn secondary icon-btn"
-                  onClick={() => removeIngredient(i)}
-                  disabled={ingredients.length === 1}
-                  aria-label="Remove ingredient"
-                  title="Remove ingredient"
-                >
-                  ×
-                </button>
-              </div>
-              <p className="ingredient-preview">{formatIngredientPreview(ing)}</p>
-            </li>
-          ))}
-        </ul>
+                    <details
+                      className="measure-advanced"
+                      open={ing.conversionKey ? true : undefined}
+                    >
+                      <summary className="measure-advanced-toggle">Advanced</summary>
+                      <label className="advanced-field">
+                        <span>Measure as</span>
+                        <MeasureAsSelect
+                          name={ing.name}
+                          conversionKey={ing.conversionKey}
+                          onChange={(conversionKey) =>
+                            updateIngredient(groupIndex, itemIndex, {
+                              conversionKey: conversionKey ?? null,
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="advanced-field">
+                        <span>Note</span>
+                        <input
+                          value={ing.notes ?? ""}
+                          placeholder="melted, to serve"
+                          onChange={(e) =>
+                            updateIngredient(groupIndex, itemIndex, {
+                              notes: e.target.value || undefined,
+                            })
+                          }
+                        />
+                      </label>
+                    </details>
+                    <div className="row-move-controls" role="group" aria-label="Move ingredient">
+                      <button
+                        type="button"
+                        className="btn secondary icon-btn"
+                        onClick={() => actions.moveItem(itemIndex, -1)}
+                        disabled={groupIndex === 0 && itemIndex === 0}
+                        aria-label={
+                          itemIndex === 0 && groupIndex > 0
+                            ? "Move ingredient to previous section"
+                            : "Move ingredient up"
+                        }
+                        title="Move ingredient up"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className="btn secondary icon-btn"
+                        onClick={() => actions.moveItem(itemIndex, 1)}
+                        disabled={
+                          groupIndex === ingredientGroups.length - 1 &&
+                          itemIndex === group.items.length - 1
+                        }
+                        aria-label={
+                          itemIndex === group.items.length - 1 &&
+                          groupIndex < ingredientGroups.length - 1
+                            ? "Move ingredient to next section"
+                            : "Move ingredient down"
+                        }
+                        title="Move ingredient down"
+                      >
+                        ↓
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn secondary icon-btn"
+                      onClick={() => removeIngredient(groupIndex, itemIndex)}
+                      disabled={ingredientCount === 1}
+                      aria-label="Remove ingredient"
+                      title="Remove ingredient"
+                    >
+                      ×
+                    </button>
+                  </div>
+                  <p className="ingredient-preview">{formatIngredientPreview(ing)}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        />
         <button
           type="button"
           className="btn secondary"
-          onClick={() => setIngredients((prev) => [...prev, emptyIngredient()])}
+          onClick={() =>
+            setIngredientGroups((prev) =>
+              prev.length
+                ? prev.map((group, i) =>
+                    i === prev.length - 1
+                      ? { ...group, items: [...group.items, emptyIngredient()] }
+                      : group
+                  )
+                : [{ title: null, items: [emptyIngredient()] }]
+            )
+          }
         >
           Add ingredient
         </button>
@@ -371,7 +670,51 @@ export function EditPage() {
             <label htmlFor="steps">Steps</label>
             <TemperatureFormatHint />
           </div>
-          <StepsTextarea id="steps" rows={10} value={stepsText} onChange={setStepsText} required />
+          <SectionEditor
+            kind="steps"
+            groups={stepGroups}
+            onChange={setStepGroups}
+            error={sectionErrors.steps}
+            onErrorCleared={() => setSectionErrors((prev) => ({ ...prev, steps: null }))}
+            addSectionLabel="Add method section"
+            renderItems={(group, groupIndex, actions) => (
+              <div className="step-group">
+                <StepsSectionTextarea
+                  id={groupIndex === 0 ? "steps" : `steps-${groupIndex}`}
+                  rows={stepGroups.length > 1 ? 6 : 10}
+                  steps={group.items}
+                  start={effectiveStepStarts[groupIndex]?.start ?? 1}
+                  aria-label={group.title ? `${group.title} steps` : "Steps"}
+                  onChange={(items, start) => actions.updateItems(items, start)}
+                  required
+                />
+                <div className="step-move-controls">
+                  {groupIndex > 0 && (
+                    <button
+                      type="button"
+                      className="btn secondary btn-compact"
+                      disabled={!group.items.length}
+                      onClick={() => actions.moveItem(0, -1)}
+                      aria-label="Move first step to previous section"
+                    >
+                      Move first step up
+                    </button>
+                  )}
+                  {groupIndex < stepGroups.length - 1 && (
+                    <button
+                      type="button"
+                      className="btn secondary btn-compact"
+                      disabled={!group.items.length}
+                      onClick={() => actions.moveItem(group.items.length - 1, 1)}
+                      aria-label="Move last step to next section"
+                    >
+                      Move last step down
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          />
         </div>
 
         <div className="field">
@@ -389,12 +732,36 @@ export function EditPage() {
 
         <div className="field">
           <label htmlFor="sourceUrl">Source URL</label>
-          <input
-            id="sourceUrl"
-            type="url"
-            value={sourceUrl}
-            onChange={(e) => setSourceUrl(e.target.value)}
-          />
+          <div className="source-url-row">
+            <input
+              id="sourceUrl"
+              type="url"
+              value={sourceUrl}
+              onChange={(e) => {
+                setSourceUrl(e.target.value);
+                if (reimportError) setReimportError(null);
+              }}
+            />
+            {showReimport && (
+              <button
+                type="button"
+                className="btn secondary icon-btn"
+                aria-label="Reimport from URL"
+                title="Reimport from URL"
+                onClick={() => {
+                  setReimportError(null);
+                  setReimportOpen(true);
+                }}
+              >
+                ↻
+              </button>
+            )}
+          </div>
+          {reimportError && (
+            <p className="field-error" role="alert">
+              {reimportError}
+            </p>
+          )}
         </div>
 
         {error && <p className="error">{error}</p>}
@@ -408,6 +775,16 @@ export function EditPage() {
           </Link>
         </div>
       </form>
+      {reimportOpen && (
+        <ReimportConfirmDialog
+          busy={reimportBusy}
+          slow={reimportSlow}
+          onConfirm={() => void onConfirmReimport()}
+          onCancel={() => {
+            if (!reimportBusy) setReimportOpen(false);
+          }}
+        />
+      )}
     </main>
   );
 }

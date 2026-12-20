@@ -45,6 +45,52 @@ describe("scaleRecipeIngredients", () => {
     expect(result.ingredients[0].unit).toBe("g");
   });
 
+  it("prefers Settings units for dry and wet ingredients, but keeps counts", () => {
+    const list: Ingredient[] = [
+      { quantity: 1, unit: "cup", name: "flour", kind: "dry" },
+      { quantity: 1, unit: "cup", name: "milk", kind: "wet" },
+      { quantity: 2, unit: "", name: "eggs", kind: "dry" },
+      { quantity: 1, unit: "pinch", name: "salt", kind: "dry" },
+    ];
+    const result = scaleRecipeIngredients(list, 4, 4, {
+      applyPreferredUnits: true,
+      prefs: DEFAULT_MEASUREMENT_PREFS,
+    });
+    expect(result[0]?.unit).toBe("g");
+    expect(result[0]?.quantity).toBe(130);
+    expect(result[1]?.unit).toBe("ml");
+    expect(result[1]?.quantity).toBe(250);
+    expect(result[2]).toMatchObject({ unit: "", quantity: 2 });
+    expect(result[3]).toMatchObject({ unit: "pinch", quantity: 1 });
+  });
+
+  it("keeps an override over the preferred unit", () => {
+    const result = scaleRecipeIngredients(
+      [{ quantity: 1, unit: "cup", name: "flour", kind: "dry" }],
+      4,
+      4,
+      {
+        applyPreferredUnits: true,
+        prefs: DEFAULT_MEASUREMENT_PREFS,
+        unitOverrides: { 0: "ml" },
+      }
+    );
+    expect(result[0]?.unit).toBe("ml");
+    expect(result[0]?.quantity).toBe(250);
+  });
+
+  it("falls back to volume and flags the hint when density is unknown", () => {
+    const result = scaleRecipeIngredients(
+      [{ quantity: 1, unit: "cup", name: "xyzzy mystery powder", kind: "dry" }],
+      4,
+      4,
+      { applyPreferredUnits: true, prefs: DEFAULT_MEASUREMENT_PREFS }
+    );
+    expect(result[0]?.unit).toBe("cup");
+    expect(result[0]?.quantity).toBe(1);
+    expect(result[0]?.densityFallback).toBe(true);
+  });
+
   it("scales quantity ranges on both ends", () => {
     const ranged: Ingredient[] = [
       { quantity: 4, quantityMax: 8, unit: "oz", name: "cream cheese" },

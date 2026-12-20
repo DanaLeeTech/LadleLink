@@ -56,6 +56,39 @@ describe("recipe-card-payload", () => {
     assert.equal(parsed.ingredients.length, 2);
   });
 
+  it("carries the measurement region when present and detects it otherwise", () => {
+    const withRegion = buildRecipeCardPayload({
+      title: "Cake",
+      servings: 8,
+      ingredients: [{ quantity: 1, unit: "cup", name: "flour" }],
+      steps: ["Mix."],
+      measurementRegion: "us",
+      measurementCountry: "US",
+    });
+    assert.equal(withRegion.recipe.measurementRegion, "us");
+    assert.equal(withRegion.recipe.measurementCountry, "US");
+    const roundTripped = parseRecipeCardJson(JSON.stringify(withRegion));
+    assert.ok(roundTripped);
+    const parsed = payloadToParsedRecipe(roundTripped);
+    assert.equal(parsed.regionDetection?.region, "us");
+    assert.equal(parsed.regionDetection?.country, "US");
+    assert.equal(parsed.regionDetection?.confidence, "high");
+
+    const withoutRegion = buildRecipeCardPayload({
+      title: "Cookies",
+      servings: 4,
+      ingredients: [
+        { quantity: 1, unit: "stick", name: "butter" },
+        { quantity: 2, unit: "cup", name: "flour" },
+      ],
+      steps: ["Bake at 350F."],
+    });
+    assert.equal(withoutRegion.recipe.measurementRegion, undefined);
+    const detected = payloadToParsedRecipe(withoutRegion);
+    assert.equal(detected.regionDetection?.region, "us");
+    assert.equal(detected.regionDetection?.confidence, "high");
+  });
+
   it("encodes and decodes QR data (plain or gzip)", async () => {
     const { data } = await encodePayloadForQr(payload);
     const decoded = await decodePayloadFromQrData(data);
@@ -71,6 +104,98 @@ describe("recipe-card-payload", () => {
     const extracted = extractPngRecipeMetadata(withMeta);
     assert.ok(extracted);
     assert.deepEqual(extracted, payload);
+  });
+
+  it("carries ingredient and method sections in JSON, QR and PNG metadata", async () => {
+    const sectioned = buildRecipeCardPayload({
+      title: "Cake",
+      servings: 8,
+      ingredients: [
+        { quantity: 1, unit: "cup", name: "flour" },
+        { quantity: 1, unit: "cup", name: "sugar" },
+        { quantity: 2, unit: "tbsp", name: "butter" },
+      ],
+      steps: ["Mix.", "Bake.", "Ice."],
+      sections: [
+        { kind: "ingredients", at: 0, title: "Dry" },
+        { kind: "ingredients", at: 2, title: "Wet" },
+        { kind: "steps", at: 0, title: "Cake" },
+        { kind: "steps", at: 2, title: "Icing" },
+      ],
+    });
+    assert.deepEqual(sectioned.recipe.sections, [
+      { kind: "ingredients", at: 0, title: "Dry" },
+      { kind: "ingredients", at: 2, title: "Wet" },
+      { kind: "steps", at: 0, title: "Cake" },
+      { kind: "steps", at: 2, title: "Icing" },
+    ]);
+    const parsed = payloadToParsedRecipe(sectioned);
+    assert.deepEqual(parsed.sections, sectioned.recipe.sections);
+
+    const json = parseRecipeCardJson(JSON.stringify(sectioned));
+    assert.deepEqual(json, sectioned);
+    const { data } = await encodePayloadForQr(sectioned);
+    const decoded = await decodePayloadFromQrData(data);
+    assert.deepEqual(decoded?.recipe.sections, sectioned.recipe.sections);
+    const meta = extractPngRecipeMetadata(injectPngRecipeMetadata(tinyPng(), sectioned));
+    assert.deepEqual(meta?.recipe.sections, sectioned.recipe.sections);
+  });
+
+  it("carries combinedFrom on ingredients through JSON, QR and PNG metadata", async () => {
+    const payloadWithParts = buildRecipeCardPayload({
+      title: "Cake",
+      servings: 8,
+      ingredients: [
+        {
+          quantity: 109.6,
+          unit: "ml",
+          name: "olive oil",
+          combinedFrom: "⅓ cup + 2 tbsp",
+        },
+      ],
+      steps: ["Mix."],
+    });
+    const parsed = payloadToParsedRecipe(payloadWithParts);
+    assert.equal(parsed.ingredients[0]?.combinedFrom, "⅓ cup + 2 tbsp");
+    const json = parseRecipeCardJson(JSON.stringify(payloadWithParts));
+    assert.equal(json?.recipe.ingredients[0]?.combinedFrom, "⅓ cup + 2 tbsp");
+    const { data } = await encodePayloadForQr(payloadWithParts);
+    const decoded = await decodePayloadFromQrData(data);
+    assert.equal(decoded?.recipe.ingredients[0]?.combinedFrom, "⅓ cup + 2 tbsp");
+    const meta = extractPngRecipeMetadata(injectPngRecipeMetadata(tinyPng(), payloadWithParts));
+    assert.equal(meta?.recipe.ingredients[0]?.combinedFrom, "⅓ cup + 2 tbsp");
+  });
+
+  it("imports old cards without sections as one untitled section", () => {
+    const old = JSON.parse(JSON.stringify(payload)) as Record<string, unknown>;
+    const recipe = old.recipe as Record<string, unknown>;
+    delete recipe.sections;
+    const parsedOld = payloadToParsedRecipe(old as unknown as typeof payload);
+    assert.equal(parsedOld.sections, undefined);
+  });
+
+  it("normalises odd card sections instead of dropping the card", () => {
+    const parsed = payloadToParsedRecipe({
+      version: 1,
+      kind: "ladlelink-recipe-card",
+      recipe: {
+        title: "Cake",
+        servings: 4,
+        ingredients: [
+          { quantity: 1, unit: "cup", name: "flour" },
+          { quantity: 1, unit: "cup", name: "sugar" },
+        ],
+        steps: ["Mix.", "Bake."],
+        sections: [
+          { kind: "ingredients", at: 1, title: "Dry" },
+          { kind: "steps", at: 99, title: "Gone" },
+        ],
+      },
+    });
+    assert.deepEqual(parsed.sections, [
+      { kind: "ingredients", at: 0, title: "Section 1" },
+      { kind: "ingredients", at: 1, title: "Dry" },
+    ]);
   });
 
   it("stores non-Latin-1 recipe text in PNG metadata", () => {

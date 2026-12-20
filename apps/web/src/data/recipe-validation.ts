@@ -1,4 +1,11 @@
-import type { ExportPayload, Ingredient, Recipe, RecipeSection } from "@ladlelink/types";
+import type { ExportPayload, Ingredient, Recipe } from "@ladlelink/types";
+import {
+  normalisePhotoList,
+  photoCoverFields,
+  repairSections,
+  resolveStoredPhotos,
+} from "@ladlelink/types";
+import { isMeasurementRegion, normalizeCountryCode } from "@ladlelink/units";
 import { splitTags } from "../lib/recipe-form";
 
 /** One line for any file that is not a LadleLink backup at all. */
@@ -43,11 +50,41 @@ export function sanitizeRecipe(value: unknown): Recipe | null {
     const field = value[key];
     if (typeof field === "string" || field === null) recipe[key] = field;
   }
-  if (Array.isArray(value.sections)) {
-    const sections = value.sections
-      .map(sanitizeSection)
-      .filter((s): s is RecipeSection => s !== null);
-    if (sections.length) recipe.sections = sections;
+  const explicitPhotos = Array.isArray(value.photos);
+  if (explicitPhotos) {
+    const photos = normalisePhotoList(value.photos);
+    if (photos.length) {
+      recipe.photos = photos;
+      const cover = photoCoverFields(photos);
+      if (cover.photoPath) recipe.photoPath = cover.photoPath;
+      else delete recipe.photoPath;
+      if (cover.imageUrl) recipe.imageUrl = cover.imageUrl;
+      else delete recipe.imageUrl;
+    } else {
+      recipe.photos = [];
+      delete recipe.photoPath;
+      delete recipe.imageUrl;
+    }
+  } else {
+    const photos = resolveStoredPhotos(undefined, recipe.photoPath, recipe.imageUrl);
+    if (photos.length) {
+      recipe.photos = photos;
+      const cover = photoCoverFields(photos);
+      if (cover.photoPath) recipe.photoPath = cover.photoPath;
+      else delete recipe.photoPath;
+      if (cover.imageUrl) recipe.imageUrl = cover.imageUrl;
+      else delete recipe.imageUrl;
+    }
+  }
+  const sections = repairSections(value.sections, safeIngredients.length, steps.length);
+  if (sections.length) recipe.sections = sections;
+  if ("measurementRegion" in value) {
+    recipe.measurementRegion = isMeasurementRegion(value.measurementRegion)
+      ? value.measurementRegion
+      : null;
+  }
+  if ("measurementCountry" in value) {
+    recipe.measurementCountry = normalizeCountryCode(value.measurementCountry);
   }
   return recipe;
 }
@@ -151,16 +188,17 @@ function sanitizeIngredient(value: unknown): Ingredient | null {
   const density = value.densityGPerMl;
   if (typeof density === "number" && Number.isFinite(density)) ingredient.densityGPerMl = density;
   if (typeof value.displayUnit === "string") ingredient.displayUnit = value.displayUnit;
+  if (typeof value.combinedFrom === "string" && value.combinedFrom.trim()) {
+    ingredient.combinedFrom = value.combinedFrom.trim();
+  }
   return ingredient;
 }
 
-function sanitizeSection(value: unknown): RecipeSection | null {
-  if (!isRecord(value)) return null;
-  const { kind, at, title } = value;
-  if (kind !== "ingredients" && kind !== "steps") return null;
-  if (typeof at !== "number" || !Number.isInteger(at) || at < 0) return null;
-  if (typeof title !== "string") return null;
-  return { kind, at, title };
+/** Copy an ingredient for storage, keeping combinedFrom but dropping import-only parts. */
+export function cleanIngredientForStorage(ing: Ingredient): Ingredient {
+  const next = { ...ing };
+  delete next.combinedParts;
+  return next;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

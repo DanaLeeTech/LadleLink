@@ -18,6 +18,8 @@ export const UNIT_ALIAS_GROUPS: Record<string, string[]> = {
   pint: ["pint", "pints", "pt"],
   quart: ["quart", "quarts", "qt"],
   gallon: ["gallon", "gallons", "gal"],
+  // Japanese rice cup (gō); converted only for Japanese recipes next to rice.
+  go: ["go", "gō", "gou", "合"],
   ml: ["ml", "mls", "milliliter", "milliliters", "millilitre", "millilitres"],
   l: ["l", "liter", "liters", "litre", "litres"],
   // Mass

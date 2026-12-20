@@ -1,6 +1,6 @@
 import * as cheerio from "cheerio";
 import type { ParsedRecipe, RecipeSection } from "@ladlelink/types";
-import { parseIngredientLine, parseServings } from "./ingredient-line.js";
+import { parseIngredientLine, parseServingsValue } from "./ingredient-line.js";
 import { looksLikeIngredientLine } from "./plaintext.js";
 import { resolvePhotoUrls } from "./photo-url.js";
 
@@ -25,12 +25,22 @@ function listItems($: cheerio.CheerioAPI, $list: cheerio.Cheerio<any>): string[]
   return $list
     .find("li")
     .toArray()
-    .map((el) => text($(el)))
+    .map((el) => {
+      const $item = $(el).clone();
+      $item.find(".wprm-checkbox-container, .wprm-recipe-instruction-ingredients").remove();
+      return text($item);
+    })
     .filter(Boolean);
 }
 
 /** Menu and tag clouds are lists of links, not ingredient lists. */
 function isMostlyLinks($: cheerio.CheerioAPI, $list: cheerio.Cheerio<any>): boolean {
+  // WPRM/Tasty ingredient rows wrap ingredient names in tooltip/shop links.
+  if (
+    $list.closest('[class*="wprm-recipe-ingredients"], [class*="tasty-recipes-ingredients"]').length
+  ) {
+    return false;
+  }
   const items = $list.find("li").toArray();
   if (!items.length) return true;
   const linked = items.filter((el) => $(el).find("a").length > 0).length;
@@ -75,7 +85,7 @@ function collectRegion(
     $container.children().each((_, child) => {
       const $child = $(child);
       if ($child.is("h1")) return false;
-      if ($child.is("h2") && REGION_END.test(text($child))) return false;
+      if ($child.is("h2, h3, h4, h5, h6") && REGION_END.test(text($child))) return false;
       if ($child.is("h2, h3, h4, h5, h6, legend")) {
         const heading = text($child);
         if (heading && heading.length <= 60) title = heading;
@@ -93,7 +103,7 @@ function collectRegion(
   let $el = $heading.next();
   while ($el.length) {
     if ($el.is("h1")) break;
-    if ($el.is("h2") && REGION_END.test(text($el))) break;
+    if ($el.is("h2, h3, h4, h5, h6") && REGION_END.test(text($el))) break;
     if ($el.is("h2, h3, h4, h5, h6, legend")) {
       const heading = text($el);
       if (heading && heading.length <= 60) title = heading;
@@ -136,6 +146,19 @@ function findServingsText($: cheerio.CheerioAPI): string {
   return "";
 }
 
+/** Prefer a recipe plugin's own "Ingredients"/"Instructions" heading over an article heading. */
+function pickRegionHeading($: cheerio.CheerioAPI, pattern: RegExp): ReturnType<cheerio.CheerioAPI> {
+  const headings = $("h2, h3, h4, legend").filter((_, el) => pattern.test(text($(el))));
+  if (!headings.length) return headings;
+  const scoped = headings.filter(
+    (_, el) =>
+      $(el).closest(
+        '[class*="wprm-recipe"], [class*="tasty-recipes"], [class*="recipe-ingredients"], [class*="recipe-instructions"]'
+      ).length > 0
+  );
+  return scoped.length ? scoped.first() : headings.first();
+}
+
 /** Last resort: the list that looks most like ingredients, skipping menus. */
 function bestIngredientList($: cheerio.CheerioAPI): string[] {
   let best: string[] = [];
@@ -163,9 +186,7 @@ export function parseHeuristic(html: string, sourceUrl: string): ParsedRecipe | 
     $("title").text().trim() ||
     "Untitled recipe";
 
-  const ingredientHeader = $("h2, h3, h4, legend")
-    .filter((_, el) => INGREDIENTS_HEADER.test(text($(el))))
-    .first();
+  const ingredientHeader = pickRegionHeading($, INGREDIENTS_HEADER);
 
   let ingredients: Region = ingredientHeader.length
     ? collectRegion($, ingredientHeader, "ingredients")
@@ -175,9 +196,7 @@ export function parseHeuristic(html: string, sourceUrl: string): ParsedRecipe | 
     ingredients = { items: bestIngredientList($), sections: [] };
   }
 
-  const stepsHeader = $("h2, h3, h4, legend")
-    .filter((_, el) => STEPS_HEADER.test(text($(el))))
-    .first();
+  const stepsHeader = pickRegionHeading($, STEPS_HEADER);
 
   let steps: Region = stepsHeader.length
     ? collectRegion($, stepsHeader, "steps")
@@ -214,9 +233,11 @@ export function parseHeuristic(html: string, sourceUrl: string): ParsedRecipe | 
       section.at <= (section.kind === "ingredients" ? ingredients.items.length : steps.items.length)
   );
 
+  const sourceServings = parseServingsValue(findServingsText($));
   const recipe: ParsedRecipe = {
     title,
-    servings: parseServings(findServingsText($) || 1),
+    servings: sourceServings ?? 1,
+    servingsFromSource: sourceServings != null,
     ingredients: ingredients.items.map(parseIngredientLine),
     steps: steps.items,
     photoUrl: photoUrlCandidates[0] ?? null,

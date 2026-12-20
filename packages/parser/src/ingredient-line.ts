@@ -1,4 +1,4 @@
-import type { Ingredient, ProduceSize } from "@ladlelink/types";
+import type { CombinedAmountPart, Ingredient, ProduceSize } from "@ladlelink/types";
 import {
   canonicalizeUnit,
   defaultProduceSize,
@@ -11,6 +11,7 @@ import {
   unitLabel,
   unitPatternAlternation,
 } from "@ladlelink/units";
+import { applyCombinedParts, fallbackNoteForParts } from "./combine-amounts.js";
 
 const UNICODE_FRACTIONS: Record<string, number> = {
   "¼": 0.25,
@@ -330,7 +331,92 @@ type PreparedLine = {
   /** Notes about the leading amount ("minus 2 tbsp") — kept only if it wins. */
   leadNotes: string[];
   leading?: { quantity: number; unit: string };
+  /** Compound amounts ("⅓ cup + 2 tbsp") kept for region-aware combination. */
+  compound?: CombinedAmountPart[];
 };
+
+const COMPOUND_QTY = `(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?)`;
+
+function quantityFromText(raw: string): number | null {
+  const text = raw.trim();
+  const mixed = text.match(/^(\d+)\s+(\d+)\/(\d+)$/);
+  if (mixed) return Number(mixed[1]) + Number(mixed[2]) / Number(mixed[3]);
+  const frac = text.match(/^(\d+)\/(\d+)$/);
+  if (frac) return Number(frac[1]) / Number(frac[2]);
+  const n = Number(text);
+  return Number.isFinite(n) ? n : null;
+}
+
+function measureAtStart(text: string): { quantity: number; unit: string; end: number } | null {
+  const re = new RegExp(`^(${COMPOUND_QTY})\\s*(${UNIT_BODY})\\.?`, "i");
+  const m = text.match(re);
+  if (!m) return null;
+  const quantity = quantityFromText(m[1]!);
+  if (quantity == null || !m[2]) return null;
+  return { quantity, unit: canonicalizeUnit(m[2]), end: m[0].length };
+}
+
+/**
+ * Pull same-dimension compound amounts out of a line: "1/3 cup + 2 tbsp",
+ * "2 tbsp and 1 tsp", chains, minus, adjacent pairs ("1 cup 2 tbsp") and
+ * parenthetical "(plus 2 tbsp)". Leave mixed dimensions untouched.
+ */
+function extractCompoundAmounts(
+  text: string
+): { text: string; parts: CombinedAmountPart[] } | null {
+  const base = measureAtStart(text);
+  if (!base) return null;
+  const baseFamily = unitFamily(base.unit);
+  if (baseFamily !== "volume" && baseFamily !== "mass") return null;
+
+  const parts: CombinedAmountPart[] = [{ quantity: base.quantity, unit: base.unit }];
+  let pos = base.end;
+  let chainEnd = base.end;
+
+  while (true) {
+    const rest = text.slice(pos);
+    let skip = 0;
+    let operator: CombinedAmountPart["operator"];
+    const conn = rest.match(/^\s*(?:(plus|and|minus)\b|\+)/i);
+    if (conn) {
+      skip = conn[0].length;
+      operator = (conn[1] ? conn[1].toLowerCase() : "+") as CombinedAmountPart["operator"];
+      const ws = rest.slice(skip).match(/^\s*/);
+      skip += ws?.[0].length ?? 0;
+    } else {
+      const ws = rest.match(/^\s+/);
+      if (!ws) break;
+      skip = ws[0].length;
+    }
+    const next = measureAtStart(rest.slice(skip));
+    if (!next) break;
+    const part: CombinedAmountPart = { quantity: next.quantity, unit: next.unit };
+    if (operator) part.operator = operator;
+    parts.push(part);
+    pos += skip + next.end;
+    chainEnd = pos;
+  }
+
+  let updated = parts.length > 1 ? `${text.slice(0, base.end)}${text.slice(chainEnd)}` : text;
+
+  const bracketRe = new RegExp(
+    `\\(\\s*(?:(plus|and|minus)\\b\\s*|\\+\\s*)(${COMPOUND_QTY})\\s*(${UNIT_BODY})\\.?\\s*\\)`,
+    "i"
+  );
+  for (;;) {
+    const match = bracketRe.exec(updated);
+    if (!match) break;
+    const quantity = quantityFromText(match[2]!);
+    if (quantity == null) break;
+    const operator = (match[1] ? match[1].toLowerCase() : "+") as CombinedAmountPart["operator"];
+    parts.push({ quantity, unit: canonicalizeUnit(match[3]!), operator });
+    updated = `${updated.slice(0, match.index)} ${updated.slice(match.index + match[0].length)}`;
+  }
+
+  if (parts.length < 2) return null;
+  if (parts.some((part) => unitFamily(part.unit) !== baseFamily)) return null;
+  return { text: updated, parts };
+}
 
 /**
  * Normalize a line before the core parse: measure typography, French units,
@@ -438,13 +524,20 @@ function prepareIngredientLine(cleaned: string): PreparedLine {
     text = text.replace(HEAPED_RE, `${heaped[1]} `);
   }
 
+  let preparedCompound: CombinedAmountPart[] | undefined;
+  const compound = extractCompoundAmounts(text);
+  if (compound) {
+    text = compound.text;
+    preparedCompound = compound.parts;
+  }
+
   const heapedAfter = text.match(HEAPED_AFTER_RE);
   if (heapedAfter) {
     notes.push(heapedAfter[3]!.toLowerCase());
     text = text.replace(HEAPED_AFTER_RE, `${heapedAfter[1]} ${heapedAfter[2]} `);
   }
 
-  // "2 cups plus 2 tbsp flour" / "2 cups minus 2 tbsp" — second amount is a note
+  // "2 cups plus 2 tbsp flour" mixed-dimension fallback ("plus 50 g") stays a note
   const extraAmount = text.match(/\s+(plus|\+|minus)\s+(.+)$/i);
   if (extraAmount) {
     const extra = findMeasures(extraAmount[2]!)[0];
@@ -470,6 +563,7 @@ function prepareIngredientLine(cleaned: string): PreparedLine {
     leading: leadingMeasure
       ? { quantity: leadingMeasure.quantity, unit: leadingMeasure.unit }
       : undefined,
+    ...(preparedCompound ? { compound: preparedCompound } : {}),
   };
 }
 
@@ -657,18 +751,32 @@ export function parseIngredientLine(line: string): Ingredient {
   }
 
   const ing = parseIngredientCore(prep.text);
+  const parts = prep.compound;
+  const baseMatches =
+    parts != null &&
+    parts.length > 0 &&
+    canonicalizeUnit(ing.unit) === canonicalizeUnit(parts[0]!.unit) &&
+    Math.abs(ing.quantity - parts[0]!.quantity) < 1e-6;
+  const combined = parts && baseMatches ? applyCombinedParts(ing, parts, "metric") : null;
+  const result = combined ?? ing;
+  const notes = [...prep.notes];
+  if (parts && baseMatches && !combined) {
+    const tail = fallbackNoteForParts(parts);
+    if (tail) notes.push(tail);
+  }
   // "minus 2 tbsp" only describes the leading amount: drop it when a bracketed
   // weight ("(8 ½ ounces)") wins the dual-measure rule instead.
   const leadingWon =
+    !combined &&
     prep.leading != null &&
     prep.leading.unit === ing.unit &&
     Math.abs(prep.leading.quantity - ing.quantity) < 1e-9;
   const allNotes = cleanNotes(
-    [...prep.notes, ...(leadingWon ? prep.leadNotes : []), ing.notes].filter(Boolean).join(", ")
+    [...notes, ...(leadingWon ? prep.leadNotes : []), ing.notes].filter(Boolean).join(", ")
   );
-  const noteUnit = !ing.unit && !ing.quantity ? unitForStandaloneNote(allNotes) : null;
-  if (noteUnit) return { ...ing, unit: noteUnit };
-  return allNotes ? { ...ing, notes: allNotes } : ing;
+  const noteUnit = !result.unit && !result.quantity ? unitForStandaloneNote(allNotes) : null;
+  if (noteUnit) return { ...result, unit: noteUnit };
+  return allNotes ? { ...result, notes: allNotes } : result;
 }
 
 function parseIngredientCore(cleaned: string): Ingredient {
@@ -1008,14 +1116,22 @@ function unitLabelForProduce(unit: string): string {
   return unit.replace(/_/g, " ");
 }
 
-export function parseServings(raw: unknown): number {
-  if (typeof raw === "number" && raw > 0) return raw;
+/** Yield from the source, or null when the source stated none. */
+export function parseServingsValue(raw: unknown): number | null {
+  if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) return raw;
   if (typeof raw === "string") {
     const m = raw.match(/(\d+(?:\.\d+)?)/);
-    if (m) return Number(m[1]);
+    if (m) {
+      const value = Number(m[1]);
+      if (Number.isFinite(value) && value > 0) return value;
+    }
   }
-  if (Array.isArray(raw) && raw.length) return parseServings(raw[0]);
-  return 1;
+  if (Array.isArray(raw) && raw.length) return parseServingsValue(raw[0]);
+  return null;
+}
+
+export function parseServings(raw: unknown): number {
+  return parseServingsValue(raw) ?? 1;
 }
 
 /** Decode entities and collapse whitespace in scraped recipe text (steps, notes, …). */
@@ -1084,28 +1200,52 @@ export function stripStepNumber(step: string): string {
   return step.replace(NUMBERED_STEP_PREFIX, "").trim();
 }
 
+/** Positive leading step number ("1.", "2)", "Step 3:", "4 -"), or null. */
+export function leadingStepNumber(step: string): number | null {
+  const text = decodeHtmlEntities(step);
+  const match =
+    text.match(/^\s*(?:step\s*)?(\d+)\s*[.):\-–—]\s*(?!\d)/i) ?? text.match(/^\s*step\s*(\d+)\b/i);
+  if (!match) return null;
+  const n = Number(match[1]);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
 function alreadyNumbered(step: string): boolean {
   return NUMBERED_STEP_PREFIX.test(step);
 }
 
-/** Format steps for an editor textarea: numbered when needed, blank line between. */
-export function formatStepsForEditor(steps: string[]): string {
+/** Format steps for an editor textarea: numbered from `start`, blank line between. */
+export function formatStepsForEditor(steps: string[], start = 1): string {
+  const first = Number.isInteger(start) && start > 0 ? start : 1;
   return steps
     .map((step, i) => {
       const trimmed = cleanRecipeText(step);
       if (!trimmed) return "";
       // Keep an existing leading number, but still decode entities in the body
       if (alreadyNumbered(trimmed)) return trimmed;
-      return `${i + 1}. ${trimmed}`;
+      return `${first + i}. ${trimmed}`;
     })
     .filter(Boolean)
     .join("\n\n");
 }
 
+/** Parse an editor textarea, keeping the first leading number typed as the section start. */
+export function parseStepsFromEditorWithStart(text: string): {
+  steps: string[];
+  start?: number;
+} {
+  let start: number | undefined;
+  const steps: string[] = [];
+  for (const line of text.split("\n")) {
+    const number = leadingStepNumber(line);
+    if (start == null && number != null) start = number;
+    const step = stripStepNumber(line);
+    if (step) steps.push(step);
+  }
+  return start != null ? { steps, start } : { steps };
+}
+
 /** Parse editor textarea back to clean step strings (no numbers, no blanks). */
 export function parseStepsFromEditor(text: string): string[] {
-  return text
-    .split("\n")
-    .map((line) => stripStepNumber(line))
-    .filter(Boolean);
+  return parseStepsFromEditorWithStart(text).steps;
 }

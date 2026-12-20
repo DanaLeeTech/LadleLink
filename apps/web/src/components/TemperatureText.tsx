@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import {
   formatTemperature,
   splitTemperatures,
@@ -16,13 +16,20 @@ const UNIT_NAME: Record<TempUnit, string> = {
 function TemperatureButton({
   token,
   includeKelvin,
+  defaultUnit,
 }: {
   token: TemperatureToken;
   includeKelvin: boolean;
+  defaultUnit?: TempUnit;
 }) {
   const units = temperatureCycle(token, includeKelvin);
-  const [index, setIndex] = useState(0);
-  const unit = units[index]!;
+  const defaultApplies = defaultUnit === "c" && token.unit === "f";
+  const initialIndex = defaultApplies ? Math.max(0, units.indexOf("c")) : 0;
+  const [index, setIndex] = useState(initialIndex);
+  useEffect(() => {
+    setIndex(initialIndex);
+  }, [token.raw, defaultUnit, includeKelvin, initialIndex]);
+  const unit = units[index] ?? units[0]!;
   const next = units[(index + 1) % units.length]!;
   const text = formatTemperature(token, unit);
   return (
@@ -42,15 +49,23 @@ function TemperatureButton({
 export function TemperatureText({
   text,
   includeKelvin = false,
+  defaultUnit,
 }: {
   text: string;
   includeKelvin?: boolean;
+  /** Start in this unit (e.g. US °F shown as °C); tapping still cycles from it. */
+  defaultUnit?: TempUnit;
 }) {
   return splitTemperatures(text).map((segment, index) =>
     segment.type === "text" ? (
       <Fragment key={index}>{segment.text}</Fragment>
     ) : (
-      <TemperatureButton key={index} token={segment.token} includeKelvin={includeKelvin} />
+      <TemperatureButton
+        key={index}
+        token={segment.token}
+        includeKelvin={includeKelvin}
+        defaultUnit={defaultUnit}
+      />
     )
   );
 }

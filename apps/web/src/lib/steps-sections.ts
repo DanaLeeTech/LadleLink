@@ -1,9 +1,11 @@
-import type { RecipeSection } from "@ladlelink/types";
+import type { RecipeSection, SectionGroup } from "@ladlelink/types";
+import { mergeSections, splitBySection } from "@ladlelink/types";
 
 /** One editable slice of the step list, with the heading it starts under. */
 export interface StepGroup {
   title: string | null;
   steps: string[];
+  start?: number;
 }
 
 /**
@@ -11,25 +13,11 @@ export interface StepGroup {
  * Steps before the first heading form an untitled first group.
  */
 export function splitStepsBySection(steps: string[], sections: RecipeSection[] = []): StepGroup[] {
-  const marks = sections
-    .filter((section) => section.kind === "steps")
-    .slice()
-    .sort((a, b) => a.at - b.at);
-  if (!marks.length) return [{ title: null, steps: [...steps] }];
-
-  const groups: StepGroup[] = [];
-  let start = 0;
-  let title: string | null = null;
-  for (const mark of marks) {
-    // A heading past the last step has nothing to edit; drop it.
-    if (mark.at >= steps.length) continue;
-    const at = Math.max(mark.at, start);
-    if (at > start) groups.push({ title, steps: steps.slice(start, at) });
-    title = mark.title;
-    start = at;
-  }
-  groups.push({ title, steps: steps.slice(start) });
-  return groups;
+  return splitBySection("steps", steps, sections).map((group) => ({
+    title: group.title,
+    steps: group.items,
+    ...(group.start != null ? { start: group.start } : {}),
+  }));
 }
 
 /** Merge edited groups back into one step list plus sections with correct `at`. */
@@ -37,13 +25,29 @@ export function mergeStepSections(groups: StepGroup[]): {
   steps: string[];
   sections: RecipeSection[];
 } {
-  const steps: string[] = [];
-  const sections: RecipeSection[] = [];
-  for (const group of groups) {
-    if (group.title && group.steps.length) {
-      sections.push({ kind: "steps", at: steps.length, title: group.title });
-    }
-    steps.push(...group.steps);
-  }
-  return { steps, sections };
+  const merged = mergeSections<string>(
+    "steps",
+    groups.map((group): SectionGroup<string> => ({
+      title: group.title,
+      items: group.steps,
+      ...(group.start != null ? { start: group.start } : {}),
+    }))
+  );
+  return { steps: merged.items, sections: merged.sections };
+}
+
+/** One editable slice of the ingredient list, with the heading it starts under. */
+export function splitIngredientSections<T>(
+  ingredients: T[],
+  sections: RecipeSection[] = []
+): SectionGroup<T>[] {
+  return splitBySection("ingredients", ingredients, sections);
+}
+
+export function mergeIngredientSections<T>(groups: SectionGroup<T>[]): {
+  ingredients: T[];
+  sections: RecipeSection[];
+} {
+  const merged = mergeSections("ingredients", groups);
+  return { ingredients: merged.items, sections: merged.sections };
 }

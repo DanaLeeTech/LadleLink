@@ -33,7 +33,7 @@ const EXPECTED: Record<string, string[]> = {
       ", "
     ),
   Pantry:
-    "agave liquid sweetener, all-purpose flour, almond butter, almond oil, almond paste, applesauce, baking powder, baking soda, barley, bean paste, beans, black beans, blackeyed peas, blueberry syrup, bread, bread flour, breadcrumbs, brown sugar, buckwheat groats, bulgur, cake flour, canola oil, cashew butter, cereal, chickpeas, chocolate chips, chocolate hazelnut spread, chocolate syrup, cocoa, coconut milk, coconut oil, coffee, corn oil, corn syrup, cornstarch, cottonseed oil, couscous, crackers, cream of rice, cream of wheat, dal, dulce de leche, fava beans, flaxseed oil, flour, fruit butter, graham crackers, grits, guava paste, hominy, honey, honey butter, jam, jelly, kidney beans, lard, lentils, lima beans, long rice noodles, marmalade, masa harina, melba toast, millet, miso, molasses, mung beans, noodles, oat bran cereal, oatmeal, oats, oil, olive, olive oil, pasta, peanut butter, peanut oil, peruvian beans, pink beans, pinto beans, popcorn, powdered sugar, pretzels, quinoa, rice, rice noodles, safflower oil, seaweed, sesame oil, shortening, simple syrup, soy nut butter, soybean oil, soybeans, split peas, sugar, sunflower oil, syrup, tahini, tea, vanilla, vanilla extract, vegetable oil, vermicelli, vinegar, walnut oil, water, wheat bran, wheat cereal, wheat germ, wheat germ oil, white beans, whole wheat cereal, whole wheat flour, yeast, yeast extract spread".split(
+    "agave liquid sweetener, all-purpose flour, almond butter, almond oil, almond paste, applesauce, baking powder, baking soda, barley, bean paste, beans, black beans, blackeyed peas, blueberry syrup, bread, bread flour, breadcrumbs, brown sugar, buckwheat groats, bulgur, cake flour, canola oil, cashew butter, cereal, chickpeas, chocolate chips, chocolate hazelnut spread, chocolate syrup, cocoa, coconut milk, coconut oil, coffee, corn oil, corn syrup, cornstarch, cottonseed oil, couscous, crackers, cream of rice, cream of wheat, dal, dulce de leche, fava beans, flaxseed oil, flour, fruit butter, graham crackers, grits, guava paste, hominy, honey, honey butter, jam, jelly, kidney beans, lard, lentils, lima beans, long rice noodles, marmalade, masa harina, melba toast, millet, miso, molasses, mung beans, noodles, oat bran cereal, oatmeal, oats, oil, olive, olive oil, pasta, peanut butter, peanut oil, peruvian beans, pink beans, pinto beans, popcorn, powdered sugar, pretzels, puffed rice cereal, quinoa, rice, rice noodles, safflower oil, seaweed, sesame oil, shortening, simple syrup, soy nut butter, soybean oil, soybeans, split peas, sugar, sunflower oil, syrup, tahini, tea, vanilla, vanilla extract, vegetable oil, vermicelli, vinegar, walnut oil, water, wheat bran, wheat cereal, wheat germ, wheat germ oil, white beans, whole wheat cereal, whole wheat flour, yeast, yeast extract spread".split(
       ", "
     ),
   "Sauces & condiments":
@@ -44,7 +44,7 @@ const EXPECTED: Record<string, string[]> = {
     "black pepper, chili flakes, cumin, garlic powder, kosher salt, lemon juice, onion powder, paprika, red pepper flakes, salt, sea salt, spice, table salt".split(
       ", "
     ),
-  Other: "adobo, mixed vegetable juice, table fat".split(", "),
+  Other: "adobo, cornflakes, mixed vegetable juice, table fat".split(", "),
 };
 
 /** Duplicate labels hidden from the dropdown (spec list). */
@@ -149,7 +149,7 @@ describe("Measure as… dropdown", () => {
     assert.deepEqual(Object.fromEntries(GROUPED.map((g) => [g.group, g.items])), EXPECTED);
 
     const labels = GROUPED.flatMap((g) => g.items);
-    assert.equal(labels.length, 472);
+    assert.equal(labels.length, 474);
     assert.equal(new Set(labels).size, labels.length, "a label appears in two groups");
     for (const hidden of HIDDEN) {
       assert.ok(!labels.includes(hidden), `hidden label still shown: ${hidden}`);

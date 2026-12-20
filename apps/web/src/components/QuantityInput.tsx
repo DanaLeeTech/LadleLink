@@ -7,14 +7,17 @@ const FRACTION_CHIPS = ["½", "¼", "¾", "⅓"];
 interface QuantityInputProps {
   quantity: number;
   quantityMax?: number | null;
+  /** Current unit, so metric ml/g stay decimal instead of turning into fractions. */
+  unit?: string;
   onCommit: (next: { quantity: number; quantityMax: number | null }) => void;
 }
 
 /** Qty field that keeps a draft string while focused so `.`/`,`/`/` and `-` can be typed. */
-export function QuantityInput({ quantity, quantityMax, onCommit }: QuantityInputProps) {
+export function QuantityInput({ quantity, quantityMax, unit, onCommit }: QuantityInputProps) {
   const ing = {
     quantity,
     quantityMax: quantityMax ?? undefined,
+    unit,
   };
   const formatted = formatQuantityField(ing);
   const inputRef = useRef<HTMLInputElement>(null);

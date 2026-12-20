@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import type { Recipe } from "@ladlelink/types";
+import { resolveStoredPhotos, type Recipe } from "@ladlelink/types";
 import { useRepository } from "../data/RepositoryProvider";
+import { isDemoMode } from "../data/demo";
+
+function recipeCover(recipe: Recipe): string | null {
+  if (isDemoMode()) return null;
+  return resolveStoredPhotos(recipe.photos, recipe.photoPath, recipe.imageUrl)[0] ?? null;
+}
 
 export function ListPage() {
   const repo = useRepository();
@@ -9,6 +15,7 @@ export function ListPage() {
   const [q, setQ] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failedThumbs, setFailedThumbs] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     let cancelled = false;
@@ -85,16 +92,31 @@ export function ListPage() {
       )}
 
       <ul className="recipe-list">
-        {recipes.map((recipe) => (
-          <li key={recipe.id}>
-            <Link to={`/recipes/${recipe.id}`}>
-              <span>{recipe.title}</span>
-              <span className="meta">
-                {recipe.servings} {recipe.servings === 1 ? "serving" : "servings"}
-              </span>
-            </Link>
-          </li>
-        ))}
+        {recipes.map((recipe) => {
+          const cover = recipeCover(recipe);
+          const showThumb = Boolean(cover && !failedThumbs.has(cover));
+          return (
+            <li key={recipe.id}>
+              <Link to={`/recipes/${recipe.id}`}>
+                <span className="recipe-list-main">
+                  {showThumb && cover && (
+                    <img
+                      className="recipe-list-thumb"
+                      src={cover}
+                      alt=""
+                      loading="lazy"
+                      onError={() => setFailedThumbs((prev) => new Set(prev).add(cover))}
+                    />
+                  )}
+                  <span className="recipe-list-title">{recipe.title}</span>
+                </span>
+                <span className="meta">
+                  {recipe.servings} {recipe.servings === 1 ? "serving" : "servings"}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </main>
   );

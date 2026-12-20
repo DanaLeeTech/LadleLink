@@ -1,8 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import type { CupStandard, MeasurementPrefs } from "@ladlelink/types";
+import type { MeasurementPrefs } from "@ladlelink/types";
 import { DEFAULT_MEASUREMENT_PREFS } from "@ladlelink/types";
-import { usesAustralianMeasures } from "@ladlelink/units";
+import {
+  REGION_OPTIONS,
+  defaultRecipeRegionFor,
+  displayRegionFor,
+  isMeasurementRegion,
+  legacyPrefsForRegion,
+  regionHint,
+} from "@ladlelink/units";
 import { useAuth } from "../auth-context";
 import { isDemoMode } from "../data/demo";
 import { resetDemoData } from "../data/demo-repository";
@@ -298,43 +305,48 @@ export function SettingsPage() {
       <form className="settings-grid" onSubmit={savePrefs}>
         <h2 className="section-label">Measurement</h2>
         <div className="field">
-          <label htmlFor="cupStandard">Cup standard</label>
+          <label htmlFor="displayRegion">Show recipes in</label>
           <select
-            id="cupStandard"
-            value={prefs.cupStandard}
+            id="displayRegion"
+            value={displayRegionFor(prefs)}
             onChange={(e) => {
-              const cupStandard = e.target.value as CupStandard;
+              const displayRegion = e.target.value as MeasurementPrefs["displayRegion"];
+              if (!isMeasurementRegion(displayRegion)) return;
               setPrefs({
                 ...prefs,
-                cupStandard,
-                australianMeasures: cupStandard === "metric",
+                displayRegion,
+                ...legacyPrefsForRegion(displayRegion),
               });
             }}
           >
-            <option value="metric">Metric (250 ml)</option>
-            <option value="us">US (240 ml)</option>
+            {REGION_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </select>
+          <p className="hint">{regionHint(displayRegionFor(prefs))}</p>
         </div>
 
         <div className="field">
-          <label htmlFor="australianMeasures">
-            <input
-              id="australianMeasures"
-              type="checkbox"
-              checked={usesAustralianMeasures(prefs)}
-              onChange={(e) =>
-                setPrefs({
-                  ...prefs,
-                  australianMeasures: e.target.checked,
-                  cupStandard: e.target.checked ? "metric" : "us",
-                })
-              }
-            />{" "}
-            Australian measures
-          </label>
-          <p className="meta">
-            On: 20 ml tbsp, 5 ml tsp, 250 ml cup, imperial pints and quarts. Off: US measures (14.8
-            ml tbsp, 240 ml cup).
+          <label htmlFor="defaultRecipeRegion">Default recipe region</label>
+          <select
+            id="defaultRecipeRegion"
+            value={defaultRecipeRegionFor(prefs)}
+            onChange={(e) => {
+              const defaultRecipeRegion = e.target.value as MeasurementPrefs["defaultRecipeRegion"];
+              if (!isMeasurementRegion(defaultRecipeRegion)) return;
+              setPrefs({ ...prefs, defaultRecipeRegion });
+            }}
+          >
+            {REGION_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <p className="hint">
+            Used for new recipes and for imports where the region can’t be detected.
           </p>
         </div>
 

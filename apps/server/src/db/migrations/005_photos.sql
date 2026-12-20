@@ -1,0 +1,1 @@
+ALTER TABLE recipes ADD COLUMN photos TEXT NOT NULL DEFAULT '[]';

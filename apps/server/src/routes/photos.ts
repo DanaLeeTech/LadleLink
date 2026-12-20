@@ -1,7 +1,8 @@
 import { Router, raw } from "express";
-import { readdirSync, statSync, writeFileSync } from "node:fs";
+import { readdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { v4 as uuid } from "uuid";
+import type { RecipeStore } from "../db/store.js";
 
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
 const MAX_DIR_BYTES = 500 * 1024 * 1024;
@@ -45,7 +46,7 @@ function dirBytes(dir: string): number {
  * Upload one photo. The web app downscales before sending; this endpoint still
  * caps per file and for the whole folder, because the full app can be public.
  */
-export function photosRouter(photosDir: string): Router {
+export function photosRouter(photosDir: string, store: RecipeStore): Router {
   const router = Router();
 
   router.post(
@@ -71,6 +72,29 @@ export function photosRouter(photosDir: string): Router {
       res.status(201).json({ url: `/api/photos/${name}` });
     }
   );
+
+  /** Remove a freshly uploaded photo only when no saved recipe references it. */
+  router.delete("/:name", (req, res) => {
+    const name = req.params.name ?? "";
+    if (!/^[A-Za-z0-9-]+\.(?:jpg|png|webp|gif)$/i.test(name)) {
+      res.status(400).json({ error: "Invalid photo name" });
+      return;
+    }
+    if (store.isPhotoReferenced(`/api/photos/${name}`)) {
+      res.status(409).json({ error: "That photo is still used by a recipe" });
+      return;
+    }
+    try {
+      unlinkSync(join(photosDir, name));
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") {
+        res.status(404).json({ error: "Photo not found" });
+        return;
+      }
+      throw err;
+    }
+    res.status(204).end();
+  });
 
   return router;
 }

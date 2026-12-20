@@ -1,4 +1,6 @@
+import { isUploadedPhotoUrl, UPLOADED_PHOTO_PREFIX } from "@ladlelink/types";
 import { readToken } from "../auth-context";
+import { mergePhotoLists, type MergedPhotos } from "./photo-set";
 
 /** Longest edge kept when a picked photo is shrunk before upload. */
 const MAX_EDGE = 1600;
@@ -46,4 +48,49 @@ export async function uploadPhoto(file: File): Promise<string> {
   }
   const data = (await res.json()) as { url: string };
   return data.url;
+}
+
+/** Remove a just-uploaded photo; the server refuses if any recipe still uses it. */
+export async function deleteUploadedPhoto(url: string): Promise<void> {
+  if (!isUploadedPhotoUrl(url) || typeof fetch !== "function") return;
+  const name = url.slice(UPLOADED_PHOTO_PREFIX.length);
+  if (!/^[A-Za-z0-9-]+\.(?:jpg|png|webp|gif)$/i.test(name)) return;
+  const headers = new Headers();
+  const token = readToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const res = await fetch(url, { method: "DELETE", headers });
+  if (!res.ok && res.status !== 404) {
+    throw new Error(`Could not remove the rejected upload (HTTP ${res.status})`);
+  }
+}
+
+export interface PickedPhotoResult {
+  photos: string[];
+  added: boolean;
+}
+
+export interface PickedPhotoDeps {
+  upload: (file: File) => Promise<string>;
+  removeUpload: (url: string) => Promise<void>;
+  merge: (existing: string[], incoming: string[]) => Promise<MergedPhotos>;
+}
+
+/** Upload a picked file and merge it, removing the new upload again when it is a duplicate. */
+export async function addPickedPhoto(
+  existing: string[],
+  file: File,
+  deps: Partial<PickedPhotoDeps> = {}
+): Promise<PickedPhotoResult> {
+  const upload = deps.upload ?? uploadPhoto;
+  const removeUpload = deps.removeUpload ?? deleteUploadedPhoto;
+  const merge = deps.merge ?? mergePhotoLists;
+  const url = await upload(file);
+  const merged = await merge(existing, [url]);
+  if (merged.added.length > 0) return { photos: merged.photos, added: true };
+  try {
+    await removeUpload(url);
+  } catch {
+    // Best effort: the startup sweep clears unreferenced uploads later.
+  }
+  return { photos: existing, added: false };
 }

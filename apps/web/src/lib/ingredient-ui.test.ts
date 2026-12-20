@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { ScaledIngredient } from "@ladlelink/scaling";
 import type { CanonicalUnit, Ingredient } from "@ladlelink/types";
 import {
+  applyIngredientPatch,
   formatIngredientPreview,
   formatQuantityField,
   parseQuantityField,
@@ -92,6 +93,22 @@ describe("quantity display", () => {
     assert.equal(formatQuantityField({ quantity: 6.5, quantityMax: 8 }), "6 ½-8");
   });
 
+  it("keeps metric ml and g quantities decimal in the qty field and preview", () => {
+    const fieldMl = formatQuantityField({ quantity: 187.5, unit: "ml" });
+    assert.doesNotMatch(fieldMl, /[½¼¾⅓⅔⅛⅜⅝⅞]/);
+    assert.match(fieldMl, /^\d+(\.\d+)?$/);
+    const fieldG = formatQuantityField({ quantity: 113.3, unit: "g" });
+    assert.match(fieldG, /^\d+(\.\d+)?$/);
+    const previewMl = formatIngredientPreview({
+      quantity: 187.5,
+      unit: "ml",
+      name: "milk",
+    });
+    assert.doesNotMatch(previewMl, /[½¼¾⅓⅔⅛⅜⅝⅞]/);
+    assert.match(previewMl, /^\d+(\.\d+)? ml milk$/);
+    assert.equal(formatQuantityField({ quantity: 0.75, unit: "cup" }), "¾");
+  });
+
   it("shows ½ egg, not 0.5 egg", () => {
     const egg: Ingredient = { quantity: 0.5, unit: "" as CanonicalUnit, name: "egg" };
     assert.equal(formatIngredientPreview(egg), "½ egg");
@@ -137,5 +154,33 @@ describe("formatIngredientLine", () => {
       displayQuantity: "",
     } as ScaledIngredient;
     assert.equal(formatIngredientLine(taste), "To taste salt");
+  });
+});
+
+describe("applyIngredientPatch combined amounts", () => {
+  const combined: Ingredient = {
+    quantity: 109.6,
+    unit: "ml",
+    name: "olive oil",
+    combinedFrom: "⅓ cup + 2 tbsp",
+    combinedParts: [
+      { quantity: 1 / 3, unit: "cup" },
+      { quantity: 2, unit: "tbsp", operator: "+" },
+    ],
+  };
+
+  it("drops combinedFrom and parts when quantity or unit is edited", () => {
+    for (const patch of [{ quantity: 2 }, { unit: "cup" }, { quantityMax: 3 }] as const) {
+      const next = applyIngredientPatch(combined, patch);
+      assert.equal(next.combinedFrom, undefined);
+      assert.equal(next.combinedParts, undefined);
+    }
+  });
+
+  it("keeps combinedFrom for a name or note edit", () => {
+    const renamed = applyIngredientPatch(combined, { name: "extra virgin olive oil" });
+    assert.equal(renamed.combinedFrom, "⅓ cup + 2 tbsp");
+    const noted = applyIngredientPatch(combined, { notes: "sifted" });
+    assert.equal(noted.combinedFrom, "⅓ cup + 2 tbsp");
   });
 });

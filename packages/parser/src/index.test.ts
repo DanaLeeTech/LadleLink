@@ -502,18 +502,19 @@ describe("ingredient line fixes", () => {
     });
   });
 
-  it("keeps a plus amount as a note", () => {
+  it("adds up a plus amount into one amount and keeps the other note", () => {
     expect(parseIngredientLine("2 cups plus 2 tbsp flour, sifted")).toMatchObject({
-      quantity: 2,
+      quantity: 2.125,
       unit: "cup",
       name: "flour",
-      notes: "sifted, plus 2 tbsp",
+      notes: "sifted",
+      combinedFrom: "2 cups plus 2 tbsp",
     });
     expect(parseIngredientLine("1 tbsp + 1 tsp sesame oil")).toMatchObject({
-      quantity: 1,
+      quantity: 1.3333333333333333,
       unit: "tbsp",
       name: "sesame oil",
-      notes: "plus 1 tsp",
+      combinedFrom: "1 tbsp + 1 tsp",
     });
   });
 
@@ -1232,8 +1233,8 @@ describe("import reliability", () => {
       "Mix the lemon juice with icing sugar and drizzle over.",
     ]);
     expect(recipe.sections).toEqual([
-      { kind: "steps", at: 0, title: "For the cake" },
-      { kind: "steps", at: 2, title: "For the icing" },
+      { kind: "steps", at: 0, title: "For the cake", start: 1 },
+      { kind: "steps", at: 2, title: "For the icing", start: 2 },
     ]);
     expect(recipe.photoUrl).toBe("https://example.com/images/lemon-cake.jpg");
   });
@@ -1272,7 +1273,10 @@ describe("import reliability", () => {
       <ol><li>Mix the batter and bake until golden.</li></ol>`;
     const recipe = parseRecipeHtml(html, "https://example.com/cake");
     expect(recipe.ingredients).toHaveLength(3);
-    expect(recipe.sections).toEqual([{ kind: "ingredients", at: 1, title: "For the icing" }]);
+    expect(recipe.sections).toEqual([
+      { kind: "ingredients", at: 0, title: "Ingredients" },
+      { kind: "ingredients", at: 1, title: "For the icing" },
+    ]);
   });
 
   it("strips Step 1 style prefixes", () => {
@@ -1460,7 +1464,10 @@ describe("import reliability", () => {
       <ol><li>Stir the pan juices with flour and stock.</li></ol>`;
     const recipe = parseRecipeHtml(html, "https://example.com/chicken");
     expect(recipe.steps).toHaveLength(2);
-    expect(recipe.sections).toEqual([{ kind: "steps", at: 1, title: "For the gravy" }]);
+    expect(recipe.sections).toEqual([
+      { kind: "steps", at: 0, title: "Method" },
+      { kind: "steps", at: 1, title: "For the gravy" },
+    ]);
   });
 
   it("reads <p>-per-line lists inside wrapper divs", () => {
@@ -1528,5 +1535,75 @@ describe("parseRecipeHtml strategies", () => {
     const html = readFileSync(join(fixtures, "jsonld-recipe.html"), "utf8");
     const recipe = parseRecipeHtml(html, "https://example.com/pancakes");
     expect(recipe.title).toBe("Test Pancakes");
+  });
+});
+
+describe("servingsFromSource", () => {
+  const jsonLdHtml = (yieldValue: unknown) => `<!doctype html>
+<script type="application/ld+json">${JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "Recipe",
+    name: "Cake",
+    recipeYield: yieldValue,
+    recipeIngredient: ["200 g butter", "200 g sugar", "3 eggs"],
+    recipeInstructions: [{ "@type": "HowToStep", text: "Mix and bake." }],
+  })}</script>`;
+
+  const microdataHtml = (yieldText: string) => `<!doctype html>
+<div itemscope itemtype="https://schema.org/Recipe">
+  <h1 itemprop="name">Cake</h1>
+  ${yieldText ? `<span itemprop="recipeYield">${yieldText}</span>` : ""}
+  <ul>
+    <li itemprop="recipeIngredient">200 g butter</li>
+    <li itemprop="recipeIngredient">200 g sugar</li>
+    <li itemprop="recipeIngredient">3 eggs</li>
+  </ul>
+  <div itemprop="recipeInstructions"><ol><li itemprop="text">Mix and bake.</li></ol></div>
+</div>`;
+
+  const heuristicHtml = (servesText: string) => `<!doctype html>
+<h1>Cake</h1>
+${servesText ? `<p>${servesText}</p>` : ""}
+<h2>Ingredients</h2>
+<ul><li>200 g butter</li><li>200 g sugar</li><li>3 eggs</li></ul>
+<h2>Method</h2>
+<ol><li>Mix and bake until golden.</li></ol>`;
+
+  it("flags a missing or empty JSON-LD yield and keeps the fallback 1", () => {
+    for (const value of ["", undefined, null, []]) {
+      const recipe = parseRecipeHtml(jsonLdHtml(value), "https://example.com/cake");
+      expect(recipe.servings).toBe(1);
+      expect(recipe.servingsFromSource).toBe(false);
+    }
+    const withYield = parseRecipeHtml(jsonLdHtml("6 servings"), "https://example.com/cake");
+    expect(withYield.servings).toBe(6);
+    expect(withYield.servingsFromSource).toBe(true);
+  });
+
+  it("flags microdata yield presence", () => {
+    const absent = parseRecipeHtml(microdataHtml(""), "https://example.com/cake");
+    expect(absent.servings).toBe(1);
+    expect(absent.servingsFromSource).toBe(false);
+    const present = parseRecipeHtml(microdataHtml("8 servings"), "https://example.com/cake");
+    expect(present.servings).toBe(8);
+    expect(present.servingsFromSource).toBe(true);
+  });
+
+  it("flags heuristic yield presence", () => {
+    const absent = parseHeuristic(heuristicHtml(""), "https://example.com/cake");
+    expect(absent?.servings).toBe(1);
+    expect(absent?.servingsFromSource).toBe(false);
+    const present = parseHeuristic(heuristicHtml("Serves 4"), "https://example.com/cake");
+    expect(present?.servings).toBe(4);
+    expect(present?.servingsFromSource).toBe(true);
+  });
+
+  it("flags pasted text yield presence", () => {
+    const absent = parseRecipeText("Cake\nIngredients\n200 g butter\nMix and bake.");
+    expect(absent.servings).toBe(1);
+    expect(absent.servingsFromSource).toBe(false);
+    const present = parseRecipeText("Cake\nServes 4\nIngredients\n200 g butter\nMix and bake.");
+    expect(present.servings).toBe(4);
+    expect(present.servingsFromSource).toBe(true);
   });
 });

@@ -34,6 +34,18 @@ describe("splitStepsBySection", () => {
     ]);
   });
 
+  it("keeps a heading and carries step starts", () => {
+    const sections = [
+      { kind: "steps" as const, at: 0, title: "For the cake", start: 1 },
+      { kind: "steps" as const, at: 2, title: "For the icing", start: 9 },
+    ];
+    assert.deepEqual(splitStepsBySection(steps, sections), [
+      { title: "For the cake", steps: ["Melt the butter.", "Whisk the eggs."], start: 1 },
+      { title: "For the icing", steps: ["Beat the icing.", "Spread it."], start: 9 },
+    ]);
+    assert.deepEqual(mergeStepSections(splitStepsBySection(steps, sections)).sections, sections);
+  });
+
   it("drops a heading past the end instead of losing steps", () => {
     const groups = splitStepsBySection(steps, [{ kind: "steps", at: 99, title: "Later" }]);
     assert.deepEqual(groups, [{ title: null, steps }]);
