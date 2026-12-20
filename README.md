@@ -21,7 +21,7 @@ It also has tags, notes, source links, search, undo delete, dark mode and JSON b
 
 ## Screenshots
 
-Butter Chicken, a recipe imported from a link, on its way through the app.
+A couple of real recipes imported from links, on their way through the app.
 
 ![Import review for Chocolate Cake in Bread Machine (Vegan), with the page's photos, title, servings and measurement region](docs/screenshots/import-review.png)
 
