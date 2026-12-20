@@ -161,7 +161,9 @@ export interface Ingredient {
 
 export * from "./photos.js";
 export * from "./sections.js";
+export * from "./card-themes.js";
 import type { RecipeSection } from "./sections.js";
+import type { RecipeCardTheme } from "./card-themes.js";
 
 export interface Recipe {
   id: string;
@@ -276,6 +278,8 @@ export interface ExportPayload {
   recipes: Recipe[];
   settings?: {
     measurement?: MeasurementPrefs;
+    /** Saved recipe-card colour themes (full app only). */
+    cardThemes?: RecipeCardTheme[];
   };
 }
 

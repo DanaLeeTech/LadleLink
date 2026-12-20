@@ -46,7 +46,11 @@ import {
   patchFromMeasureSelect,
   type IngredientPatch,
 } from "../lib/ingredient-ui";
-import { importRecipeFromImages } from "../lib/recipe-card-import";
+import {
+  importRecipeFromImages,
+  MAX_IMPORT_IMAGES,
+  MAX_IMPORT_IMAGE_MB,
+} from "../lib/recipe-card-import";
 import { recipeInputFromDraft } from "../lib/import-draft";
 import { INVALID_IMPORT_URL_MESSAGE, normalizeImportUrl } from "../lib/import-url";
 import { scheduleSlowImportHint } from "../lib/import-progress";
@@ -72,8 +76,6 @@ type ImportDraft = Omit<ParsedRecipe, "servings"> & {
   siteTitle?: string;
 };
 type ImportMode = "url" | "text" | "image";
-/** One recipe may be spread across several photos or screenshots. */
-const MAX_IMPORT_IMAGES = 5;
 
 export function ImportPage() {
   const navigate = useNavigate();
@@ -445,8 +447,9 @@ export function ImportPage() {
       <div className="hero-block">
         <h1 className="page-title">Import</h1>
         <p className="lede">
-          Paste a recipe link, recipe text, or up to 5 images (photos, screenshots, or a LadleLink
-          card). We extract ingredients and steps, then ask you to review before saving.
+          Paste a recipe link, recipe text, or up to {MAX_IMPORT_IMAGES} images (photos,
+          screenshots, or a LadleLink card). We extract ingredients and steps, then ask you to
+          review before saving.
         </p>
       </div>
 
@@ -540,9 +543,9 @@ export function ImportPage() {
               }
             />
             <p className="lede" style={{ marginTop: "0.35rem", fontSize: "0.95rem" }}>
-              Up to {MAX_IMPORT_IMAGES} images for one recipe, read in the order you pick them.
-              LadleLink cards restore exactly via embedded data or QR. Other photos use on-device
-              OCR.
+              Up to {MAX_IMPORT_IMAGES} images for one recipe (each up to {MAX_IMPORT_IMAGE_MB} MB),
+              read in the order you pick them. LadleLink cards restore exactly via embedded data or
+              QR parts. Other photos use on-device OCR.
             </p>
             {imageNames.length > 0 && (
               <p className="lede" style={{ fontSize: "0.9rem" }}>

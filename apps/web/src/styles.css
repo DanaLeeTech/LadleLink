@@ -1253,232 +1253,146 @@ textarea {
   }
 }
 
-.recipe-card-export-preview-shell {
-  display: flex;
-  justify-content: center;
+.recipe-card-size-choice {
+  border: 0;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  min-width: 0;
 }
 
-.recipe-card-export-preview-scaler {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow);
+.recipe-card-size-choice legend {
+  padding: 0;
+  margin-bottom: 0.5rem;
 }
 
-.recipe-card-canvas {
-  position: relative;
-  transform-origin: top left;
-  box-sizing: border-box;
-  padding: 56px 52px;
-  font-family: "Source Sans 3", "Segoe UI", sans-serif;
-  overflow: hidden;
+.recipe-card-size-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+@media (max-width: 520px) {
+  .recipe-card-size-options {
+    grid-template-columns: 1fr;
+  }
+}
+
+.recipe-card-size-option {
   display: flex;
   align-items: center;
-  justify-content: center;
-}
-
-.recipe-card-paper {
-  width: 100%;
-  height: auto;
-  max-height: 100%;
-  border-radius: 28px;
-  padding: 56px 52px 48px;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  overflow: hidden;
-  box-shadow: 0 18px 40px rgba(42, 20, 28, 0.18);
-}
-
-.recipe-card-title {
-  font-family: "Fraunces", Georgia, serif;
-  font-size: 64px;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  margin: 0 0 28px;
-  /* Avoid font metric / capture overlap with the next section */
-  padding-bottom: 4px;
-}
-
-.recipe-card-photo {
-  display: block;
-  width: 100%;
-  height: 300px;
-  object-fit: cover;
-  border-radius: 20px;
-  margin: 0 0 26px;
-  background: var(--accent-soft);
-}
-
-.recipe-card-section {
-  font-family: "Fraunces", Georgia, serif;
-  font-size: 34px;
-  font-weight: 700;
-  margin: 24px 0 12px;
-  letter-spacing: -0.01em;
+  gap: 0.55rem;
+  min-height: 44px;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  cursor: pointer;
+  font-size: 0.88rem;
   line-height: 1.25;
 }
 
-.recipe-card-ingredients-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  column-gap: 52px;
+.recipe-card-size-option--selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 
-.recipe-card-ingredients-row--no-qr {
-  grid-template-columns: minmax(0, 1fr);
-  column-gap: 0;
-}
-
-.recipe-card-ingredients-groups {
-  min-width: 0;
-}
-
-.recipe-card-ingredients-groups .recipe-card-subsection:first-child {
-  margin-top: 0;
-}
-
-.recipe-card-ingredients {
-  list-style: none;
-  margin: 0 0 12px;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-  font-size: 28px;
-  line-height: 1.35;
-  min-width: 0;
-}
-
-.recipe-card-ingredients-groups > :last-child {
-  margin-bottom: 0;
-}
-
-.recipe-card-ingredients li {
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-.recipe-card-steps {
-  list-style: none;
+.recipe-card-size-option input {
   margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 12px;
-  font-size: 28px;
-  line-height: 1.4;
-}
-
-.recipe-card-steps li {
-  display: grid;
-  grid-template-columns: 48px 1fr;
-  gap: 16px;
-  align-items: start;
-}
-
-.recipe-card-step-num {
-  font-family: "Fraunces", Georgia, serif;
-  font-size: 32px;
-  font-weight: 700;
-  line-height: 1.4;
-}
-
-.recipe-card-subsection {
-  font-family: "Fraunces", Georgia, serif;
-  font-weight: 700;
-  font-size: 24px;
-  line-height: 1.3;
-  margin: 12px 0 4px;
-  overflow-wrap: anywhere;
-}
-
-.recipe-card-ingredients li.recipe-card-subsection:first-child,
-.recipe-card-steps li.recipe-card-subsection:first-child {
-  margin-top: 0;
-}
-
-.recipe-card-steps li.recipe-card-subsection {
-  display: block;
-}
-
-.recipe-card-canvas--dense .recipe-card-subsection {
-  font-size: 20px;
-  margin: 8px 0 3px;
-}
-
-.recipe-card-canvas--dense .recipe-card-title {
-  font-size: 48px;
-  margin-bottom: 16px;
-}
-
-.recipe-card-canvas--dense .recipe-card-photo {
-  height: 200px;
-  margin-bottom: 18px;
-}
-
-.recipe-card-canvas--dense .recipe-card-section {
-  font-size: 28px;
-  margin: 14px 0 8px;
-}
-
-.recipe-card-canvas--dense .recipe-card-ingredients,
-.recipe-card-canvas--dense .recipe-card-steps {
-  font-size: 22px;
-  gap: 6px;
-}
-
-.recipe-card-canvas--dense .recipe-card-ingredients {
-  margin-bottom: 6px;
-}
-
-.recipe-card-canvas--dense .recipe-card-steps {
-  gap: 8px;
-}
-
-.recipe-card-canvas--dense .recipe-card-step-num {
-  font-size: 24px;
-}
-
-.recipe-card-canvas--dense .recipe-card-qr {
-  width: 260px;
-  height: 260px;
-}
-
-.recipe-card-canvas--dense .recipe-card-qr-block {
-  width: 260px;
-}
-
-.recipe-card-canvas--dense .recipe-card-qr-note {
-  font-size: 15px;
-}
-
-.recipe-card-qr-block {
-  width: 320px;
+  width: 1.05rem;
+  height: 1.05rem;
   flex-shrink: 0;
+}
+
+.recipe-card-size-option span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.1rem;
+}
+
+.recipe-card-size-option small {
+  opacity: 0.75;
+  font-size: 0.78rem;
+}
+
+.recipe-card-export-preview-shell {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.recipe-card-preview-wrap {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 0.6rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
-.recipe-card-qr {
-  width: 320px;
-  height: 320px;
-  border-radius: 12px;
-  background: #fff;
-  image-rendering: pixelated;
-  display: block;
+.recipe-card-preview-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
-.recipe-card-qr-note {
+.recipe-card-preview-nav .btn {
+  min-height: 38px;
+  padding: 0.35rem 0.7rem;
+}
+
+.recipe-card-preview-strip {
+  display: flex;
+  gap: 12px;
+  max-width: 100%;
+  overflow-x: auto;
+  padding-bottom: 0.35rem;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+}
+
+.recipe-card-preview-page {
+  flex: 0 0 auto;
   margin: 0;
-  font-family: "Source Sans 3", "Segoe UI", sans-serif;
-  font-size: 16px;
-  line-height: 1.2;
-  text-align: center;
-  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.4rem;
+  scroll-snap-align: start;
+}
+
+.recipe-card-preview-page img {
+  display: block;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+  background: #fff;
+  max-width: none;
+}
+
+.recipe-card-preview-page figcaption {
+  display: flex;
+  justify-content: center;
+}
+
+.recipe-card-page-download {
+  min-height: 38px;
+  font-size: 0.82rem;
+  padding: 0.35rem 0.65rem;
+}
+
+.recipe-card-preview-empty {
+  margin: 0;
+  padding: 2rem 1rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.recipe-card-export-actions {
+  flex-wrap: wrap;
 }
 
 .recipe-card-color-grid {
@@ -1504,6 +1418,70 @@ textarea {
   border-radius: var(--radius-sm);
   background: transparent;
   cursor: pointer;
+}
+
+.recipe-card-themes {
+  display: grid;
+  gap: 0.65rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+.recipe-card-themes .section-label {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.recipe-card-themes .field {
+  margin: 0;
+}
+
+.recipe-card-theme-form {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.recipe-card-theme-form label {
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.recipe-card-theme-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.recipe-card-theme-row input {
+  flex: 1 1 10rem;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  padding: 0.65rem 0.8rem;
+  border-radius: var(--radius-sm);
+}
+
+.recipe-card-theme-actions {
+  margin: 0;
+}
+
+.recipe-card-theme-confirm {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 0.65rem 0.75rem;
+}
+
+.recipe-card-theme-confirm p {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+}
+
+.recipe-card-theme-confirm .toolbar {
+  margin: 0;
 }
 
 /* Demo build banner (see components/DemoBanner.tsx) — full-width sticky strip

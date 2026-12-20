@@ -8,6 +8,68 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Recipe-card QR codes now use a compact, versioned binary payload (short keys, empty fields
+  omitted, deflate-compressed, QR byte mode at error correction M, version 18, at most 540 bytes
+  per part with a 20-byte header) split across up to 20 parts, with a set id, part numbers, length
+  and part/whole CRC32 checksums. Parts import in any order (duplicate identical parts ignored,
+  corrupt/conflicting parts unreadable); missing parts are named, mixed card sets are rejected and
+  whole-payload corruption reports damaged card data. Every PNG in a set keeps the full recipe in
+  its `tEXt` metadata, and old `LL1:`/`LL1Z:` QR cards and old `tEXt` cards still import.
+- Recipe-card export now offers three sizes in an accessible radio group: Portrait 9:16
+  (1080×1920, default), Square 1:1 (1080×1080) and Portrait 4:5 (1080×1350), with a scaled preview
+  that updates as the size or colours change. Long recipes split between ingredients and steps into
+  a numbered set of up to 20 images (`1/N` … `N/N`): breaks fall only between ingredients and only
+  between steps, so a step or ingredient is never cut across images and a whole item that does not
+  fit the remaining space moves to the next image. Content fills each image before the next,
+  flowing beside the footer QR code on single-QR images as well as across the full width above it;
+  an item that fits in the remaining space of an earlier image, including beside its single QR
+  code, stays there rather than being rebalanced onto a later image; the QR stays at error
+  correction level M (version 18, unchanged module size) in the footer with
+  its quiet zone and the "Import into LadleLink" caption, and text never overlaps it or its
+  caption. When the recipe text fits on fewer images than the QR data needs, up to two QR codes sit
+  side by side in the footer (40 px gap, caption centred under the pair) and text stays above that
+  full-width footer; two-QR images may shrink body text only down to the same 80% readable floor to
+  fit, otherwise a page is added with one QR per image and side flow. A heading (including repeated
+  "Ingredients"/"Steps" labels and "(continued)" headings) always keeps at least 3 body text rows
+  of space beneath it on that image, or its whole section starts on the next image, and no image
+  ends on an orphaned heading. A single step or ingredient alone too tall for one image shrinks
+  only that item, no lower than 80% (28 px to 22.4 px body text at 1080 wide); past that readable
+  minimum the export fails with a clear message naming the step instead of shrinking further or
+  splitting it. Images are filled first and driven by the recipe text, not the QR part count;
+  sets with more parts than text pages distribute parts two per image (extra pages only when more
+  parts are needed than two per image, never dropping a part; extra QR-only images carry those
+  codes without moving text that fits earlier images), and items are never rebalanced onto a later
+  image when they fit in the remaining space of the earlier image, including beside its single QR
+  code. Cover-only-plus-QR and heading-only images are avoided, and no image ends on an orphaned
+  heading. Continued section headings and labels
+  repeat with "(continued)", later images repeat the recipe title in a smaller header, the cover
+  banner stays on the first image only, and a recipe needing more than 20 images at readable sizes
+  shows a clear message and exports nothing. Every QR part is placed (one or two per image) and
+  every PNG keeps the full recipe in its `tEXt` metadata. A single card downloads as
+  `<slug>-card.png`; a set downloads as a store-only `<slug>-cards.zip` of
+  `<slug>-card-1-of-N.png` files, with per-image downloads, a scrollable preview strip with
+  Previous/Next, and a Share button only where `navigator.canShare({ files })` supports sharing
+  files. Cards draw no URLs, domains or link text and the modal no longer mentions a source link.
+  Exported card data keeps the authored ingredients and region (scaled to the chosen servings)
+  rather than display-converted values, so cards round-trip back to the same recipe; old single-QR
+  cards and old `tEXt` cards still import.
+- Saved recipe-card colour themes on the full app: beside the colour pickers, save the current five
+  colours as a named theme, apply saved themes, rename them, or delete one after a confirmation.
+  The default colours remain a built-in "Default" option that cannot be renamed or deleted. Themes
+  are stored server-side in the existing settings table (`cardThemes`, no migration) through
+  `GET`/`PUT /api/settings/card-themes` behind the API auth: names are trimmed to 1–40 characters
+  and unique ignoring case, colours must be `#rrggbb`, at most 30 themes are kept, and invalid
+  input gets a clear 400 error. Server errors show a short message and export still works with the
+  current colours. Themes travel in JSON backup export/import (older backups without them still
+  import) and never touch recipe data or measurement settings. The demo hides the theme controls
+  completely and makes no theme requests.
+- Image import now accepts up to 20 images at once (up from 5). Each image is capped at 25 MB
+  and 25 megapixels before decoding with a message naming the image; images are processed one at
+  a time and canvases, image data and object URLs are released after each. QR scanning reads every
+  QR code on an image, not just the first: it searches the full frame, targeted footer halves and
+  band, and an overlapping grid of crops at a few scales, masks each decoded code on a working
+  copy and rescans (up to 6 codes per image), deduplicating identical parts, so side-by-side codes
+  on one image and a card QR anywhere on square or 4:5 cards all decode.
 - Blocked-site URL imports now fall back through a chain on the full app server: direct fetch,
   browser-like desktop Chrome headers, optional FlareSolverr when `FLARESOLVERR_URL` is set, then
   the r.jina.ai reader. The URL guard runs before every step, each step is logged to the server log
@@ -88,6 +150,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Contributor docs: `CONTRIBUTING.md` and a bug report issue template.
 
 ### Changed
+
+- Recipe-card export no longer trims recipe details from the QR code or exports without a QR
+  code when a recipe is long. The full data is always carried losslessly: split across QR parts
+  up to 20 images, with the complete recipe also kept in the PNG `tEXt` metadata on every image;
+  data that cannot fit in 20 parts fails the export with a clear message instead of dropping
+  anything. The current single card shows part 1 of the set.
 - The unshipped systemd socket-activation FlareSolverr design was dropped and removed; the
   helper container replaces it, so no systemd units, host services or sudo commands are needed.
 - The recipe list is now ordered by when each recipe was first added (newest first) on the
@@ -121,6 +189,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   keep working.
 
 ### Fixed
+
 - Blocked-site imports now also treat HTTP 402 and 451 as blocked responses, so the fetch chain
   continues to the browser-like headers, FlareSolverr and the reader instead of stopping with the
   HTTP error.

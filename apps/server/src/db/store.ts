@@ -7,9 +7,10 @@ import type {
   MeasurementPrefs,
   MeasurementRegion,
   Recipe,
+  RecipeCardTheme,
   RecipeInput,
 } from "@ladlelink/types";
-import { DEFAULT_MEASUREMENT_PREFS } from "@ladlelink/types";
+import { DEFAULT_MEASUREMENT_PREFS, validateCardThemes } from "@ladlelink/types";
 import { photoCoverFields, resolveInputPhotos, resolveStoredPhotos } from "@ladlelink/types";
 import {
   defaultRecipeRegionFor,
@@ -439,12 +440,40 @@ export class RecipeStore {
     return final;
   }
 
+  getCardThemes(): RecipeCardTheme[] {
+    const row = this.db.prepare("SELECT value FROM settings WHERE key = ?").get("cardThemes") as
+      { value: string } | undefined;
+    if (!row) return [];
+    try {
+      const result = validateCardThemes(JSON.parse(row.value));
+      return result.ok ? result.themes : [];
+    } catch {
+      return [];
+    }
+  }
+
+  setCardThemes(themes: RecipeCardTheme[]): RecipeCardTheme[] {
+    const result = validateCardThemes(themes);
+    if (!result.ok) throw new Error(result.error);
+    this.db
+      .prepare(
+        `INSERT INTO settings (key, value) VALUES (?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value`
+      )
+      .run("cardThemes", JSON.stringify(result.themes));
+    return result.themes;
+  }
+
   exportAll(): ExportPayload {
+    const themes = this.getCardThemes();
     return {
       version: 1,
       exportedAt: new Date().toISOString(),
       recipes: this.list(),
-      settings: { measurement: this.getMeasurementPrefs() },
+      settings: {
+        measurement: this.getMeasurementPrefs(),
+        ...(themes.length ? { cardThemes: themes } : {}),
+      },
     };
   }
 
@@ -515,6 +544,10 @@ export class RecipeStore {
       }
       if (payload.settings?.measurement) {
         this.setMeasurementPrefs(payload.settings.measurement);
+      }
+      if (payload.settings?.cardThemes !== undefined) {
+        const themes = validateCardThemes(payload.settings.cardThemes);
+        if (themes.ok) this.setCardThemes(themes.themes);
       }
       return imported;
     });

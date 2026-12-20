@@ -7,6 +7,7 @@ import {
   repairSections,
   resolveStoredPhotos,
 } from "@ladlelink/types";
+import { validateCardThemes } from "@ladlelink/types";
 import { scaleRecipe } from "@ladlelink/scaling";
 import {
   convertIngredient,
@@ -96,6 +97,19 @@ export function utilRouter(store: RecipeStore): Router {
     ) as Partial<MeasurementPrefs>;
     const next = nextMeasurementPrefs(body, store.getMeasurementPrefs());
     res.json(store.setMeasurementPrefs(next));
+  });
+
+  router.get("/settings/card-themes", (_req, res) => {
+    res.json(store.getCardThemes());
+  });
+
+  router.put("/settings/card-themes", (req, res) => {
+    const result = validateCardThemes(req.body);
+    if (!result.ok) {
+      res.status(400).json({ error: result.error });
+      return;
+    }
+    res.json(store.setCardThemes(result.themes));
   });
 
   router.get("/export", (_req, res) => {

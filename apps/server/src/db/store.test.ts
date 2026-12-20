@@ -400,6 +400,89 @@ describe("uploaded photo cleanup", () => {
   });
 });
 
+describe("saved recipe-card colour themes", () => {
+  const nightTheme = {
+    id: "night-1",
+    name: "Night",
+    colors: {
+      background: "#111111",
+      card: "#ffffff",
+      title: "#222222",
+      body: "#333333",
+      section: "#444444",
+    },
+  };
+
+  it("starts empty, stores themes trimmed and lowercased, and leaves measurement prefs alone", () => {
+    const { store } = makeNewStore();
+    assert.deepEqual(store.getCardThemes(), []);
+    store.setMeasurementPrefs({ ...DEFAULT_MEASUREMENT_PREFS, displayRegion: "au" });
+    const saved = store.setCardThemes([
+      {
+        ...nightTheme,
+        name: "  Night  ",
+        colors: { ...nightTheme.colors, background: "#ABCDEF" },
+      },
+    ]);
+    assert.equal(saved[0]?.name, "Night");
+    assert.equal(saved[0]?.colors.background, "#abcdef");
+    assert.deepEqual(store.getCardThemes(), saved);
+    assert.equal(store.getMeasurementPrefs().displayRegion, "au");
+  });
+
+  it("rejects invalid themes and clears corrupt stored values safely", () => {
+    const { store, dbPath } = makeNewStore();
+    assert.throws(() => store.setCardThemes([{ ...nightTheme, name: "default" }]), /built in/);
+    assert.throws(
+      () =>
+        store.setCardThemes([{ ...nightTheme, colors: { ...nightTheme.colors, card: "white" } }]),
+      /#rrggbb/
+    );
+    assert.deepEqual(store.getCardThemes(), []);
+    const db = new Database(dbPath);
+    try {
+      db.prepare("INSERT INTO settings (key, value) VALUES (?, ?)").run("cardThemes", "{not json");
+    } finally {
+      db.close();
+    }
+    assert.deepEqual(store.getCardThemes(), []);
+    const validDb = new Database(dbPath);
+    try {
+      validDb
+        .prepare("UPDATE settings SET value = ? WHERE key = ?")
+        .run(JSON.stringify([{ ...nightTheme, name: "" }]), "cardThemes");
+    } finally {
+      validDb.close();
+    }
+    assert.deepEqual(store.getCardThemes(), []);
+  });
+
+  it("round-trips themes through backups and leaves old backups valid", () => {
+    const source = makeNewStore().store;
+    source.setCardThemes([nightTheme]);
+    const exported = source.exportAll();
+    assert.deepEqual(exported.settings?.cardThemes, [nightTheme]);
+    const target = makeNewStore().store;
+    target.importAll(exported);
+    assert.deepEqual(target.getCardThemes(), [nightTheme]);
+    // An older backup with no themes keeps the target's saved themes.
+    const legacy: ExportPayload = {
+      version: 1,
+      exportedAt: exported.exportedAt,
+      recipes: [],
+      settings: { measurement: DEFAULT_MEASUREMENT_PREFS },
+    };
+    target.importAll(legacy);
+    assert.deepEqual(target.getCardThemes(), [nightTheme]);
+    // A backup with invalid themes still restores recipes and keeps existing themes.
+    target.importAll({
+      ...legacy,
+      settings: { cardThemes: [{ ...nightTheme, name: "" }] },
+    });
+    assert.deepEqual(target.getCardThemes(), [nightTheme]);
+  });
+});
+
 describe("RecipeStore measurement region", () => {
   it("stores the default recipe region on create and keeps country/dates", () => {
     const { store } = makeNewStore();
