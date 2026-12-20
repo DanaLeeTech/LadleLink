@@ -21,15 +21,15 @@ It also has tags, notes, source links, search, undo delete, dark mode and JSON b
 
 ## Screenshots
 
-A couple of real recipes imported from links, on their way through the app.
+Chocolate Cake in Bread Machine (Vegan), a recipe imported from a link, on its way through the app.
 
 ![Import review for Chocolate Cake in Bread Machine (Vegan), with the page's photos, title, servings and measurement region](docs/screenshots/import-review.png)
 
-![Butter Chicken scaled to 2× servings (8), with its ingredient sections, unit pickers and the note that it's a US recipe shown in Australian measures](docs/screenshots/scaled-recipe.png)
+![Chocolate Cake in Bread Machine (Vegan) scaled to 2× servings (24), with its ingredient sections, unit pickers and the note that it's a US recipe shown in Australian measures](docs/screenshots/scaled-recipe.png)
 
-![Cooking mode for Butter Chicken, with two ingredients ticked off, its ingredient sections and a step temperature shown in °C](docs/screenshots/cooking-mode.png)
+![Cooking mode for Chocolate Cake in Bread Machine (Vegan), with two ingredients ticked off, its ingredient sections and a step temperature shown in °C](docs/screenshots/cooking-mode.png)
 
-![The Export image dialog for Butter Chicken, showing a two-image portrait card set with QR codes, size and colour choices, and saved themes](docs/screenshots/card-export.png)
+![The Export image dialog for Chocolate Cake in Bread Machine (Vegan), showing a two-image portrait card set with QR codes, size and colour choices, and saved themes](docs/screenshots/card-export.png)
 
 ## Your recipes stay on your machine
 
