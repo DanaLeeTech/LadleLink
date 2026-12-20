@@ -23,7 +23,7 @@ It also has tags, notes, source links, search, undo delete, dark mode and JSON b
 
 Butter Chicken, a recipe imported from a link, on its way through the app.
 
-![Import review for Butter Chicken, with the page's photos, title, servings and measurement region](docs/screenshots/import-review.png)
+![Import review for Chocolate Cake in Bread Machine (Vegan), with the page's photos, title, servings and measurement region](docs/screenshots/import-review.png)
 
 ![Butter Chicken scaled to 2× servings (8), with its ingredient sections, unit pickers and the note that it's a US recipe shown in Australian measures](docs/screenshots/scaled-recipe.png)
 
