@@ -15,7 +15,8 @@ import {
   repairAccessories,
   repairOccupiedBowlDryPrep,
   repairProofingSteps,
-  repairThermomixNativeText,  trimMachineCuttingFromManualSteps,
+  repairThermomixNativeText,
+  trimMachineCuttingFromManualSteps,
 } from "./repairs.js";
 
 interface TestRecipe {
@@ -1474,13 +1475,32 @@ describe("by-hand prep leaves chopping to the Thermomix (WAN-50)", () => {
 });
 import { stripMachineCuttingNotes } from "./ingredients.js";
 
-
 it("a by-hand step the converter wrote itself drops chopping the Thermomix does (WAN-50)", () => {
-  const recipe = { steps: ["Prepare the vegetables. Peel and finely chop the garlic, and dice the onions.", "Dice the tomatoes."] };
+  const recipe = {
+    steps: [
+      "Prepare the vegetables. Peel and finely chop the garlic, and dice the onions.",
+      "Dice the tomatoes.",
+    ],
+  };
   const steps = [
-    { stepIndex: 0, sourceStepIndexes: [0], techniqueId: "manual_offmachine", text: "By hand: Prepare the vegetables. Peel and finely chop the garlic, and dice the onions." },
-    { stepIndex: 1, sourceStepIndexes: [0], techniqueId: "chop_fine", text: "Chop 50 g garlic and 300 g onions finely and set aside." },
-    { stepIndex: 2, sourceStepIndexes: [1], techniqueId: "manual_offmachine", text: "By hand: Dice the tomatoes." },
+    {
+      stepIndex: 0,
+      sourceStepIndexes: [0],
+      techniqueId: "manual_offmachine",
+      text: "By hand: Prepare the vegetables. Peel and finely chop the garlic, and dice the onions.",
+    },
+    {
+      stepIndex: 1,
+      sourceStepIndexes: [0],
+      techniqueId: "chop_fine",
+      text: "Chop 50 g garlic and 300 g onions finely and set aside.",
+    },
+    {
+      stepIndex: 2,
+      sourceStepIndexes: [1],
+      techniqueId: "manual_offmachine",
+      text: "By hand: Dice the tomatoes.",
+    },
   ] as unknown as Parameters<typeof trimMachineCuttingFromManualSteps>[1];
   const out = trimMachineCuttingFromManualSteps(recipe, steps);
   assert.equal(out[0]!.text, "By hand: Prepare the vegetables. Peel the garlic and the onions.");
@@ -1492,7 +1512,11 @@ describe("WAN-51 dough proofing outside the Thermomix", () => {
     title: "Bread",
     servings: 8,
     ingredients: [ing(500, "g", "flour"), ing(320, "ml", "water"), ing(7, "g", "yeast")],
-    steps: ["Knead the dough for 5 minutes.", "Leave to rise until doubled, about 1 hour.", "Bake."],
+    steps: [
+      "Knead the dough for 5 minutes.",
+      "Leave to rise until doubled, about 1 hour.",
+      "Bake.",
+    ],
   };
   it("turns a Fermentation step straight after kneading into a manual warm-spot proof", () => {
     const steps = applyDeterministicRepairs("TM7", bread, [
@@ -1517,14 +1541,21 @@ describe("WAN-51 dough proofing outside the Thermomix", () => {
     assert.equal(proof.temperature, undefined);
     assert.equal(proof.speed, undefined);
     assert.equal(proof.timeSec, undefined);
-    assert.match(proof.text ?? "", /^Transfer the dough to a lightly oiled bowl, cover and leave in a warm spot/);
+    assert.match(
+      proof.text ?? "",
+      /^Transfer the dough to a lightly oiled bowl, cover and leave in a warm spot/
+    );
     assert.doesNotMatch(proof.text ?? "", /fermentation/i);
     assert.equal(steps[0]!.mode, "dough");
   });
   it("turns a Fermentation step on a dough bowl into a manual warm-spot proof even when the text is vague", () => {
     const out = repairDoughFermentationOutside(bread, [
       step(0, "Knead for 5 minutes.", { techniqueId: "knead_dough", mode: "dough" }),
-      step(1, "Leave for 1 hour.", { techniqueId: "ferment", mode: "fermentation", temperature: 37 }),
+      step(1, "Leave for 1 hour.", {
+        techniqueId: "ferment",
+        mode: "fermentation",
+        temperature: 37,
+      }),
     ]);
     assert.equal(out[1]!.techniqueId, "manual_offmachine");
     assert.equal(out[1]!.mode, undefined);
@@ -1567,7 +1598,11 @@ describe("WAN-51 dough proofing outside the Thermomix", () => {
   });
   it("is stable when repairs run twice", () => {
     const once = applyDeterministicRepairs("TM7", bread, [
-      step(0, "Knead the dough.", { techniqueId: "knead_dough", mode: "dough", sourceStepIndexes: [0] }),
+      step(0, "Knead the dough.", {
+        techniqueId: "knead_dough",
+        mode: "dough",
+        sourceStepIndexes: [0],
+      }),
       step(1, "Leave to rise until doubled, about 1 hour.", {
         techniqueId: "ferment",
         mode: "fermentation",

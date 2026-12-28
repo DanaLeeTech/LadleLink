@@ -704,7 +704,14 @@ describe("program techniques and stored modes (Technique vs Mode)", () => {
     const byId = Object.fromEntries(lib.techniques.map((t) => [t.id, t]));
     assert.equal(byId.browning_mode!.settings.TM7!.mode, "browning");
     assert.deepEqual(byId.browning_mode!.models, ["TM7"]);
-    for (const id of ["thicken_mode", "rice_cooker", "sous_vide", "warm_up_mode", "kettle", "egg_boiler"]) {
+    for (const id of [
+      "thicken_mode",
+      "rice_cooker",
+      "sous_vide",
+      "warm_up_mode",
+      "kettle",
+      "egg_boiler",
+    ]) {
       assert.deepEqual(byId[id]!.models, ["TM6", "TM7"], id);
     }
     assert.equal(byId.open_cooking!.settings.TM7!.mode, "open_cooking");
@@ -749,7 +756,10 @@ describe("program techniques and stored modes (Technique vs Mode)", () => {
     ];
     for (const [model, step] of cases) {
       const flags = flagsFor(model, step);
-      assert.ok(!flags.some((f) => f.severity === "error"), `${model} ${step.techniqueId}: ${JSON.stringify(flags)}`);
+      assert.ok(
+        !flags.some((f) => f.severity === "error"),
+        `${model} ${step.techniqueId}: ${JSON.stringify(flags)}`
+      );
     }
   });
 });

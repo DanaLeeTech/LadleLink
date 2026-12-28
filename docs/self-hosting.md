@@ -13,6 +13,10 @@ Thermomix is optional and off by default; its AI key and Cookidoo password are e
 (stored on the server, never returned in full) rather than environment variables. See
 [Thermomix](thermomix.md).
 
+The **Settings** page groups **Units and display**, **Thermomix and accessories**,
+**AI provider and models**, Cookidoo, learned techniques, server password, and back up and restore.
+The converter and reviewer share one AI provider, with a separate model for each.
+
 ## Your data and the demo
 
 The public demo is the same app built with browser-only storage: recipes live in that visitor's browser (IndexedDB), and the demo stores nothing.

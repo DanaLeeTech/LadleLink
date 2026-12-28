@@ -628,10 +628,45 @@ describe("Cookidoo ingredient lines in preferred units (WAN-49)", () => {
       servings: 2,
       ingredients: [],
       steps: [
-        { text: "Blend until smooth.", setting: makeStep({ stepIndex: 0, techniqueId: "simmer", mode: "blend", timeSec: 30, speed: "8" }) },
-        { text: "Knead the dough.", setting: makeStep({ stepIndex: 1, techniqueId: "mix_combine", mode: "dough", timeSec: 120 }) },
-        { text: "Brown the beef.", setting: makeStep({ stepIndex: 2, techniqueId: "browning_mode", mode: "browning", timeSec: 300, temperature: 140, speed: "1" }) },
-        { text: "Pulse the nuts.", setting: makeStep({ stepIndex: 3, techniqueId: "pulse_chop", mode: "turbo", speed: "turbo" }) },
+        {
+          text: "Blend until smooth.",
+          setting: makeStep({
+            stepIndex: 0,
+            techniqueId: "simmer",
+            mode: "blend",
+            timeSec: 30,
+            speed: "8",
+          }),
+        },
+        {
+          text: "Knead the dough.",
+          setting: makeStep({
+            stepIndex: 1,
+            techniqueId: "mix_combine",
+            mode: "dough",
+            timeSec: 120,
+          }),
+        },
+        {
+          text: "Brown the beef.",
+          setting: makeStep({
+            stepIndex: 2,
+            techniqueId: "browning_mode",
+            mode: "browning",
+            timeSec: 300,
+            temperature: 140,
+            speed: "1",
+          }),
+        },
+        {
+          text: "Pulse the nuts.",
+          setting: makeStep({
+            stepIndex: 3,
+            techniqueId: "pulse_chop",
+            mode: "turbo",
+            speed: "turbo",
+          }),
+        },
       ],
     });
     const names = steps.map((s) => {

@@ -189,7 +189,9 @@ function photoReferenceKey(url: string): string {
 /** Older imports kept Markdown emphasis such as "**Simmer.**"; show it as plain text without rewriting the stored recipe. */
 function stripMarkdownFromSteps(steps: unknown): string[] {
   if (!Array.isArray(steps)) return [];
-  return steps.map((step) => (typeof step === "string" ? stripMarkdownEmphasis(step).trim() : String(step)));
+  return steps.map((step) =>
+    typeof step === "string" ? stripMarkdownEmphasis(step).trim() : String(step)
+  );
 }
 
 function stripMarkdownFromIngredients<T extends { notes?: string }>(ingredients: T[]): T[] {
@@ -198,7 +200,10 @@ function stripMarkdownFromIngredients<T extends { notes?: string }>(ingredients:
     ing && typeof ing.notes === "string" && /[*_]/.test(ing.notes)
       ? {
           ...ing,
-          notes: stripMarkdownEmphasis(ing.notes).replace(/\s*\*\s*/g, " ").replace(/\s+/g, " ").trim(),
+          notes: stripMarkdownEmphasis(ing.notes)
+            .replace(/\s*\*\s*/g, " ")
+            .replace(/\s+/g, " ")
+            .trim(),
         }
       : ing
   );
@@ -206,12 +211,18 @@ function stripMarkdownFromIngredients<T extends { notes?: string }>(ingredients:
 
 function stripMarkdownFromConversionSteps(steps: ThermomixStepSetting[]): ThermomixStepSetting[] {
   const clean = (text: string | undefined) =>
-    typeof text === "string" && /[*_]/.test(text) ? stripMarkdownEmphasis(text).replace(/\s+/g, " ").trim() : text;
+    typeof text === "string" && /[*_]/.test(text)
+      ? stripMarkdownEmphasis(text).replace(/\s+/g, " ").trim()
+      : text;
   return steps.map((step) => ({
     ...step,
     ...(typeof step.text === "string" ? { text: clean(step.text) } : {}),
     ...(step.subSteps
-      ? { subSteps: step.subSteps.map((sub) => (typeof sub.text === "string" ? { ...sub, text: clean(sub.text) } : sub)) }
+      ? {
+          subSteps: step.subSteps.map((sub) =>
+            typeof sub.text === "string" ? { ...sub, text: clean(sub.text) } : sub
+          ),
+        }
       : {}),
   }));
 }

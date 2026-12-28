@@ -897,7 +897,8 @@ export function ThermomixSettingsSection() {
                     Review conversions with a second model
                   </label>
                   <p className="hint">
-                    After conversion, a second model checks the draft and suggests corrections. The final settings are shown in review.
+                    After conversion, a second model checks the draft and suggests corrections. The
+                    final settings are shown in review.
                   </p>
                 </div>
 

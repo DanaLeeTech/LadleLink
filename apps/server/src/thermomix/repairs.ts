@@ -1263,7 +1263,11 @@ export function repairProofingSteps(
     const existingTime = typeof step.timeSec === "number" ? step.timeSec : null;
     const liquidFerment = isLiquidFermentStep(step, recipe);
     if (!liquidFerment && hasDough && !tooBig) {
-      if (/warm spot/i.test(text) && step.techniqueId === "manual_offmachine" && !isMachineProofStep(step)) {
+      if (
+        /warm spot/i.test(text) &&
+        step.techniqueId === "manual_offmachine" &&
+        !isMachineProofStep(step)
+      ) {
         return step;
       }
       return toManualDoughProof(step);
@@ -1285,23 +1289,34 @@ export function repairProofingSteps(
       if (capacityNotified) return step;
       capacityNotified = true;
       const cleared: ThermomixStepSetting = {
-          ...step,
-          techniqueId: "manual_offmachine",
-          note: "Dough volume × 2 exceeds the bowl capacity: transfer to a large greased bowl to rise.",
-          text: text.replace(/[.!]?$/, "") + " Transfer the dough to a large greased bowl to rise.",
-          flags: [
-            ...(step.flags ?? []),
-            {
-              code: "capacity_rise_by_hand",
-              severity: "info",
-              message: "Dough volume × 2 exceeds the bowl; rise in a large greased bowl instead.",
-            },
-          ],
+        ...step,
+        techniqueId: "manual_offmachine",
+        note: "Dough volume × 2 exceeds the bowl capacity: transfer to a large greased bowl to rise.",
+        text: text.replace(/[.!]?$/, "") + " Transfer the dough to a large greased bowl to rise.",
+        flags: [
+          ...(step.flags ?? []),
+          {
+            code: "capacity_rise_by_hand",
+            severity: "info",
+            message: "Dough volume × 2 exceeds the bowl; rise in a large greased bowl instead.",
+          },
+        ],
       };
-      for (const key of ["mode", "temperature", "speed", "reverse", "accessory", "timeSec", "subSteps"] as const) {
+      for (const key of [
+        "mode",
+        "temperature",
+        "speed",
+        "reverse",
+        "accessory",
+        "timeSec",
+        "subSteps",
+      ] as const) {
         delete cleared[key];
       }
-      return addInfoFlag(cleared, "Dough does not fit the bowl for proving; use a large greased bowl by hand.");
+      return addInfoFlag(
+        cleared,
+        "Dough does not fit the bowl for proving; use a large greased bowl by hand."
+      );
     }
     const timeSec = proofingTimeSec(text, model);
     if (model === "TM6" || model === "TM7") {
@@ -1380,8 +1395,10 @@ export function repairProofingSteps(
 // outside the Thermomix. Fermentation mode stays for liquid ferments (yoghurt etc.).
 const LIQUID_FERMENT_TEXT =
   /\b(?:yogh?urt|kefir|kombucha|buttermilk|creme\s+fraiche|cr[eè]me\s+fra[iî]che|kvass|tepache|ginger\s+beer)\b/i;
-const YEAST_BLOOM_TEXT = /\b(?:foamy|frothy|bloom(?:ed|ing)?|activat(?:e|ed|ing)\s+(?:the\s+)?yeast)\b/i;
-const DOUGH_WORDS = /\b(?:dough|bread|rolls?|buns?|loaf|loaves|focaccia|pizza|brioche|bagels?|pastry|sourdough|knead\w*|prove|proving|proof\w*)\b/i;
+const YEAST_BLOOM_TEXT =
+  /\b(?:foamy|frothy|bloom(?:ed|ing)?|activat(?:e|ed|ing)\s+(?:the\s+)?yeast)\b/i;
+const DOUGH_WORDS =
+  /\b(?:dough|bread|rolls?|buns?|loaf|loaves|focaccia|pizza|brioche|bagels?|pastry|sourdough|knead\w*|prove|proving|proof\w*)\b/i;
 
 function recipeHasDough(recipe: Pick<RecipeLike, "ingredients" | "steps">): boolean {
   const flour = recipe.ingredients.some((ingredient) =>
@@ -1397,9 +1414,7 @@ function isLiquidFermentStep(
   step: ThermomixStepSetting,
   recipe: Pick<RecipeLike, "ingredients" | "steps">
 ): boolean {
-  const source = (step.sourceStepIndexes ?? [])
-    .map((index) => recipe.steps[index] ?? "")
-    .join(" ");
+  const source = (step.sourceStepIndexes ?? []).map((index) => recipe.steps[index] ?? "").join(" ");
   const text = `${step.text ?? ""} ${source}`;
   if (LIQUID_FERMENT_TEXT.test(text)) return true;
   if (YEAST_BLOOM_TEXT.test(text) && !/\bdough\b/i.test(text)) return true;
@@ -1413,12 +1428,18 @@ function isLiquidFermentStep(
 function doughProofDuration(text: string): string | null {
   const times = timesInProofText(text);
   if (times.lower && times.upper) {
-    if (times.lower >= 60 && times.upper < 3600 && times.lower % 60 === 0 && times.upper % 60 === 0) {
+    if (
+      times.lower >= 60 &&
+      times.upper < 3600 &&
+      times.lower % 60 === 0 &&
+      times.upper % 60 === 0
+    ) {
       return `${Math.round(times.lower / 60)}–${Math.round(times.upper / 60)} min`;
     }
     return `${formatRestDuration(Math.round(times.lower))} to ${formatRestDuration(Math.round(times.upper))}`;
   }
-  if (times.values.length) return formatRestDuration(Math.max(60, Math.round(Math.max(...times.values))));
+  if (times.values.length)
+    return formatRestDuration(Math.max(60, Math.round(Math.max(...times.values))));
   if (/\bovernight\b/i.test(text)) return "overnight";
   return "1 hour";
 }
@@ -1434,11 +1455,15 @@ export function toManualDoughProof(step: ThermomixStepSetting): ThermomixStepSet
   if (alreadyOutside) {
     nextText = text;
     if (!/\bcover/i.test(nextText)) nextText = nextText.replace(/[.!]?$/, ", cover");
-    if (!/\bwarm\b/i.test(nextText)) nextText = nextText.replace(/[.!]?$/, " and leave in a warm spot");
+    if (!/\bwarm\b/i.test(nextText))
+      nextText = nextText.replace(/[.!]?$/, " and leave in a warm spot");
     if (!/[.!?]$/.test(nextText)) nextText += ".";
   } else {
     const duration = doughProofDuration(text);
-    const until = /\buntil\s+(?:(?:roughly|almost|about)\s+)?(?:doubled|doubles|risen|tripled)(?:\s+in\s+size)?\b/i.exec(text)?.[0];
+    const until =
+      /\buntil\s+(?:(?:roughly|almost|about)\s+)?(?:doubled|doubles|risen|tripled)(?:\s+in\s+size)?\b/i.exec(
+        text
+      )?.[0];
     const restTag = /\(rest\s+\d+\s+of\s+\d+\)/i.exec(text)?.[0];
     const isRest = /\brest\b/i.test(text) && !/\b(?:rise|risen|prove|proof)\b/i.test(text);
     const goal = isRest ? "to rest" : until ? until : "until doubled";
@@ -1454,7 +1479,9 @@ export function toManualDoughProof(step: ThermomixStepSetting): ThermomixStepSet
       .split(/(?<=\.)\s+/)
       .filter(
         (sentence) =>
-          !/fermentation mode|closed bowl|37 °C|swap (?:the dough blade )?back|dough blade/i.test(sentence)
+          !/fermentation mode|closed bowl|37 °C|swap (?:the dough blade )?back|dough blade/i.test(
+            sentence
+          )
       )
       .join(" ")
       .trim();
@@ -1492,7 +1519,10 @@ export function toManualDoughProof(step: ThermomixStepSetting): ThermomixStepSet
   const cleaningNote = cleanNote(step.cleaningNote);
   if (cleaningNote) next.cleaningNote = cleaningNote;
   else delete next.cleaningNote;
-  return addInfoFlag(next, "Moved dough proving outside the Thermomix (Fermentation mode turns the blade).");
+  return addInfoFlag(
+    next,
+    "Moved dough proving outside the Thermomix (Fermentation mode turns the blade)."
+  );
 }
 
 function isDoughStep(step: ThermomixStepSetting | undefined): boolean {
@@ -2109,7 +2139,10 @@ export function dropMachineCuttingFromManualPrep(sentence: string): string {
       removedCutting = true;
       continue;
     }
-    const m = /^(.*?)\s+and\s+((?:finely\s+|coarsely\s+|roughly\s+)?(?:chop|dice|slice|grate|mince)\w*)\b(.*)$/i.exec(clause);
+    const m =
+      /^(.*?)\s+and\s+((?:finely\s+|coarsely\s+|roughly\s+)?(?:chop|dice|slice|grate|mince)\w*)\b(.*)$/i.exec(
+        clause
+      );
     if (m && /\b(?:peel|trim|wash|rinse|halve|quarter)\w*/i.test(m[1]!)) {
       const verb = m[1]!.trim().replace(/,\s*$/, "");
       const object = m[3]!.trim().replace(/^(?:and\s+)?/, "");
@@ -2117,10 +2150,18 @@ export function dropMachineCuttingFromManualPrep(sentence: string): string {
       const others = clauses
         .slice(clauses.indexOf(clause) + 1)
         .filter((c) => MACHINE_CUTTING.test(c.replace(/^and\s+/i, "")))
-        .map((c) => c.replace(/^and\s+/i, "").replace(MACHINE_CUTTING, "").trim())
+        .map((c) =>
+          c
+            .replace(/^and\s+/i, "")
+            .replace(MACHINE_CUTTING, "")
+            .trim()
+        )
         .filter(Boolean);
       const objs = [object, ...others].filter(Boolean);
-      const joined = objs.length > 1 ? `${objs.slice(0, -1).join(", ")} and ${objs[objs.length - 1]}` : objs[0] ?? "";
+      const joined =
+        objs.length > 1
+          ? `${objs.slice(0, -1).join(", ")} and ${objs[objs.length - 1]}`
+          : (objs[0] ?? "");
       kept.push(joined ? `${verb} ${joined}` : verb);
       removedCutting = true;
       continue;
@@ -2133,7 +2174,8 @@ export function dropMachineCuttingFromManualPrep(sentence: string): string {
   let text = kept.join(" and ");
   // "Peel the garlic, and the onions" reads better as "Peel the garlic and onions".
   text = text.replace(/,\s+and\s+/g, " and ");
-  if (!/\b(?:peel|trim|discard|deseed|core|zest|debone|halve|quarter|remove)\w*/i.test(text)) return "";
+  if (!/\b(?:peel|trim|discard|deseed|core|zest|debone|halve|quarter|remove)\w*/i.test(text))
+    return "";
   const prefix = lead ? `${lead} ` : "";
   return `${prefix}${text}${end || "."}`.replace(/\s+/g, " ").trim();
 }
@@ -2181,9 +2223,7 @@ export function trimMachineCuttingFromManualSteps(
     const sentences = body.split(/(?<=[.!?])\s+/).filter(Boolean);
     const kept = sentences
       .map((sentence) =>
-        hasMachineCuttingWords(sentence)
-          ? dropMachineCuttingFromManualPrep(sentence)
-          : sentence
+        hasMachineCuttingWords(sentence) ? dropMachineCuttingFromManualPrep(sentence) : sentence
       )
       .filter(Boolean);
     if (!kept.length) return step;

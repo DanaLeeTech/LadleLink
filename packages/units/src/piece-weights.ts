@@ -423,8 +423,11 @@ export function resolvePieceGrams(ingredient: Ingredient): number | null {
   return result;
 }
 
-function resolvePieceGramsUncached(ingredient: Ingredient, unit: string, name: string): number | null {
-
+function resolvePieceGramsUncached(
+  ingredient: Ingredient,
+  unit: string,
+  name: string
+): number | null {
   let best: { entry: PieceWeightEntry; score: number } | null = null;
 
   for (const entry of PIECE_TABLE) {

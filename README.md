@@ -15,6 +15,7 @@ You can try it first in the [online demo](https://danaleetech.github.io/LadleLin
 - **Makes temperatures tappable.** Write `200c` or `400F` in a step or note, and one tap converts it.
 - **Has a cooking mode.** One step at a time, with ingredients you can tick off and the screen kept awake.
 - **Looks after photos and sections.** Keep several photos in any order, and split ingredients or steps into named groups such as "Wet ingredients" and "Dry ingredients".
+- **Converts recipes for Thermomix.** Optional AI conversion for TM5, TM6 and TM7, with a reviewer, your own accessories and a dedicated Thermomix view. See [Thermomix](#thermomix-optional).
 - **Exports recipe cards.** Save a recipe as one or more images with a QR code, and import them back into LadleLink from the images alone.
 
 It also has tags, notes, source links, search, undo delete, dark mode and JSON backup. The recipe list shows the newest first, and editing or reimporting never moves a recipe.
@@ -27,13 +28,30 @@ Chocolate Cake in Bread Machine (Vegan), a recipe imported from a link, on its w
 
 ![Chocolate Cake in Bread Machine (Vegan) scaled to 2× servings (24), with its ingredient sections, unit pickers and the note that it's a US recipe shown in Australian measures](docs/screenshots/scaled-recipe.png)
 
-![Cooking mode for Chocolate Cake in Bread Machine (Vegan), with two ingredients ticked off, its ingredient sections and a step temperature shown in °C](docs/screenshots/cooking-mode.png)
+![Cooking mode for Chocolate Cake in Bread Machine (Vegan), with the current step and its temperature in °C, two ingredients ticked off and its ingredient sections](docs/screenshots/cooking-mode.png)
 
 ![The Export image dialog for Chocolate Cake in Bread Machine (Vegan), showing a two-image portrait card set with QR codes, size and colour choices, and saved themes](docs/screenshots/card-export.png)
 
+## Thermomix (optional)
+
+LadleLink can turn a saved recipe into instructions for a **Thermomix TM5, TM6 or TM7** (the TM31 is supported too). It's off by default and available in the full self-hosted app, not in the online demo or the Android app. Turn it on under **Settings → Thermomix and accessories**.
+
+- **AI conversion with a reviewer.** Choose your model from the Thermomix button on a recipe and press **Convert**. AI picks a technique for each step, and LadleLink applies and checks the time, temperature, speed and mode for that model. An optional second model reviews the draft on the server, and you see the final recipe with any safety warnings. Your original recipe stays as it was.
+- **Thermomix view, editor and Regenerate.** **Open Thermomix view** shows the converted steps, machine settings and accessory reminders, including in cooking mode. **Edit conversion** lets you change the steps, and **Regenerate** makes a fresh conversion after you confirm.
+- **Your accessories.** Under **Accessories I own**, mark what you have, such as the dough blade, butterfly whisk or Varoma. Conversions use only those accessories and suggest alternatives for anything missing.
+- **One AI provider.** In **Settings → AI provider and models**, choose OpenAI, OpenRouter, Anthropic, Abacus.AI or an OpenAI-compatible server. The same provider serves both the **Converter model** and the **Reviewer model**. **Find best models** compares pairs of models after showing how many AI calls it will make and, where known, the estimated cost. Your key is saved on the server and is never shown again in full.
+- **Dough proofs outside the machine.** Kneading uses Dough mode, but proving and resting dough are manual steps: transfer it to a lightly oiled bowl, cover it and leave it somewhere warm. Fermentation mode turns the blade, so LadleLink keeps that mode for runny mixtures such as yoghurt.
+- **Send to Cookidoo (optional).** If you enable Cookidoo in Settings, your LadleLink server can send a saved Thermomix version to your Cookidoo account. This is an unofficial integration that uses Cookidoo's private web interface, which Vorwerk may change or stop at any time.
+
+![Thermomix options menu on Chocolate Cake in Bread Machine (Vegan), with the TM7 model selected and the Convert button](docs/screenshots/thermomix-options.png)
+
+![Settings for Thermomix and accessories and for the shared AI provider, with the AI key shown only as Saved](docs/screenshots/thermomix-settings.png)
+
+See the [Thermomix guide](docs/thermomix.md) for setup, accessories, every model's limits and Cookidoo details.
+
 ## Your recipes stay on your machine
 
-When you host LadleLink yourself, everything (the SQLite database and your photos) lives in a folder on your machine. There's no account and no cloud service. It runs anywhere Docker does, whether that's a home server, a NAS or a Raspberry Pi.
+When you host LadleLink yourself, everything (the SQLite database and your photos) lives in a folder on your machine. There's no account and no cloud service. It runs anywhere Docker does, whether that's a home server, a NAS or a Raspberry Pi. If you turn on the optional Thermomix features, your server sends the recipe to the AI provider you choose when converting, and to Cookidoo only if you enable it and send a recipe there.
 
 ## Quick start (Docker)
 
@@ -59,6 +77,7 @@ If you'll open it to anything beyond your own machine, set a strong `AUTH_TOKEN`
 
 ## More docs
 
+- [Thermomix (optional)](docs/thermomix.md): AI conversion, reviewer, accessories, Thermomix view and Cookidoo
 - [Features in detail](docs/features.md): the fuller description of each feature
 - [Self-hosting and development](docs/self-hosting.md): settings, local development, known limits and the repo layout
 - [Importing recipes and photos](docs/importing.md): link, text and image import, reimport, and managing photos

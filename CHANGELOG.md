@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Documentation and CI
+
+- Docs: added a Thermomix section and screenshots to the README, refreshed the existing recipe screenshots, and updated the Thermomix, features and self-hosting docs for the current settings and behaviour.
+- CI: fixed Prettier formatting in nine files, made a source-text test independent of line wrapping, and updated GitHub Actions to versions that run on Node 24.
+
 ### Changed
 
 - Thermomix conversion: proving, rising and resting bread dough is now a manual step outside the Thermomix on every model, written as "Transfer the dough to a lightly oiled bowl, cover and leave in a warm spot until doubled, about X min", with no Fermentation mode or machine settings. Fermentation mode turns the blade, which does not work for thick dough. This also applies to the rests between stretch-and-fold sets and to bread-machine proving. Fermentation mode is still used for liquid ferments such as yoghurt.

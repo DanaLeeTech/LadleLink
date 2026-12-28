@@ -3651,10 +3651,14 @@ function applyRecipePostProcessingFixes(
           ...setting,
           techniqueId: "manual_offmachine",
         };
-        for (const key of ["mode", "temperature", "speed", "reverse", "timeSec"] as const) delete next[key];
+        for (const key of ["mode", "temperature", "speed", "reverse", "timeSec"] as const)
+          delete next[key];
         next.note =
           "Prove the dough outside the Thermomix: cover and leave in a warm spot, then bake the loaf in the oven.";
-        addFlag(setting.stepIndex, "Bread machine proving becomes a manual warm-spot proof outside the Thermomix.");
+        addFlag(
+          setting.stepIndex,
+          "Bread machine proving becomes a manual warm-spot proof outside the Thermomix."
+        );
         return next;
       }
       return setting;

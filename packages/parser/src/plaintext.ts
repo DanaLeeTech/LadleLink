@@ -551,7 +551,13 @@ export function parseRecipeText(text: string): ParsedRecipe {
     .map(parseIngredientLine)
     .map((ing) =>
       ing.notes
-        ? { ...ing, notes: stripMarkdownEmphasis(ing.notes).replace(/\s*\*\s*/g, " ").replace(/\s+/g, " ").trim() }
+        ? {
+            ...ing,
+            notes: stripMarkdownEmphasis(ing.notes)
+              .replace(/\s*\*\s*/g, " ")
+              .replace(/\s+/g, " ")
+              .trim(),
+          }
         : ing
     )
     .filter((ing) => ing.name.trim().length > 0);

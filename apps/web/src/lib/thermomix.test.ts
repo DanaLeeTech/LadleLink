@@ -413,6 +413,10 @@ describe("thermomix client", () => {
     assert.match(page, /<ThermomixStepChips setting=\{previewSetting\} \/>/);
     assert.match(page, /const flags = validationFlags\[step.stepIndex\] \?\? step.flags;/);
     assert.equal(settings.includes("Each change can be undone in review."), false);
-    assert.match(settings, /suggests corrections\. The final settings are shown in review\./);
+    assert.ok(
+      settings
+        .replace(/\s+/g, " ")
+        .includes("suggests corrections. The final settings are shown in review.")
+    );
   });
 });
