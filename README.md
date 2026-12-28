@@ -34,13 +34,12 @@ Chocolate Cake in Bread Machine (Vegan), a recipe imported from a link, on its w
 
 ## Thermomix (optional)
 
-LadleLink can turn a saved recipe into instructions for a **Thermomix TM5, TM6 or TM7** (the TM31 is supported too). It's off by default and available in the full self-hosted app, not in the online demo or the Android app. Turn it on under **Settings → Thermomix and accessories**.
+LadleLink can turn a saved recipe into instructions for a **Thermomix TM5, TM6 or TM7** (the TM31 is supported too). It's off by default and available in the full self-hosted app, not in the online demo. Turn it on under **Settings → Thermomix and accessories**.
 
 - **AI conversion with a reviewer.** Choose your model from the Thermomix button on a recipe and press **Convert**. AI picks a technique for each step, and LadleLink applies and checks the time, temperature, speed and mode for that model. An optional second model reviews the draft on the server, and you see the final recipe with any safety warnings. Your original recipe stays as it was.
 - **Thermomix view, editor and Regenerate.** **Open Thermomix view** shows the converted steps, machine settings and accessory reminders, including in cooking mode. **Edit conversion** lets you change the steps, and **Regenerate** makes a fresh conversion after you confirm.
 - **Your accessories.** Under **Accessories I own**, mark what you have, such as the dough blade, butterfly whisk or Varoma. Conversions use only those accessories and suggest alternatives for anything missing.
 - **One AI provider.** In **Settings → AI provider and models**, choose OpenAI, OpenRouter, Anthropic, Abacus.AI or an OpenAI-compatible server. The same provider serves both the **Converter model** and the **Reviewer model**. **Find best models** compares pairs of models after showing how many AI calls it will make and, where known, the estimated cost. Your key is saved on the server and is never shown again in full.
-- **Dough proofs outside the machine.** Kneading uses Dough mode, but proving and resting dough are manual steps: transfer it to a lightly oiled bowl, cover it and leave it somewhere warm. Fermentation mode turns the blade, so LadleLink keeps that mode for runny mixtures such as yoghurt.
 - **Send to Cookidoo (optional).** If you enable Cookidoo in Settings, your LadleLink server can send a saved Thermomix version to your Cookidoo account. This is an unofficial integration that uses Cookidoo's private web interface, which Vorwerk may change or stop at any time.
 
 ![Thermomix options menu on Chocolate Cake in Bread Machine (Vegan), with the TM7 model selected and the Convert button](docs/screenshots/thermomix-options.png)
@@ -86,3 +85,7 @@ If you'll open it to anything beyond your own machine, set a strong `AUTH_TOKEN`
 - [Units, measurement regions, sections and temperatures](docs/units-and-display.md): how amounts, headings and temperatures are shown
 
 MIT licensed.
+
+## Android app
+
+An Android app is in development.

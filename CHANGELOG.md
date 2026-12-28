@@ -90,7 +90,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   duration (Fermentation mode at 37 °C on TM6/TM7) and the mix time is not written as the rest.
 - "Remove the soup from the heat" and a dangling "then immediately." are rewritten in
   Thermomix wording.
-- Demo and Android builds no longer include the Thermomix accessory catalogue text.
+- Demo builds no longer include the Thermomix accessory catalogue text.
 
 ### Changed
 
@@ -409,7 +409,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   only on success (the previous version stays intact on failure, and the original recipe is never
   changed); recipes estimated above the model's bowl capacity are flagged, and a golden set of 26
   original recipes with expected per-model conversions has a mocked unit test and script.
-  Everything is hidden in the demo, the Android app and while the feature is off; the demo bundle
+  Everything is hidden in the demo and while the feature is off; the demo bundle
   contains no Thermomix or Cookidoo UI strings. Full details are in `docs/thermomix.md`.
 - Thermomix conversion quality improved: manual/off-machine steps use `manual_offmachine` instead
   of "Needs settings", section headings reach the AI, multi-action steps carry extra actions as
@@ -620,7 +620,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   keyboard-friendly popover with the model picker, Convert/Reconvert, Open Thermomix view and
   Regenerate when no saved version exists; when a saved version exists, the icon toggles
   Thermomix view directly and a caret button opens the popover. The icon and controls stay hidden
-  when Thermomix is off and in the public demo and Android builds.
+  when Thermomix is off and in the public demo.
 - Recipe-card export no longer trims recipe details from the QR code or exports without a QR
   code when a recipe is long. The full data is always carried losslessly: split across QR parts
   up to 20 images, with the complete recipe also kept in the PNG `tEXt` metadata on every image;
@@ -753,5 +753,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Removed
 
-- The default Capacitor template tests from the Android app.
 - Test files named after an old internal codename were renamed after what they test.
