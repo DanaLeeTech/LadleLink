@@ -541,6 +541,25 @@ export function EditPage() {
           error={sectionErrors.ingredients}
           onErrorCleared={() => setSectionErrors((prev) => ({ ...prev, ingredients: null }))}
           addSectionLabel="Add ingredient section"
+          addItemButton={
+            <button
+              type="button"
+              className="btn secondary"
+              onClick={() =>
+                setIngredientGroups((prev) =>
+                  prev.length
+                    ? prev.map((group, i) =>
+                        i === prev.length - 1
+                          ? { ...group, items: [...group.items, emptyIngredient()] }
+                          : group
+                      )
+                    : [{ title: null, items: [emptyIngredient()] }]
+                )
+              }
+            >
+              Add ingredient
+            </button>
+          }
           renderItems={(group, groupIndex, actions) => (
             <ul className="ingredient-list">
               {group.items.map((ing, itemIndex) => (
@@ -647,23 +666,6 @@ export function EditPage() {
             </ul>
           )}
         />
-        <button
-          type="button"
-          className="btn secondary"
-          onClick={() =>
-            setIngredientGroups((prev) =>
-              prev.length
-                ? prev.map((group, i) =>
-                    i === prev.length - 1
-                      ? { ...group, items: [...group.items, emptyIngredient()] }
-                      : group
-                  )
-                : [{ title: null, items: [emptyIngredient()] }]
-            )
-          }
-        >
-          Add ingredient
-        </button>
 
         <div className="field">
           <div className="field-label">
@@ -677,6 +679,23 @@ export function EditPage() {
             error={sectionErrors.steps}
             onErrorCleared={() => setSectionErrors((prev) => ({ ...prev, steps: null }))}
             addSectionLabel="Add method section"
+            addItemButton={
+              <button
+                type="button"
+                className="btn secondary"
+                onClick={() =>
+                  setStepGroups((prev) =>
+                    prev.length
+                      ? prev.map((group, i) =>
+                          i === prev.length - 1 ? { ...group, items: [...group.items, ""] } : group
+                        )
+                      : [{ title: null, items: [""] }]
+                  )
+                }
+              >
+                Add step
+              </button>
+            }
             renderItems={(group, groupIndex, actions) => (
               <div className="step-group">
                 <StepsSectionTextarea
@@ -766,7 +785,7 @@ export function EditPage() {
 
         {error && <p className="error">{error}</p>}
 
-        <div className="toolbar">
+        <div className="toolbar editor-save-bar">
           <button className="btn" type="submit" disabled={saving}>
             {saving ? "Saving…" : "Save recipe"}
           </button>

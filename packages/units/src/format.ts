@@ -40,9 +40,12 @@ export function roundQuantity(quantity: number, unit: string): number {
     return snapped === 0 && quantity > 0 ? 0.125 : snapped;
   }
   if (u === "g" || u === "ml") {
-    if (quantity >= 100) return Math.round(quantity);
-    if (quantity >= 10) return Math.round(quantity * 10) / 10;
-    return Math.round(quantity * 100) / 100;
+    // Kitchen-friendly amounts: whole grams/ml from 10 up, halves from 2 to 10,
+    // and one decimal below 2 so small spice amounts stay usable.
+    if (quantity >= 10) return Math.round(quantity);
+    if (quantity >= 2) return Math.round(quantity * 2) / 2;
+    const tenth = Math.round(quantity * 10) / 10;
+    return tenth === 0 && quantity > 0 ? 0.1 : tenth;
   }
   if (u === "kg" || u === "l") {
     return Math.round(quantity * 1000) / 1000;

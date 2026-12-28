@@ -10,6 +10,8 @@ import { EditPage } from "./pages/EditPage";
 import { ImportPage } from "./pages/ImportPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { ConflictPage } from "./pages/ConflictPage";
+import { ThermomixReviewPage } from "./pages/ThermomixReviewPage";
+import { isDemoMode } from "./data/demo";
 import { applyTheme, getInitialTheme, persistTheme, toggleTheme, type Theme } from "./lib/theme";
 
 /** Recipe reader with a boundary so one damaged recipe cannot blank the page. */
@@ -147,6 +149,9 @@ export function App() {
           <Route path="/" element={<ListPage />} />
           <Route path="/recipes/:id" element={<ReaderRoute />} />
           <Route path="/recipes/:id/edit" element={<EditPage />} />
+          {!isDemoMode() && (
+            <Route path="/recipes/:id/thermomix" element={<ThermomixReviewPage />} />
+          )}
           <Route path="/new" element={<EditPage />} />
           <Route path="/import" element={<ImportPage />} />
           <Route path="/settings" element={<SettingsPage />} />

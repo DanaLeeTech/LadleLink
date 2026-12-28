@@ -9,14 +9,25 @@ export const EXACT_ONLY_ALIASES = new Set(["pepper", "peppers"]);
  * Prefer exact matches, then whole-word containment of the alias in the name.
  * Never match merely because a longer alias contains the short name (egg ↛ egg omelet).
  */
+/** Compiled whole-word patterns, reused across lookups (compiling a RegExp per comparison is slow). */
+const wholeWordPatterns = new Map<string, RegExp>();
+
+function wholeWordRe(alias: string): RegExp {
+  let re = wholeWordPatterns.get(alias);
+  if (!re) {
+    const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    re = new RegExp(`(?:^|\\s)${escaped}(?:\\s|$)`);
+    wholeWordPatterns.set(alias, re);
+  }
+  return re;
+}
+
 export function aliasMatchScore(name: string, alias: string): number {
   if (!name || !alias) return 0;
   if (name === alias) return 10_000 + alias.length;
 
   // Whole-word: alias appears inside name ("all-purpose flour" ⊃ "flour")
-  const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const wordRe = new RegExp(`(?:^|\\s)${escaped}(?:\\s|$)`);
-  if (wordRe.test(name)) {
+  if (wholeWordRe(alias).test(name)) {
     if (EXACT_ONLY_ALIASES.has(alias) && name !== alias) return 0;
     return 1_000 + alias.length;
   }

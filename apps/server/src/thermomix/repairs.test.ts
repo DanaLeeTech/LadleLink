@@ -1,0 +1,1583 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import type { Ingredient, ThermomixStepSetting } from "@ladlelink/types";
+import { defaultThermomixAccessories, thermomixSourceStepIndexes } from "@ladlelink/types";
+import {
+  applyDeterministicRepairs,
+  repairDoughFermentationOutside,
+  toManualDoughProof,
+  tidyStartPrepText,
+  restoreManualPrepSteps,
+  splitActionAndRestSteps,
+  auditPhysicalPlausibility,
+  detectNonThermomixText,
+  modelBowlStates,
+  repairAccessories,
+  repairOccupiedBowlDryPrep,
+  repairProofingSteps,
+  repairThermomixNativeText,  trimMachineCuttingFromManualSteps,
+} from "./repairs.js";
+
+interface TestRecipe {
+  title: string;
+  servings: number;
+  ingredients: Ingredient[];
+  steps: string[];
+}
+
+function ing(quantity: number, unit: string, name: string): Ingredient {
+  return { quantity, unit, name };
+}
+
+function step(
+  index: number,
+  text: string,
+  overrides: Partial<ThermomixStepSetting> = {}
+): ThermomixStepSetting {
+  return {
+    stepIndex: index,
+    text,
+    techniqueId: "simmer",
+    ingredientRefs: [],
+    flags: [],
+    ...overrides,
+  };
+}
+
+const soupRecipe: TestRecipe = {
+  title: "Broccoli cheese soup",
+  servings: 6,
+  ingredients: [
+    ing(3, "tbsp", "butter"),
+    ing(2, "", "onions"),
+    ing(1.5, "l", "water"),
+    ing(2, "lb", "broccoli"),
+    ing(100, "g", "cheddar cheese"),
+    ing(0, "garnish", "chives"),
+  ],
+  steps: [
+    "Sauté the onion in butter.",
+    "Add water and simmer 20 minutes.",
+    "Chop the reserved broccoli florets into small pieces.",
+    "Add half the broccoli, cook 5 minutes and blend smooth.",
+    "Add remaining broccoli and cheese until melted.",
+    "Serve with chives.",
+  ],
+};
+
+const soupSteps: ThermomixStepSetting[] = [
+  step(0, "Sauté 2 onions in butter for 5 min.", {
+    techniqueId: "saute",
+    timeSec: 300,
+    temperature: 120,
+    speed: "1",
+    reverse: true,
+    ingredientRefs: [0, 1],
+  }),
+  step(1, "Add 1.5 L water and simmer 20 min.", {
+    techniqueId: "simmer",
+    timeSec: 1200,
+    temperature: 100,
+    speed: "1",
+    reverse: true,
+    ingredientRefs: [2],
+  }),
+  step(2, "Chop the reserved broccoli florets into small pieces.", {
+    techniqueId: "chop_coarse",
+    timeSec: 5,
+    speed: "5",
+    ingredientRefs: [3],
+  }),
+  step(3, "Add half the chopped broccoli and cook 5 min.", {
+    techniqueId: "simmer",
+    timeSec: 300,
+    temperature: 100,
+    speed: "1",
+    reverse: true,
+    ingredientRefs: [3],
+  }),
+  step(4, "Add 100 g grated cheddar cheese and stir until melted.", {
+    techniqueId: "mix_combine",
+    timeSec: 20,
+    speed: "3",
+    ingredientRefs: [4],
+  }),
+  step(5, "Serve with chives.", {
+    techniqueId: "manual_offmachine",
+    ingredientRefs: [5],
+  }),
+];
+
+describe("Item 1 bowl-state model and repair", () => {
+  it("moves occupied-bowl broccoli prep to the start with set-aside link and intact structure", () => {
+    const before = modelBowlStates(soupRecipe, soupSteps);
+    assert.equal(before[2]!.stateBefore, "occupied");
+    assert.equal(before[2]!.violation, true);
+    const { steps } = repairOccupiedBowlDryPrep(soupRecipe, soupSteps);
+    const after = modelBowlStates(soupRecipe, steps);
+    assert.equal(
+      after.some((info) => info.violation),
+      false
+    );
+    assert.equal(steps.length, soupSteps.length);
+    assert.equal(steps[0]!.reordered, true);
+    assert.match(steps[0]!.text ?? "", /set aside/i);
+    assert.deepEqual(steps[0]!.sourceStepIndexes, [2]);
+    const sources = steps.flatMap((item) => thermomixSourceStepIndexes(item)).sort((a, b) => a - b);
+    assert.deepEqual(sources, [0, 1, 2, 3, 4, 5]);
+    assert.deepEqual(
+      steps.map((item) => item.stepIndex),
+      steps.map((_, index) => index)
+    );
+    // The later step still references the set-aside broccoli and links by shared token.
+    const later = steps.find((item) => /chopped broccoli/i.test(item.text ?? ""));
+    assert.ok(later);
+    assert.match(steps[0]!.text ?? "", /broccoli/i);
+  });
+
+  const cases: Array<{
+    name: string;
+    recipe: TestRecipe;
+    steps: ThermomixStepSetting[];
+    violation: boolean;
+  }> = [
+    {
+      name: "nuts for a topping",
+      recipe: {
+        title: "Carrot cake",
+        servings: 8,
+        ingredients: [ing(200, "g", "flour"), ing(2, "", "eggs"), ing(80, "g", "walnuts")],
+        steps: ["Mix flour and eggs.", "Bake the cake.", "Chop the walnuts for the topping."],
+      },
+      steps: [
+        step(0, "Mix 200 g flour and 2 eggs.", {
+          techniqueId: "mix_batter",
+          timeSec: 20,
+          speed: "3",
+          ingredientRefs: [0, 1],
+        }),
+        step(1, "Bake 30 min at 180°C.", { techniqueId: "manual_offmachine" }),
+        step(2, "Chop 80 g walnuts for the topping.", {
+          techniqueId: "chop_coarse",
+          timeSec: 5,
+          speed: "5",
+          ingredientRefs: [2],
+        }),
+      ],
+      violation: true,
+    },
+    {
+      name: "cheese grated to finish",
+      recipe: {
+        title: "Pasta",
+        servings: 4,
+        ingredients: [ing(300, "g", "pasta"), ing(1, "l", "water"), ing(80, "g", "parmesan")],
+        steps: ["Cook pasta in water.", "Grate the parmesan to finish."],
+      },
+      steps: [
+        step(0, "Cook 300 g pasta in water.", {
+          techniqueId: "simmer",
+          timeSec: 600,
+          temperature: 100,
+          speed: "1",
+          ingredientRefs: [0, 1],
+        }),
+        step(1, "Grate 80 g parmesan to finish.", {
+          techniqueId: "grate",
+          timeSec: 10,
+          speed: "9",
+          ingredientRefs: [2],
+        }),
+      ],
+      violation: true,
+    },
+    {
+      name: "fresh herbs garnish",
+      recipe: {
+        title: "Curry",
+        servings: 4,
+        ingredients: [
+          ing(400, "g", "chickpeas"),
+          ing(400, "ml", "coconut milk"),
+          ing(10, "g", "coriander"),
+        ],
+        steps: ["Simmer chickpeas and coconut milk.", "Chop the coriander for garnish."],
+      },
+      steps: [
+        step(0, "Simmer chickpeas and coconut milk 15 min.", {
+          techniqueId: "simmer",
+          timeSec: 900,
+          temperature: 100,
+          speed: "1",
+          ingredientRefs: [0, 1],
+        }),
+        step(1, "Chop the coriander for garnish.", {
+          techniqueId: "chop_fine",
+          timeSec: 5,
+          speed: "7",
+          ingredientRefs: [2],
+        }),
+      ],
+      violation: true,
+    },
+    {
+      name: "breadcrumbs",
+      recipe: {
+        title: "Crumbed fish",
+        servings: 4,
+        ingredients: [
+          ing(500, "g", "fish"),
+          ing(2, "", "bread slices"),
+          ing(100, "g", "flour"),
+          ing(150, "ml", "water"),
+        ],
+        steps: [
+          "Whisk flour and water into batter.",
+          "Blitz bread into breadcrumbs.",
+          "Coat fish.",
+        ],
+      },
+      steps: [
+        step(0, "Whisk 100 g flour and 150 ml water into a batter.", {
+          techniqueId: "mix_batter",
+          timeSec: 20,
+          speed: "3",
+          ingredientRefs: [2, 3],
+        }),
+        step(1, "Mill 2 bread slices into breadcrumbs.", {
+          techniqueId: "mill_grind",
+          timeSec: 20,
+          speed: "10",
+          ingredientRefs: [1],
+        }),
+      ],
+      violation: true,
+    },
+    {
+      name: "second vegetable added later",
+      recipe: {
+        title: "Vegetable bake",
+        servings: 4,
+        ingredients: [ing(400, "g", "potatoes"), ing(500, "ml", "stock"), ing(200, "g", "carrots")],
+        steps: ["Simmer potatoes in stock.", "Chop carrots.", "Add carrots."],
+      },
+      steps: [
+        step(0, "Simmer 400 g potatoes in stock.", {
+          techniqueId: "simmer",
+          timeSec: 900,
+          temperature: 100,
+          speed: "1",
+          ingredientRefs: [0, 1],
+        }),
+        step(1, "Chop 200 g carrots.", {
+          techniqueId: "chop_coarse",
+          timeSec: 5,
+          speed: "5",
+          ingredientRefs: [2],
+        }),
+        step(2, "Add chopped carrots.", {
+          techniqueId: "simmer",
+          timeSec: 300,
+          temperature: 100,
+          speed: "1",
+          ingredientRefs: [2],
+        }),
+      ],
+      violation: true,
+    },
+  ];
+  for (const item of cases) {
+    it(`flags and repairs ${item.name}`, () => {
+      const before = modelBowlStates(item.recipe, item.steps);
+      assert.equal(
+        before.some((info) => info.violation),
+        item.violation
+      );
+      if (!item.violation) return;
+      const { steps } = repairOccupiedBowlDryPrep(item.recipe, item.steps);
+      assert.equal(
+        modelBowlStates(item.recipe, steps).some((info) => info.violation),
+        false
+      );
+      assert.equal(steps[0]!.reordered, true);
+      assert.equal(steps.length, item.steps.length);
+    });
+  }
+
+  const negativeCases: Array<{ name: string; recipe: TestRecipe; steps: ThermomixStepSetting[] }> =
+    [
+      {
+        name: "blending the soup itself",
+        recipe: {
+          title: "Soup",
+          servings: 4,
+          ingredients: [ing(500, "g", "pumpkin"), ing(500, "ml", "stock")],
+          steps: ["Simmer.", "Blend until smooth."],
+        },
+        steps: [
+          step(0, "Simmer pumpkin and stock 15 min.", {
+            techniqueId: "simmer",
+            timeSec: 900,
+            temperature: 100,
+            speed: "1",
+            ingredientRefs: [0, 1],
+          }),
+          step(1, "Blend until smooth.", {
+            techniqueId: "blend_smooth",
+            timeSec: 30,
+            speed: "8",
+            mode: "blend",
+            ingredientRefs: [0, 1],
+          }),
+        ],
+      },
+      {
+        name: "emulsifying mayonnaise",
+        recipe: {
+          title: "Mayonnaise",
+          servings: 4,
+          ingredients: [ing(1, "", "egg yolk"), ing(200, "ml", "olive oil")],
+          steps: ["Whisk yolk.", "Emulsify with oil."],
+        },
+        steps: [
+          step(0, "Whisk the egg yolk.", {
+            techniqueId: "mix_combine",
+            timeSec: 10,
+            speed: "3",
+            ingredientRefs: [0],
+          }),
+          step(1, "Slowly add 200 ml olive oil while blending.", {
+            techniqueId: "emulsify",
+            timeSec: 60,
+            speed: "4",
+            ingredientRefs: [1],
+          }),
+        ],
+      },
+      {
+        name: "kneading dough already in the bowl",
+        recipe: {
+          title: "Bread",
+          servings: 8,
+          ingredients: [ing(500, "g", "flour"), ing(300, "ml", "water"), ing(7, "g", "yeast")],
+          steps: ["Mix dough.", "Knead dough."],
+        },
+        steps: [
+          step(0, "Mix 500 g flour, water and yeast.", {
+            techniqueId: "mix_combine",
+            timeSec: 20,
+            speed: "3",
+            ingredientRefs: [0, 1, 2],
+          }),
+          step(1, "Knead the dough until smooth.", {
+            techniqueId: "knead_dough",
+            timeSec: 120,
+            speed: "dough",
+            mode: "dough",
+            ingredientRefs: [0, 1],
+          }),
+        ],
+      },
+      {
+        name: "chopping a salsa together",
+        recipe: {
+          title: "Salsa",
+          servings: 4,
+          ingredients: [ing(3, "", "tomatoes"), ing(1, "", "red onion"), ing(10, "g", "coriander")],
+          steps: ["Pulse all salsa ingredients together until finely chopped."],
+        },
+        steps: [
+          step(0, "Pulse tomatoes, red onion and coriander together until finely chopped.", {
+            techniqueId: "chop_fine",
+            timeSec: 5,
+            speed: "7",
+            ingredientRefs: [0, 1, 2],
+          }),
+        ],
+      },
+      {
+        name: "pesto blitz together",
+        recipe: {
+          title: "Pesto",
+          servings: 4,
+          ingredients: [
+            ing(60, "g", "basil"),
+            ing(40, "g", "pine nuts"),
+            ing(1, "", "garlic clove"),
+          ],
+          steps: ["Blitz the pesto ingredients until finely chopped."],
+        },
+        steps: [
+          step(0, "Blitz the basil, pine nuts and garlic until finely chopped.", {
+            techniqueId: "chop_fine",
+            timeSec: 10,
+            speed: "7",
+            ingredientRefs: [0, 1, 2],
+          }),
+        ],
+      },
+      {
+        name: "dry prep at the start while empty",
+        recipe: soupRecipe,
+        steps: [
+          step(0, "Chop 2 lb broccoli and set aside.", {
+            techniqueId: "chop_coarse",
+            timeSec: 5,
+            speed: "5",
+            reordered: true,
+            ingredientRefs: [3],
+          }),
+          ...soupSteps.slice(0, 2),
+        ],
+      },
+      {
+        name: "prep straight after emptying the bowl",
+        recipe: {
+          title: "Stuffed veg",
+          servings: 4,
+          ingredients: [ing(300, "g", "rice"), ing(1, "l", "water"), ing(80, "g", "nuts")],
+          steps: [
+            "Cook rice.",
+            "Empty the bowl into a serving bowl.",
+            "Chop nuts for the topping.",
+          ],
+        },
+        steps: [
+          step(0, "Cook 300 g rice in water.", {
+            techniqueId: "cook_rice_basket",
+            timeSec: 900,
+            temperature: 100,
+            speed: "4",
+            ingredientRefs: [0, 1],
+          }),
+          step(1, "Empty the bowl into a serving bowl.", { techniqueId: "manual_offmachine" }),
+          step(2, "Chop 80 g nuts for the topping.", {
+            techniqueId: "chop_coarse",
+            timeSec: 5,
+            speed: "5",
+            ingredientRefs: [2],
+          }),
+        ],
+      },
+    ];
+  for (const item of negativeCases) {
+    it(`does not flag legitimate in-bowl action: ${item.name}`, () => {
+      const info = modelBowlStates(item.recipe, item.steps);
+      assert.equal(
+        info.some((entry) => entry.violation),
+        false
+      );
+    });
+  }
+
+  it("inserts a clean-bowl step when the prep ingredient depends on an earlier cooked output", () => {
+    const recipe: TestRecipe = {
+      title: "Roast almond tart",
+      servings: 8,
+      ingredients: [ing(150, "g", "flour"), ing(100, "g", "butter"), ing(100, "g", "almonds")],
+      steps: ["Mix pastry.", "Roast the almonds.", "Grind the roasted almonds.", "Add topping."],
+    };
+    const steps: ThermomixStepSetting[] = [
+      step(0, "Mix pastry.", {
+        techniqueId: "mix_combine",
+        timeSec: 20,
+        speed: "3",
+        ingredientRefs: [0, 1],
+      }),
+      step(1, "Roast 100 g almonds.", { techniqueId: "manual_offmachine", ingredientRefs: [2] }),
+      step(2, "Grind the roasted almonds.", {
+        techniqueId: "mill_grind",
+        timeSec: 20,
+        speed: "10",
+        ingredientRefs: [2],
+      }),
+      step(3, "Add ground almonds to the topping.", {
+        techniqueId: "mix_combine",
+        timeSec: 20,
+        speed: "3",
+        ingredientRefs: [2],
+      }),
+    ];
+    const { steps: repaired } = repairOccupiedBowlDryPrep(recipe, steps);
+    assert.match(repaired[2]!.text ?? "", /empty the bowl/i);
+    assert.match(repaired[2]!.cleaningNote ?? "", /rinse/i);
+    assert.equal(repaired.length, 4);
+    assert.equal(repaired[2]!.sourceStepIndexes?.[0] ?? 2, 2);
+  });
+
+  it("moves an occupied-bowl dry prep sub-step into the prep step without losing it", () => {
+    const recipe: TestRecipe = {
+      title: "Soup with floret prep",
+      servings: 4,
+      ingredients: [ing(500, "ml", "stock"), ing(300, "g", "broccoli")],
+      steps: ["Chop the broccoli and set aside.", "Simmer stock.", "Add broccoli."],
+    };
+    const steps = [
+      step(0, "Chop the broccoli and set aside.", {
+        techniqueId: "chop_coarse",
+        timeSec: 5,
+        speed: "5",
+        reordered: true,
+        ingredientRefs: [1],
+      }),
+      step(1, "Simmer stock 20 min.", {
+        techniqueId: "simmer",
+        timeSec: 1200,
+        temperature: 100,
+        speed: "1",
+        ingredientRefs: [0],
+        subSteps: [
+          {
+            techniqueId: "chop_fine",
+            timeSec: 5,
+            speed: "7",
+            text: "Chop the reserved broccoli florets while the soup simmers.",
+            flags: [],
+          },
+        ],
+      }),
+    ];
+    const result = applyDeterministicRepairs("TM7", recipe, steps);
+    const prepared = result.steps[0]!;
+    const simmer = result.steps[1]!;
+    assert.equal(simmer.subSteps?.some((sub: any) => /chop/i.test(sub.text ?? "")) ?? false, false);
+    assert.match(prepared.text ?? "", /broccoli/i);
+    assert.equal(result.steps.length, 2);
+  });
+
+  it("keeps step numbering, sub-steps and source indexes when moving a prep step with a sub-step", () => {
+    const recipe: TestRecipe = {
+      title: "Topped soup",
+      servings: 4,
+      ingredients: [ing(500, "ml", "stock"), ing(50, "g", "pumpkin seeds")],
+      steps: ["Simmer stock.", "Chop pumpkin seeds for topping."],
+    };
+    const steps: ThermomixStepSetting[] = [
+      step(0, "Simmer stock 10 min.", {
+        techniqueId: "simmer",
+        timeSec: 600,
+        temperature: 100,
+        speed: "1",
+        ingredientRefs: [0],
+      }),
+      step(1, "Chop pumpkin seeds.", {
+        techniqueId: "chop_coarse",
+        timeSec: 5,
+        speed: "5",
+        ingredientRefs: [1],
+        subSteps: [{ techniqueId: "chop_fine", timeSec: 2, speed: "7", flags: [] }],
+      }),
+    ];
+    const { steps: repaired } = repairOccupiedBowlDryPrep(recipe, steps);
+    assert.equal(repaired[0]!.subSteps?.length, 1);
+    assert.equal(repaired[1]!.sourceStepIndexes?.[0] ?? 1, 0);
+    assert.deepEqual(
+      repaired.map((item) => item.stepIndex),
+      [0, 1]
+    );
+  });
+});
+
+describe("Item 7 Thermomix-native step text", () => {
+  it("detects and rewrites stovetop wording, range times and hot-blend wording", () => {
+    const recipe: TestRecipe = {
+      title: "Broccoli cheese soup",
+      servings: 4,
+      ingredients: [ing(300, "g", "broccoli"), ing(500, "ml", "water"), ing(40, "g", "butter")],
+      steps: ["Melt butter.", "Cook broccoli and blend."],
+    };
+    const steps: ThermomixStepSetting[] = [
+      step(0, "Melt the butter in a large Dutch oven or soup pot over medium-low heat.", {
+        techniqueId: "saute",
+        timeSec: 540,
+        temperature: 120,
+        speed: "1",
+        reverse: true,
+        ingredientRefs: [0],
+      }),
+      step(
+        1,
+        "Add the broccoli to the pot, stir, cover, and cook for 3-5 minutes until bright green. Remove from heat. Blend the cooked mixture in batches until completely smooth, transferring each batch to a heat-proof vessel temporarily, then return the purée to the pot.",
+        {
+          techniqueId: "simmer",
+          timeSec: 300,
+          temperature: 100,
+          speed: "1",
+          reverse: true,
+          ingredientRefs: [3],
+          subSteps: [
+            {
+              techniqueId: "blend_smooth",
+              timeSec: 30,
+              speed: "8",
+              mode: "blend",
+              text: "Blend until completely smooth.",
+              flags: [],
+            },
+          ],
+        }
+      ),
+    ];
+    const issues = detectNonThermomixText(recipe, "TM7", steps);
+    assert.ok(issues.some((issue) => issue.code === "equipment_wording"));
+    assert.ok(issues.some((issue) => issue.code === "time_mismatch"));
+    const { steps: repaired } = repairThermomixNativeText(recipe, "TM7", steps);
+    const first = repaired[0]!.text ?? "";
+    assert.doesNotMatch(first, /\b(?:pot|pan|saucepan|stovetop|hob)\b/i);
+    assert.match(first, /bowl/i);
+    const text = repaired[1]!.text ?? "";
+    assert.doesNotMatch(text, /\b(?:pot|pan|saucepan|stovetop|hob)\b/i);
+    assert.doesNotMatch(text, /\b(?:blender|in batches|vessel|remove from heat)\b/i);
+    assert.match(text, /bowl/i);
+    assert.match(text, /5 min/);
+    assert.doesNotMatch(text, /3-5/);
+    const blend = repaired[1]!.subSteps![0]!;
+    assert.match(blend.text ?? "", /gradually/i);
+    assert.match(blend.text ?? "", /measuring cup/i);
+    assert.equal(detectNonThermomixText(recipe, "TM7", repaired).length, 0);
+  });
+
+  it("keeps legitimate oven, separate frying pan and serving bowl wording", () => {
+    const recipe: TestRecipe = {
+      title: "Dinner",
+      servings: 4,
+      ingredients: [ing(500, "g", "potatoes"), ing(1, "tsp", "cumin"), ing(400, "g", "fish")],
+      steps: [
+        "Bake the potatoes in the oven.",
+        "Fry cumin in a separate small frying pan.",
+        "Serve in a serving bowl.",
+      ],
+    };
+    const steps: ThermomixStepSetting[] = [
+      step(0, "Bake the potatoes in the oven for 25 minutes.", {
+        techniqueId: "manual_offmachine",
+        ingredientRefs: [0],
+      }),
+      step(1, "Temper cumin seeds in a separate frying pan for 30 sec.", {
+        techniqueId: "manual_offmachine",
+        ingredientRefs: [1],
+      }),
+      step(2, "Serve in a serving bowl.", {
+        techniqueId: "manual_offmachine",
+        ingredientRefs: [2],
+      }),
+    ];
+    assert.equal(detectNonThermomixText(recipe, "TM7", steps).length, 0);
+    assert.deepEqual(
+      repairThermomixNativeText(recipe, "TM7", steps).steps.map((item) => item.text),
+      steps.map((item) => item.text)
+    );
+  });
+
+  it("adds Thermomix batch wording only when the bowl capacity truly requires it", () => {
+    const bigRecipe: TestRecipe = {
+      title: "Big soup",
+      servings: 12,
+      ingredients: [ing(2, "kg", "pumpkin"), ing(3, "l", "stock")],
+      steps: ["Simmer everything.", "Blend in batches."],
+    };
+    const steps: ThermomixStepSetting[] = [
+      step(0, "Simmer in the pot for 20 minutes.", {
+        techniqueId: "simmer",
+        timeSec: 1200,
+        temperature: 100,
+        speed: "1",
+        ingredientRefs: [0, 1],
+      }),
+      step(1, "Blend in batches with a stick blender until smooth.", {
+        techniqueId: "blend_smooth",
+        timeSec: 30,
+        speed: "8",
+        mode: "blend",
+        ingredientRefs: [0, 1],
+      }),
+    ];
+    const { steps: repaired } = repairThermomixNativeText(bigRecipe, "TM7", steps);
+    assert.doesNotMatch(repaired[1]!.text ?? "", /stick blender/i);
+    assert.match(repaired[1]!.text ?? "", /bowl|batch/i);
+  });
+
+  it("does not touch temperatures or times when checking mismatch codes", () => {
+    const recipe: TestRecipe = {
+      title: "Tea",
+      servings: 2,
+      ingredients: [ing(500, "ml", "water")],
+      steps: ["Heat water to 80°C for 3 min."],
+    };
+    const steps = [
+      step(0, "Heat 500 ml water to 80°C for 3 min.", {
+        techniqueId: "warm_milk",
+        timeSec: 180,
+        temperature: 80,
+        speed: "2",
+        ingredientRefs: [0],
+      }),
+    ];
+    assert.equal(detectNonThermomixText(recipe, "TM7", steps).length, 0);
+  });
+});
+
+describe("Item 8 addition proofing and fermentation", () => {
+  const doughRecipe: TestRecipe = {
+    title: "Bread dough",
+    servings: 8,
+    ingredients: [ing(500, "g", "flour"), ing(300, "ml", "water"), ing(7, "g", "yeast")],
+    steps: ["Knead dough.", "Cover and let rise until doubled, about 1 hour.", "Bake."],
+  };
+  it("moves dough proving outside the Thermomix instead of Fermentation mode on TM6/TM7", () => {
+    const steps = [
+      step(
+        0,
+        "Cover the bowl and let the dough rise in a warm place until doubled, about 1 hour.",
+        { techniqueId: "manual_offmachine", ingredientRefs: [0, 1, 2] }
+      ),
+    ];
+    for (const model of ["TM6", "TM7"] as const) {
+      const [repaired] = repairProofingSteps(doughRecipe, model, steps);
+      assert.equal(repaired!.techniqueId, "manual_offmachine");
+      assert.equal(repaired!.mode, undefined);
+      assert.equal(repaired!.temperature, undefined);
+      assert.equal(repaired!.timeSec, undefined);
+      assert.equal(
+        repaired!.text,
+        "Transfer the dough to a lightly oiled bowl, cover and leave in a warm spot until doubled, about 1 hour."
+      );
+    }
+  });
+  it("moves dough proving outside the Thermomix on TM31/TM5 too, with no warm 37 °C bowl rest", () => {
+    const longRise = [
+      step(0, "Let the dough rise for 3 hours.", {
+        techniqueId: "manual_offmachine",
+        ingredientRefs: [0, 1, 2],
+      }),
+    ];
+    for (const model of ["TM31", "TM5"] as const) {
+      const out = repairProofingSteps(doughRecipe, model, longRise)[0]!;
+      assert.equal(out.techniqueId, "manual_offmachine");
+      assert.equal(out.subSteps, undefined);
+      assert.doesNotMatch(`${out.text ?? ""} ${out.note ?? ""}`, /37 °C|closed bowl/);
+      assert.match(out.text ?? "", /warm spot.*about 3 hours/);
+    }
+  });
+  it("transfers oversized dough to a large greased bowl with no machine settings", () => {
+    const huge: TestRecipe = {
+      ...doughRecipe,
+      ingredients: [ing(3, "kg", "flour"), ing(2, "l", "water"), ing(20, "g", "yeast")],
+    };
+    const steps = [
+      step(0, "Let the dough rise until doubled.", {
+        techniqueId: "manual_offmachine",
+        ingredientRefs: [0, 1, 2],
+      }),
+    ];
+    const [repaired] = repairProofingSteps(huge, "TM7", steps);
+    assert.equal(repaired!.techniqueId, "manual_offmachine");
+    assert.match(repaired!.text ?? "", /large greased bowl/i);
+    assert.equal(repaired!.timeSec, undefined);
+  });
+  it("leaves stretch-and-fold by hand without the dough blade", () => {
+    const steps = [
+      step(0, "Give the dough a stretch and fold, then rest 30 min.", {
+        techniqueId: "manual_offmachine",
+        ingredientRefs: [0, 1, 2],
+      }),
+    ];
+    const result = repairAccessories(doughRecipe, "TM6", steps, defaultThermomixAccessories("TM6"));
+    assert.equal(result.steps[0]!.techniqueId, "manual_offmachine");
+  });
+  it("turns stretch-and-fold into dough-blade reverse bursts when enabled", () => {
+    const steps = [
+      step(0, "Give the dough a stretch and fold, then rest 30 min.", {
+        techniqueId: "manual_offmachine",
+        ingredientRefs: [0, 1, 2],
+      }),
+    ];
+    const owned = { ...defaultThermomixAccessories("TM6"), dough_blade: true };
+    const result = repairAccessories(doughRecipe, "TM6", steps, owned);
+    assert.equal(result.steps[0]!.techniqueId, "fold_reverse");
+    assert.equal(result.steps[0]!.accessory, "dough_blade");
+    assert.equal(result.steps[0]!.reverse, true);
+  });
+  it("uses a yoghurt-safe fermentation temperature below 45 °C", () => {
+    const yoghurt: TestRecipe = {
+      title: "Yogurt",
+      servings: 4,
+      ingredients: [ing(1, "l", "milk"), ing(100, "g", "yoghurt")],
+      steps: ["Heat milk.", "Whisk yoghurt in.", "Ferment the yoghurt for 8 hours."],
+    };
+    const steps = [
+      step(0, "Ferment the yoghurt for 8 hours.", {
+        techniqueId: "ferment",
+        ingredientRefs: [0, 1],
+      }),
+    ];
+    const [repaired] = repairProofingSteps(yoghurt, "TM6", steps);
+    assert.equal(repaired!.mode, "fermentation");
+    assert.ok(typeof repaired!.temperature === "number" && repaired!.temperature <= 45);
+  });
+});
+
+describe("Item 10 accessories and fallbacks", () => {
+  const recipe: TestRecipe = {
+    title: "Whipped cream and steamed fish",
+    servings: 4,
+    ingredients: [
+      ing(300, "ml", "cream"),
+      ing(400, "g", "fish"),
+      ing(500, "ml", "water"),
+      ing(100, "g", "rice"),
+    ],
+    steps: ["Whip cream.", "Steam fish.", "Cook rice in basket."],
+  };
+  it("defaults standards on and optional extras off per model", () => {
+    const tm7 = defaultThermomixAccessories("TM7");
+    assert.equal(tm7.butterfly, true);
+    assert.equal(tm7.dough_blade, false);
+    assert.equal(tm7.cutter_tm6, false);
+    const tm31 = defaultThermomixAccessories("TM31");
+    assert.equal(tm31.dough_blade, false);
+    assert.equal(tm31.varoma, true);
+  });
+  it("gives safe fallbacks for each missing standard accessory", () => {
+    const base: ThermomixStepSetting[] = [
+      step(0, "Whip the cream.", {
+        techniqueId: "whip_cream",
+        timeSec: 30,
+        speed: "3.5",
+        accessory: "butterfly",
+        ingredientRefs: [0],
+      }),
+      step(1, "Steam the fish.", {
+        techniqueId: "steam_varoma",
+        timeSec: 600,
+        mode: "steaming",
+        accessory: "varoma",
+        ingredientRefs: [1, 2],
+      }),
+      step(2, "Cook rice in the basket.", {
+        techniqueId: "cook_rice_basket",
+        timeSec: 900,
+        temperature: 100,
+        speed: "4",
+        accessory: "simmering_basket",
+        ingredientRefs: [3],
+      }),
+    ];
+    const noButterfly = repairAccessories(recipe, "TM6", base, {
+      ...defaultThermomixAccessories("TM6"),
+      butterfly: false,
+    });
+    assert.equal(noButterfly.steps[0]!.techniqueId, "manual_offmachine");
+    assert.match(noButterfly.steps[0]!.note ?? "", /whisk by hand/i);
+    const noVaroma = repairAccessories(recipe, "TM6", base, {
+      ...defaultThermomixAccessories("TM6"),
+      varoma: false,
+    });
+    assert.equal(noVaroma.steps[1]!.techniqueId, "manual_offmachine");
+    assert.match(noVaroma.steps[1]!.note ?? "", /stovetop/i);
+    const noBasket = repairAccessories(recipe, "TM6", base, {
+      ...defaultThermomixAccessories("TM6"),
+      simmering_basket: false,
+    });
+    assert.equal(noBasket.steps[2]!.techniqueId, "manual_offmachine");
+    assert.match(noBasket.steps[2]!.note ?? "", /stovetop|by hand/i);
+    const noCup = repairAccessories(recipe, "TM6", base, {
+      ...defaultThermomixAccessories("TM6"),
+      measuring_cup: false,
+    });
+    assert.match(noCup.steps[0]!.cleaningNote ?? "", /simmering basket on the lid/i);
+    const noMixBowl = repairAccessories(recipe, "TM6", base, {
+      ...defaultThermomixAccessories("TM6"),
+      mixing_bowl: false,
+    });
+    assert.equal(noMixBowl.steps[0]!.techniqueId, "manual_offmachine");
+    assert.match(noMixBowl.steps[0]!.note ?? "", /mixing bowl/i);
+  });
+  it("uses and reminds about the dough blade only when enabled", () => {
+    const bread: TestRecipe = {
+      title: "Bread",
+      servings: 8,
+      ingredients: [ing(500, "g", "flour"), ing(300, "ml", "water"), ing(7, "g", "yeast")],
+      steps: ["Knead the dough.", "Let rise."],
+    };
+    const steps = [
+      step(0, "Knead the dough until smooth.", {
+        techniqueId: "knead_dough",
+        timeSec: 120,
+        speed: "dough",
+        mode: "dough",
+        ingredientRefs: [0, 1, 2],
+      }),
+      step(1, "Shape and bake.", { techniqueId: "manual_offmachine" }),
+    ];
+    const off = applyDeterministicRepairs("TM6", bread, steps, {
+      accessories: defaultThermomixAccessories("TM6"),
+    });
+    assert.equal(off.steps[0]!.accessory, undefined);
+    const on = applyDeterministicRepairs("TM6", bread, steps, {
+      accessories: { ...defaultThermomixAccessories("TM6"), dough_blade: true },
+    });
+    assert.equal(on.steps[0]!.accessory, "dough_blade");
+    assert.match(on.steps[0]!.note ?? "", /swap back to the mixing knife/i);
+  });
+  it("keeps very high-hydration sourdough stretch-and-fold by hand", () => {
+    const wet: TestRecipe = {
+      title: "Sourdough",
+      servings: 8,
+      ingredients: [
+        ing(500, "g", "flour"),
+        ing(450, "ml", "water"),
+        ing(100, "g", "sourdough starter"),
+      ],
+      steps: ["Stretch and fold the dough."],
+    };
+    const steps = [
+      step(0, "Stretch and fold the dough.", {
+        techniqueId: "manual_offmachine",
+        ingredientRefs: [0, 1, 2],
+      }),
+    ];
+    const owned = { ...defaultThermomixAccessories("TM6"), dough_blade: true };
+    const result = repairAccessories(wet, "TM6", steps, owned);
+    assert.equal(result.steps[0]!.techniqueId, "manual_offmachine");
+    assert.match(result.steps[0]!.note ?? "", /high-hydration/i);
+  });
+});
+
+describe("Item 8 physical plausibility audit", () => {
+  const recipe: TestRecipe = {
+    title: "Risotto",
+    servings: 4,
+    ingredients: [ing(300, "g", "arborio rice"), ing(40, "g", "butter"), ing(40, "g", "parmesan")],
+    steps: ["Sauté.", "Simmer risotto.", "Serve."],
+  };
+  it("finds butterfly at high speed, risotto without reverse, Varoma without water and serving settings", () => {
+    const steps: ThermomixStepSetting[] = [
+      step(0, "Chop and blend with butterfly speed 8.", {
+        techniqueId: "blend_smooth",
+        timeSec: 30,
+        speed: "8",
+        accessory: "butterfly",
+        ingredientRefs: [0],
+      }),
+      step(1, "Simmer the risotto 18 min.", {
+        techniqueId: "risotto",
+        timeSec: 1080,
+        temperature: 100,
+        speed: "spoon",
+        reverse: false,
+        ingredientRefs: [0, 1],
+      }),
+      step(2, "Steam in Varoma.", {
+        techniqueId: "steam_varoma",
+        timeSec: 600,
+        mode: "steaming",
+        accessory: "varoma",
+      }),
+      step(3, "Serve and garnish.", { techniqueId: "mix_combine", timeSec: 20, speed: "3" }),
+    ];
+    const issues = auditPhysicalPlausibility(recipe, "TM7", steps);
+    const codes = new Set(issues.map((issue) => issue.code));
+    assert.ok(codes.has("butterfly_risky"));
+    assert.ok(codes.has("reverse_missing"));
+    assert.ok(codes.has("varoma_no_water"));
+    assert.ok(codes.has("serving_settings"));
+  });
+  it("repairs risotto reverse and serving settings while keeping content", () => {
+    const steps: ThermomixStepSetting[] = [
+      step(0, "Simmer the risotto 18 min.", {
+        techniqueId: "risotto",
+        timeSec: 1080,
+        temperature: 100,
+        speed: "spoon",
+        reverse: false,
+        ingredientRefs: [0, 1],
+      }),
+      step(1, "Serve and garnish.", { techniqueId: "mix_combine", timeSec: 20, speed: "3" }),
+    ];
+    const repaired = applyDeterministicRepairs("TM7", recipe, steps).steps;
+    assert.equal(repaired[0]!.reverse, true);
+    assert.equal(repaired[1]!.techniqueId, "manual_offmachine");
+    assert.equal(repaired[1]!.timeSec, undefined);
+  });
+});
+
+describe("start prep wording and blend settings", () => {
+  it("turns a garbled meanwhile prep step into one clean set-aside prep step", () => {
+    const tidied = tidyStartPrepText(
+      "Slice 907 g broccoli with stalks florets into small pieces and set aside. Meanwhile, chop the reserved broccoli florets."
+    );
+    assert.equal(
+      tidied,
+      "Chop 907 g broccoli stalks into chunks and the florets into small pieces and set both aside separately."
+    );
+    assert.doesNotMatch(tidied, /meanwhile/i);
+    assert.doesNotMatch(tidied, /stalks florets/i);
+  });
+
+  it("drops a meanwhile connector on a set-aside prep step without inventing parts", () => {
+    const tidied = tidyStartPrepText(
+      "Grate 100 g cheese and set aside. Meanwhile, chop the parsley."
+    );
+    assert.doesNotMatch(tidied, /meanwhile/i);
+    assert.match(tidied, /cheese/i);
+    assert.match(tidied, /parsley/i);
+  });
+
+  it("carries blend time and gradual speed into a cooking step that blends afterwards", () => {
+    const recipe = {
+      title: "Soup",
+      servings: 4,
+      ingredients: [{ quantity: 500, unit: "g", name: "broccoli" }],
+      steps: ["Cook and blend the soup."],
+    };
+    const steps: ThermomixStepSetting[] = [
+      {
+        stepIndex: 0,
+        techniqueId: "simmer",
+        text: "Add half of the chopped broccoli florets, stir, cover and cook for 5 minutes until bright green, then blend the soup until completely smooth.",
+        timeSec: 300,
+        temperature: 100,
+        speed: "1",
+        flags: [],
+        subSteps: [
+          {
+            techniqueId: "blend_smooth",
+            timeSec: 30,
+            speed: "8",
+            text: "Blend until completely smooth. Increase the speed gradually to speed 8.",
+            flags: [],
+          },
+        ],
+      },
+    ];
+    const text = applyDeterministicRepairs("TM7", recipe, steps).steps[0]!.text ?? "";
+    assert.match(
+      text,
+      /blend the soup 30 sec, gradually increasing to speed 8, until completely smooth/i
+    );
+    assert.doesNotMatch(text, /cover/i);
+    assert.match(text, /measuring cup/i);
+  });
+});
+
+describe("manual-only prep and rest duration", () => {
+  const broccoli = {
+    title: "Broccoli Cheese Soup",
+    servings: 4,
+    ingredients: [{ quantity: 907, unit: "g", name: "broccoli" }],
+    steps: [
+      "Melt the butter.",
+      "Cook the onions.",
+      "Meanwhile, slice off and discard the rough bottom ends of broccoli stalks. Use a vegetable peeler to peel off the tough outer skin on the stalks, then discard those bits. Slice the stalks off and cut them into pieces.",
+      "Working with the broccoli tops now, cut as closely to the base of the florets as you can.",
+    ],
+  };
+  it("adds a by-hand step before the bowl chop when peeling and trimming were dropped", () => {
+    const steps: ThermomixStepSetting[] = [
+      {
+        stepIndex: 0,
+        techniqueId: "chop_coarse",
+        text: "Chop 907 g broccoli with stalks into florets and stalk chunks and set aside.",
+        timeSec: 5,
+        speed: "5",
+        sourceStepIndexes: [2, 3],
+        flags: [],
+      },
+    ];
+    const repaired = restoreManualPrepSteps(broccoli, steps);
+    assert.equal(repaired[0]!.techniqueId, "manual_offmachine");
+    assert.match(repaired[0]!.text ?? "", /^By hand:/);
+    assert.match(repaired[0]!.text ?? "", /peel/i);
+    assert.match(repaired[0]!.text ?? "", /discard/i);
+    assert.equal(repaired[0]!.timeSec, undefined);
+    assert.equal(repaired[0]!.speed, undefined);
+    assert.equal(repaired[1]!.techniqueId, "chop_coarse");
+    assert.equal(repaired[1]!.timeSec, 5);
+  });
+
+  it("does not add a by-hand step when the converted text already keeps the manual prep", () => {
+    const recipe = {
+      title: "Stroganoff",
+      servings: 2,
+      ingredients: [{ quantity: 600, unit: "g", name: "beef" }],
+      steps: ["Slice into strips, discarding excess fat."],
+    };
+    const steps: ThermomixStepSetting[] = [
+      {
+        stepIndex: 0,
+        techniqueId: "manual_offmachine",
+        text: "Slice the beef into strips, discarding excess fat.",
+        sourceStepIndexes: [0],
+        flags: [],
+      },
+    ];
+    assert.equal(restoreManualPrepSteps(recipe, steps).length, 1);
+  });
+
+  const focaccia = {
+    title: "Focaccia",
+    servings: 4,
+    ingredients: [{ quantity: 2, unit: "g", name: "yeast" }],
+    steps: [
+      "In a small bowl, mix warm water, honey and yeast.",
+      "Let it sit for about 10 minutes, until foamy.",
+    ],
+  };
+  const bloom: ThermomixStepSetting[] = [
+    {
+      stepIndex: 0,
+      techniqueId: "mix_combine",
+      text: "Mix 125 g warm water, 5 ml honey and 2 g active dry yeast in the bowl and let sit for about 20 sec until foamy.",
+      timeSec: 20,
+      speed: "3",
+      sourceStepIndexes: [0, 1],
+      flags: [],
+    },
+  ];
+  it("splits a yeast bloom so the mix keeps mix settings and the rest keeps 10 minutes", () => {
+    const repaired = splitActionAndRestSteps(focaccia, "TM7", bloom);
+    assert.equal(repaired.length, 2);
+    assert.equal(repaired[0]!.timeSec, 20);
+    assert.equal(repaired[0]!.speed, "3");
+    assert.equal(repaired[0]!.temperature, 37);
+    assert.doesNotMatch(repaired[0]!.text ?? "", /sit/i);
+    assert.equal(repaired[1]!.techniqueId, "ferment");
+    assert.equal(repaired[1]!.mode, "fermentation");
+    assert.equal(repaired[1]!.temperature, 37);
+    assert.equal(repaired[1]!.timeSec, 600);
+    assert.match(repaired[1]!.text ?? "", /10 minutes/);
+    assert.doesNotMatch(repaired[1]!.text ?? "", /20 sec/);
+  });
+
+  it("keeps the bloom rest as a no-settings step on TM5", () => {
+    const repaired = splitActionAndRestSteps(focaccia, "TM5", bloom);
+    assert.equal(repaired[1]!.techniqueId, "manual_offmachine");
+    assert.equal(repaired[1]!.timeSec, 600);
+    assert.equal(repaired[1]!.temperature, undefined);
+    assert.match(repaired[1]!.text ?? "", /10 minutes/);
+  });
+
+  it("does not split a rice cook that already states its own rest", () => {
+    const recipe = {
+      title: "Rice",
+      servings: 4,
+      ingredients: [{ quantity: 193, unit: "g", name: "rice" }],
+      steps: [
+        "Cook for 13 minutes.",
+        "Rest - Remove from stove, still with lid, and leave for 10 minutes.",
+      ],
+    };
+    const steps: ThermomixStepSetting[] = [
+      {
+        stepIndex: 0,
+        techniqueId: "cook_rice_basket",
+        text: "Cook the rice 18 minutes, then let the rice rest in the closed bowl for 10 minutes after cooking.",
+        timeSec: 1080,
+        speed: "4",
+        temperature: 100,
+        sourceStepIndexes: [0, 1],
+        flags: [],
+      },
+    ];
+    const repaired = splitActionAndRestSteps(recipe, "TM7", steps);
+    assert.equal(repaired.length, 1);
+    assert.equal(repaired[0]!.timeSec, 1080);
+  });
+});
+
+describe("WAN-43 stretch-and-fold sets", () => {
+  const focaccia: TestRecipe = {
+    title: "No Knead Air Fryer Foccacia",
+    servings: 4,
+    ingredients: [
+      ing(125, "g", "warm water"),
+      ing(1, "cup", "all-purpose flour"),
+      ing(0.5, "tsp", "active dry yeast"),
+    ],
+    steps: [
+      "In a large bowl, combine the proofed yeast mixture with flour, salt and olive oil.",
+      "Cover the bowl and place it somewhere warm. Let the dough rise until roughly doubled in size.",
+      "Once risen, do 3 sets of stretch-and-folds, about 40-50 minutes apart. Wet your hands, lift one side of the dough, stretch it gently and fold it over itself.",
+      "Transfer the bubbly dough into a well-oiled baking dish and let it rise again.",
+      "Using oiled fingers, gently dimple the dough.",
+    ],
+  };
+  const stored = (): ThermomixStepSetting[] => [
+    step(0, "Mix the flour into a shaggy dough.", {
+      techniqueId: "knead_dough",
+      timeSec: 20,
+      speed: "3",
+      sourceStepIndexes: [0],
+    }),
+    step(1, "Let the dough rise until roughly doubled in size.", {
+      techniqueId: "ferment",
+      sourceStepIndexes: [1],
+    }),
+    step(
+      2,
+      "Do 3 sets of stretch-and-folds about 40-50 minutes apart by hand to develop the dough.",
+      {
+        techniqueId: "manual_offmachine",
+        timeSec: undefined,
+        sourceStepIndexes: [2],
+      }
+    ),
+    step(3, "Transfer the bubbly dough into a well-oiled baking dish.", {
+      techniqueId: "manual_offmachine",
+      sourceStepIndexes: [3],
+    }),
+    step(4, "Gently dimple the dough.", {
+      techniqueId: "manual_offmachine",
+      sourceStepIndexes: [4],
+    }),
+  ];
+  it("turns 3 by-hand sets into 30 s Dough mode bursts with closed-bowl rests on TM7", () => {
+    const steps = applyDeterministicRepairs("TM7", focaccia, stored()).steps;
+    const bursts = steps.filter((s) => /stretch-and-fold set/.test(s.text ?? ""));
+    const rests = steps.filter((s) => /warm spot to rest/.test(s.text ?? ""));
+    assert.equal(bursts.length, 3);
+    assert.equal(rests.length, 2);
+    for (const b of bursts) {
+      assert.equal(b.techniqueId, "knead_dough");
+      assert.equal(b.timeSec, 30);
+      assert.equal(b.mode, "dough");
+      assert.equal(b.accessory, undefined);
+    }
+    for (const r of rests) {
+      assert.equal(r.techniqueId, "manual_offmachine");
+      assert.equal(r.mode, undefined);
+      assert.equal(r.temperature, undefined);
+      assert.match(r.text ?? "", /40–50 min/);
+    }
+    assert.ok(steps.every((s) => s.mode !== "fermentation" && s.techniqueId !== "ferment"));
+    const transfer = steps.find((s) => /^Transfer/.test(s.text ?? ""))!;
+    assert.equal(transfer.techniqueId, "manual_offmachine");
+    const dimple = steps.find((s) => /dimple/i.test(s.text ?? ""))!;
+    assert.equal(dimple.techniqueId, "manual_offmachine");
+  });
+  it("uses the dough blade only when enabled and swaps back once after the last set", () => {
+    const steps = applyDeterministicRepairs("TM7", focaccia, stored(), {
+      accessories: { ...defaultThermomixAccessories("TM7"), dough_blade: true },
+    }).steps;
+    const bursts = steps.filter((s) => /stretch-and-fold set/.test(s.text ?? ""));
+    assert.ok(bursts.every((s) => s.accessory === "dough_blade"));
+    const swapNotes = steps.filter((s) =>
+      /swap the dough blade back/i.test(`${s.cleaningNote ?? ""}`)
+    );
+    const between = steps.filter(
+      (s) =>
+        /^Rest the dough in the bowl/.test(s.text ?? "") &&
+        /swap the dough blade back/i.test(s.cleaningNote ?? "")
+    );
+    assert.equal(between.length, 0);
+    assert.ok(swapNotes.length >= 1);
+  });
+  it("keeps Dough mode on TM5 and TM31 because the catalogue lists it, and rests in the closed bowl", () => {
+    for (const model of ["TM5", "TM31"] as const) {
+      const steps = applyDeterministicRepairs(model, focaccia, stored()).steps;
+      const burst = steps.find((s) => /stretch-and-fold set 1/.test(s.text ?? ""))!;
+      assert.equal(burst.mode, "dough");
+      assert.equal(burst.timeSec, 30);
+      const rest = steps.find((s) => /warm spot to rest/.test(s.text ?? ""))!;
+      assert.equal(rest.techniqueId, "manual_offmachine");
+      assert.equal(rest.mode, undefined);
+    }
+    const tm31Blade = applyDeterministicRepairs("TM31", focaccia, stored(), {
+      accessories: { ...defaultThermomixAccessories("TM31"), dough_blade: true },
+    }).steps;
+    assert.ok(tm31Blade.every((s) => s.accessory !== "dough_blade"));
+  });
+  it("keeps the set count for N15-style three stretch and folds", () => {
+    const recipe: TestRecipe = {
+      title: "Rosemary Focaccia",
+      servings: 8,
+      ingredients: [
+        ing(500, "g", "plain flour"),
+        ing(350, "ml", "warm water"),
+        ing(7, "g", "dry yeast"),
+      ],
+      steps: [
+        "Mix flour, yeast, salt, warm water and half the olive oil into a sticky dough.",
+        "Stretch and fold the dough three times, resting 20 minutes between folds.",
+        "Dimple into an oiled tin.",
+      ],
+    };
+    const steps = applyDeterministicRepairs("TM7", recipe, [
+      step(0, "Mix into a sticky dough.", { techniqueId: "knead_dough", sourceStepIndexes: [0] }),
+      step(
+        1,
+        "Stretch and fold the dough three times by hand, resting 20 minutes between each fold.",
+        {
+          techniqueId: "fold_reverse",
+          timeSec: 20,
+          speed: "2",
+          sourceStepIndexes: [1],
+        }
+      ),
+      step(2, "Dimple into an oiled tin.", {
+        techniqueId: "manual_offmachine",
+        sourceStepIndexes: [2],
+      }),
+    ]).steps;
+    assert.equal(steps.filter((s) => /stretch-and-fold set/.test(s.text ?? "")).length, 3);
+    const rests = steps.filter((s) => /warm spot to rest/.test(s.text ?? ""));
+    assert.equal(rests.length, 2);
+    assert.match(rests[0]!.text ?? "", /about 20 minutes/);
+    assert.equal(rests[0]!.mode, undefined);
+    assert.equal(steps.find((s) => /Dimple/.test(s.text ?? ""))!.techniqueId, "manual_offmachine");
+  });
+
+  it("does not duplicate sets when repairs run again, and does not add per-set blade swaps", () => {
+    const accessories = { ...defaultThermomixAccessories("TM7"), dough_blade: true };
+    const once = applyDeterministicRepairs("TM7", focaccia, stored(), { accessories }).steps;
+    const twice = applyDeterministicRepairs("TM7", focaccia, once, { accessories }).steps;
+    assert.equal(twice.filter((s) => /stretch-and-fold set/.test(s.text ?? "")).length, 3);
+    assert.equal(twice.filter((s) => /warm spot to rest/.test(s.text ?? "")).length, 2);
+    assert.equal(twice.length, once.length);
+    assert.equal(
+      twice.filter(
+        (s) =>
+          /stretch-and-fold set/.test(s.text ?? "") &&
+          /Fit the dough blade before kneading and swap back/i.test(s.note ?? "")
+      ).length,
+      0
+    );
+    const transfer = twice.find((s) => /^Transfer the bubbly dough/.test(s.text ?? ""))!;
+    assert.match(
+      transfer.cleaningNote ?? "",
+      /Swap the dough blade back to the mixing knife before this step/
+    );
+  });
+
+  it("keeps the dough blade fitted from an earlier blade mix through the last fold set", () => {
+    const recipe: TestRecipe = {
+      ...focaccia,
+      steps: [
+        "Add flour, salt and olive oil and mix into a shaggy dough.",
+        "Let the dough rise until roughly doubled in size.",
+        "Once risen, do 3 sets of stretch-and-folds, about 40-50 minutes apart.",
+        "Transfer the bubbly dough into a well-oiled baking dish and let it rise again.",
+      ],
+    };
+    const input = [
+      step(0, "Mix into a shaggy dough.", {
+        techniqueId: "knead_dough",
+        timeSec: 20,
+        speed: "3",
+        accessory: "dough_blade",
+        note: "Fit the dough blade before kneading and swap back to the mixing knife afterwards.",
+        sourceStepIndexes: [0],
+      }),
+      step(1, "Let the dough rise until roughly doubled in size.", {
+        techniqueId: "ferment",
+        mode: "fermentation",
+        temperature: 37,
+        timeSec: 3600,
+        cleaningNote: "Swap the dough blade back to the mixing knife before this step.",
+        sourceStepIndexes: [1],
+      }),
+      step(2, "Do 3 sets of stretch-and-folds about 40-50 minutes apart by hand.", {
+        techniqueId: "manual_offmachine",
+        sourceStepIndexes: [2],
+      }),
+      step(3, "Transfer the bubbly dough into a well-oiled baking dish.", {
+        techniqueId: "manual_offmachine",
+        sourceStepIndexes: [3],
+      }),
+    ];
+    const steps = applyDeterministicRepairs("TM7", recipe, input, {
+      accessories: { ...defaultThermomixAccessories("TM7"), dough_blade: true },
+    }).steps;
+    const rise = steps.find((s) => /roughly doubled/.test(s.text ?? ""))!;
+    assert.doesNotMatch(
+      `${rise.note ?? ""} ${rise.cleaningNote ?? ""}`,
+      /swap the dough blade back|swap back to the mixing knife/i
+    );
+    const mix = steps.find((s) => /shaggy dough/.test(s.text ?? ""))!;
+    assert.doesNotMatch(mix.note ?? "", /swap back to the mixing knife afterwards/i);
+    const swaps = steps.filter((s) =>
+      /swap the dough blade back/i.test(`${s.note ?? ""} ${s.cleaningNote ?? ""}`)
+    );
+    assert.equal(swaps.length, 1);
+    assert.match(swaps[0]!.text ?? "", /^Transfer/);
+
+    const tm5 = applyDeterministicRepairs(
+      "TM5",
+      recipe,
+      input.map((s) =>
+        s.techniqueId === "ferment"
+          ? {
+              ...s,
+              techniqueId: "manual_offmachine",
+              mode: undefined,
+              text: "Let the dough rise until roughly doubled in size. Rest in the closed bowl.",
+            }
+          : s
+      ),
+      {
+        accessories: { ...defaultThermomixAccessories("TM5"), dough_blade: true },
+      }
+    ).steps;
+    const tm5Swaps = tm5.filter((s) =>
+      /swap the dough blade back/i.test(`${s.note ?? ""} ${s.cleaningNote ?? ""}`)
+    );
+    assert.equal(tm5Swaps.length, 1);
+    assert.match(tm5Swaps[0]!.text ?? "", /^Transfer/);
+
+    const tm31 = applyDeterministicRepairs("TM31", recipe, input, {
+      accessories: { ...defaultThermomixAccessories("TM31"), dough_blade: true },
+    }).steps;
+    assert.equal(
+      tm31.filter((s) => /stretch-and-fold set/.test(s.text ?? "") && s.accessory === "dough_blade")
+        .length,
+      0
+    );
+    assert.equal(
+      tm31.filter(
+        (s) =>
+          /stretch-and-fold set/.test(s.text ?? "") &&
+          /swap the dough blade back/i.test(`${s.note ?? ""} ${s.cleaningNote ?? ""}`)
+      ).length,
+      0
+    );
+  });
+});
+
+describe("by-hand prep leaves chopping to the Thermomix (WAN-50)", () => {
+  it("keeps only peeling when a later Thermomix step chops the same source step", () => {
+    const recipe = {
+      steps: ["Prepare the vegetables. Peel and finely chop the garlic, and dice the onions."],
+    };
+    const steps = restoreManualPrepSteps(recipe, [
+      {
+        stepIndex: 0,
+        techniqueId: "chop_fine",
+        text: "Chop 50 g garlic and 300 g onions finely and set aside.",
+        sourceStepIndexes: [0],
+        flags: [],
+      },
+    ]);
+    assert.equal(steps[0]!.techniqueId, "manual_offmachine");
+    assert.equal(steps[0]!.text, "By hand: Peel the garlic and the onions.");
+    assert.equal(steps[1]!.techniqueId, "chop_fine");
+  });
+
+  it("drops cutting words from ingredient notes used in the Thermomix prompt", () => {
+    assert.equal(
+      stripMachineCuttingNotes("about 1-2 bulbs; adjust to taste, peeled and finely chopped"),
+      "about 1-2 bulbs; adjust to taste, peeled"
+    );
+    assert.equal(stripMachineCuttingNotes("peeled and diced"), "peeled");
+    assert.equal(stripMachineCuttingNotes("finely grated"), "finely grated");
+  });
+});
+import { stripMachineCuttingNotes } from "./ingredients.js";
+
+
+it("a by-hand step the converter wrote itself drops chopping the Thermomix does (WAN-50)", () => {
+  const recipe = { steps: ["Prepare the vegetables. Peel and finely chop the garlic, and dice the onions.", "Dice the tomatoes."] };
+  const steps = [
+    { stepIndex: 0, sourceStepIndexes: [0], techniqueId: "manual_offmachine", text: "By hand: Prepare the vegetables. Peel and finely chop the garlic, and dice the onions." },
+    { stepIndex: 1, sourceStepIndexes: [0], techniqueId: "chop_fine", text: "Chop 50 g garlic and 300 g onions finely and set aside." },
+    { stepIndex: 2, sourceStepIndexes: [1], techniqueId: "manual_offmachine", text: "By hand: Dice the tomatoes." },
+  ] as unknown as Parameters<typeof trimMachineCuttingFromManualSteps>[1];
+  const out = trimMachineCuttingFromManualSteps(recipe, steps);
+  assert.equal(out[0]!.text, "By hand: Prepare the vegetables. Peel the garlic and the onions.");
+  assert.equal(out[2]!.text, "By hand: Dice the tomatoes.");
+});
+
+describe("WAN-51 dough proofing outside the Thermomix", () => {
+  const bread: TestRecipe = {
+    title: "Bread",
+    servings: 8,
+    ingredients: [ing(500, "g", "flour"), ing(320, "ml", "water"), ing(7, "g", "yeast")],
+    steps: ["Knead the dough for 5 minutes.", "Leave to rise until doubled, about 1 hour.", "Bake."],
+  };
+  it("turns a Fermentation step straight after kneading into a manual warm-spot proof", () => {
+    const steps = applyDeterministicRepairs("TM7", bread, [
+      step(0, "Knead the dough for 5 min in Dough mode.", {
+        techniqueId: "knead_dough",
+        mode: "dough",
+        timeSec: 300,
+        sourceStepIndexes: [0],
+      }),
+      step(1, "Fermentation mode 1 h/37 °C.", {
+        techniqueId: "ferment",
+        mode: "fermentation",
+        temperature: 37,
+        timeSec: 3600,
+        sourceStepIndexes: [1],
+      }),
+      step(2, "Bake.", { techniqueId: "manual_offmachine", sourceStepIndexes: [2] }),
+    ]).steps;
+    const proof = steps[1]!;
+    assert.equal(proof.techniqueId, "manual_offmachine");
+    assert.equal(proof.mode, undefined);
+    assert.equal(proof.temperature, undefined);
+    assert.equal(proof.speed, undefined);
+    assert.equal(proof.timeSec, undefined);
+    assert.match(proof.text ?? "", /^Transfer the dough to a lightly oiled bowl, cover and leave in a warm spot/);
+    assert.doesNotMatch(proof.text ?? "", /fermentation/i);
+    assert.equal(steps[0]!.mode, "dough");
+  });
+  it("turns a Fermentation step on a dough bowl into a manual warm-spot proof even when the text is vague", () => {
+    const out = repairDoughFermentationOutside(bread, [
+      step(0, "Knead for 5 minutes.", { techniqueId: "knead_dough", mode: "dough" }),
+      step(1, "Leave for 1 hour.", { techniqueId: "ferment", mode: "fermentation", temperature: 37 }),
+    ]);
+    assert.equal(out[1]!.techniqueId, "manual_offmachine");
+    assert.equal(out[1]!.mode, undefined);
+    assert.match(out[1]!.text ?? "", /warm spot/);
+  });
+  it("keeps Fermentation mode for yoghurt", () => {
+    const yoghurt: TestRecipe = {
+      title: "Yoghurt",
+      servings: 4,
+      ingredients: [ing(1, "l", "milk"), ing(100, "g", "yoghurt")],
+      steps: ["Heat milk.", "Stir in yoghurt.", "Ferment the yoghurt for 8 hours."],
+    };
+    const steps = applyDeterministicRepairs("TM7", yoghurt, [
+      step(0, "Heat the milk.", { techniqueId: "warm_milk", sourceStepIndexes: [0] }),
+      step(1, "Stir in the yoghurt.", { techniqueId: "mix_combine", sourceStepIndexes: [1] }),
+      step(2, "Ferment the yoghurt for 8 hours.", {
+        techniqueId: "ferment",
+        mode: "fermentation",
+        temperature: 42,
+        timeSec: 28800,
+        sourceStepIndexes: [2],
+      }),
+    ]).steps;
+    const ferment = steps.find((s) => /yoghurt for 8 hours/.test(s.text ?? ""))!;
+    assert.equal(ferment.mode, "fermentation");
+    assert.equal(ferment.techniqueId, "ferment");
+  });
+  it("keeps a recipe's own transfer-to-dish rise and adds cover and warm spot", () => {
+    const out = toManualDoughProof(
+      step(0, "Transfer the bubbly dough into a well-oiled baking dish and let it rise again.", {
+        techniqueId: "ferment",
+        mode: "fermentation",
+        temperature: 37,
+      })
+    );
+    assert.match(out.text ?? "", /^Transfer the bubbly dough into a well-oiled baking dish/);
+    assert.match(out.text ?? "", /cover/);
+    assert.match(out.text ?? "", /warm spot/);
+    assert.equal(out.mode, undefined);
+  });
+  it("is stable when repairs run twice", () => {
+    const once = applyDeterministicRepairs("TM7", bread, [
+      step(0, "Knead the dough.", { techniqueId: "knead_dough", mode: "dough", sourceStepIndexes: [0] }),
+      step(1, "Leave to rise until doubled, about 1 hour.", {
+        techniqueId: "ferment",
+        mode: "fermentation",
+        sourceStepIndexes: [1],
+      }),
+    ]).steps;
+    const twice = applyDeterministicRepairs("TM7", bread, once).steps;
+    assert.deepEqual(
+      twice.map((s) => [s.text, s.techniqueId, s.mode]),
+      once.map((s) => [s.text, s.techniqueId, s.mode])
+    );
+  });
+});

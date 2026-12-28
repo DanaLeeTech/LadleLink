@@ -1,0 +1,1335 @@
+{
+  "schemaVersion": 1,
+  "profileVersion": "2026-12-21.1",
+  "notes": "Every field carries status 'verified' (official Vorwerk/Thermomix source) or 'UNVERIFIED' (not confirmed from an official source; do not present as fact). Keep the status flags in the repo copy. Technique values live in techniques.json.",
+  "models": {
+    "TM31": {
+      "name": "Thermomix TM31",
+      "bowlCapacityL": {
+        "value": 2,
+        "status": "verified",
+        "sources": [
+          "https://www.manualshelf.com/manual/thermomix/tm31/operation-manual-english/page-15.html"
+        ],
+        "note": "Manual: 'The mixing bowl has a maximum capacity of 2 litres.'"
+      },
+      "temperature": {
+        "minC": {
+          "value": 37,
+          "status": "verified",
+          "sources": [
+            "https://www.manualslib.com/manual/802697/Vorwerk-Thermomix-Tm-31.html?page=30"
+          ]
+        },
+        "maxManualC": {
+          "value": 100,
+          "status": "verified",
+          "sources": [
+            "https://www.manualslib.com/manual/802697/Vorwerk-Thermomix-Tm-31.html?page=30"
+          ],
+          "note": "Buttons set 37 °C to 100 °C, plus a separate Varoma setting."
+        },
+        "steps": {
+          "value": [
+            37,
+            50,
+            60,
+            70,
+            80,
+            90,
+            100
+          ],
+          "status": "verified",
+          "sources": [
+            "https://www.manualslib.com/manual/802697/Vorwerk-Thermomix-Tm-31.html?page=30"
+          ],
+          "note": "Fixed buttons: 37, 50, 60, 70, 80, 90, 100 °C and Varoma."
+        },
+        "varomaSetting": {
+          "value": true,
+          "status": "verified",
+          "sources": [
+            "https://www.manualslib.com/manual/802697/Vorwerk-Thermomix-Tm-31.html?page=30",
+            "https://www.manualslib.com/manual/802697/Vorwerk-Thermomix-Tm-31.html?page=32"
+          ],
+          "note": "Varoma setting can exceed 100 °C depending on ingredients; used for steaming and sautéing."
+        },
+        "above120": {
+          "value": false,
+          "status": "verified",
+          "sources": [
+            "https://www.manualslib.com/manual/802697/Vorwerk-Thermomix-Tm-31.html?page=30"
+          ]
+        }
+      },
+      "speeds": {
+        "spoon": {
+          "value": "gentle stir",
+          "status": "verified",
+          "sources": [
+            "https://www.manualslib.com/manual/802697/Vorwerk-Thermomix-Tm-31.html?page=32"
+          ]
+        },
+        "min": {
+          "value": 1,
+          "status": "verified",
+          "sources": [
+            "https://www.manualslib.com/manual/802697/Vorwerk-Thermomix-Tm-31.html?page=32"
+          ]
+        },
+        "max": {
+          "value": 10,
+          "status": "verified",
+          "sources": [
+            "https://www.manualslib.com/manual/802697/Vorwerk-Thermomix-Tm-31.html?page=32"
+          ]
+        },
+        "halfSteps": {
+          "value": null,
+          "status": "UNVERIFIED",
+          "sources": [],
+          "note": "Half speeds are not mentioned in the TM31 manual pages read."
+        },
+        "reverse": {
+          "value": true,
+          "status": "verified",
+          "sources": [
+            "https://www.manualslib.com/manual/802697/Vorwerk-Thermomix-Tm-31.html?page=34"
+          ],
+          "note": "Counter-clockwise at any speed; for gently stirring delicate food."
+        },
+        "turbo": {
+          "value": {
+            "available": true,
+            "pulseSeconds": null,
+            "rpm": 10200
+          },
+          "status": "verified",
+          "sources": [
+            "https://www.manualslib.com/manual/802697/Vorwerk-Thermomix-Tm-31.html?page=33",
+            "https://support-espana.vorwerk.com/hc/es/articles/18066885662748"
+          ],
+          "note": "Turbo works while held, with the selector at speed 5 or above; not available in dough mode."
+        },
+        "rpm": {
+          "value": {
+            "1": 100,
+            "2": 200,
+            "3": 300,
+            "4": 1100,
+            "5": 2000,
+            "6": 3100,
+            "7": 4400,
+            "8": 5800,
+            "9": 7600,
+            "10": 10200,
+            "spoon": 40,
+            "turbo": 10200
+          },
+          "status": "verified",
+          "sources": [
+            "https://support-espana.vorwerk.com/hc/es/articles/18066885662748"
+          ]
+        }
+      },
+      "time": {
+        "maxWithoutPresetMin": {
+          "value": 60,
+          "status": "verified",
+          "sources": [
+            "https://www.manualslib.com/manual/802697/Vorwerk-Thermomix-Tm-31.html?page=30"
+          ],
+          "note": "Stops after 60 minutes if no time is preset."
+        },
+        "increments": {
+          "value": null,
+          "status": "UNVERIFIED",
+          "sources": [],
+          "note": "Timer increments not confirmed for TM31."
+        },
+        "heatingNeedsTime": {
+          "value": true,
+          "status": "verified",
+          "sources": [
+            "https://www.manualslib.com/manual/802697/Vorwerk-Thermomix-Tm-31.html?page=31"
+          ]
+        },
+        "maxMin": {
+          "value": 60,
+          "status": "verified",
+          "sources": [
+            "https://www.manualslib.com/manual/802697/Vorwerk-Thermomix-Tm-31.html?page=29"
+          ],
+          "note": "Up to 60 min per step."
+        }
+      },
+      "modes": {
+        "value": [
+          "dough",
+          "turbo"
+        ],
+        "status": "verified",
+        "sources": [
+          "https://www.manualslib.com/manual/802697/Vorwerk-Thermomix-Tm-31.html?page=33",
+          "https://www.manualslib.com/manual/802697/Vorwerk-Thermomix-Tm-31.html?page=34"
+        ],
+        "note": "No touchscreen modes on the TM31."
+      },
+      "varoma": {
+        "value": true,
+        "status": "verified",
+        "sources": [
+          "https://www.manualslib.com/manual/802697/Vorwerk-Thermomix-Tm-31.html?page=32"
+        ]
+      },
+      "limits": [
+        {
+          "value": "Soft start above 60 °C: speed increases are delayed when contents were heated in the bowl.",
+          "status": "verified",
+          "sources": [
+            "https://www.manualslib.com/manual/802697/Vorwerk-Thermomix-Tm-31.html?page=31"
+          ]
+        },
+        {
+          "value": "Never use turbo or abruptly increase speed on hot food that was not heated in the Thermomix.",
+          "status": "verified",
+          "sources": [
+            "https://www.manualslib.com/manual/802697/Vorwerk-Thermomix-Tm-31.html?page=31",
+            "https://www.manualslib.com/manual/802697/Vorwerk-Thermomix-Tm-31.html?page=33"
+          ]
+        },
+        {
+          "value": "Dough mode only below 60 °C; heating is blocked in dough mode.",
+          "status": "verified",
+          "sources": [
+            "https://www.manualslib.com/manual/802697/Vorwerk-Thermomix-Tm-31.html?page=34"
+          ]
+        },
+        {
+          "value": "Speeds 2 and 3 heat more slowly (soft heating).",
+          "status": "verified",
+          "sources": [
+            "https://www.manualslib.com/manual/802697/Vorwerk-Thermomix-Tm-31.html?page=31"
+          ]
+        },
+        {
+          "value": "At Varoma temperature use only gentle stir to speed 2.",
+          "status": "verified",
+          "sources": [
+            "https://www.manualslib.com/manual/802697/Vorwerk-Thermomix-Tm-31.html?page=6"
+          ]
+        }
+      ],
+      "accessories": {
+        "butterflyMaxSpeed": {
+          "value": 4,
+          "status": "verified",
+          "sources": [
+            "https://www.manualslib.com/manual/802697/Vorwerk-Thermomix-Tm-31.html?page=19"
+          ],
+          "note": "Do not use any speed above 4 with the butterfly whisk."
+        }
+      }
+    },
+    "TM5": {
+      "name": "Thermomix TM5",
+      "bowlCapacityL": {
+        "value": 2.2,
+        "status": "verified",
+        "sources": [
+          "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf"
+        ]
+      },
+      "temperature": {
+        "minC": {
+          "value": 37,
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf"
+          ]
+        },
+        "maxManualC": {
+          "value": 120,
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf"
+          ],
+          "note": "37 °C to 120 °C; 120 °C recommended for sautéing. Above 100 °C only with oil, sugar or salt-rich contents."
+        },
+        "steps": {
+          "value": null,
+          "status": "UNVERIFIED",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf"
+          ],
+          "note": "Selectable temperature steps not listed in the manual text."
+        },
+        "varomaSetting": {
+          "value": true,
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf",
+            "https://support-france.vorwerk.com/hc/en-us/articles/17380588219932-Why-is-my-Thermomix-TM5-not-reaching-120-C-or-the-Varoma-temperature"
+          ],
+          "note": "Varoma is a steaming setting, not a fixed temperature; up to 120 °C depending on ingredients."
+        },
+        "above120": {
+          "value": false,
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf"
+          ]
+        }
+      },
+      "speeds": {
+        "spoon": {
+          "value": "gentle stir",
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf"
+          ]
+        },
+        "min": {
+          "value": 1,
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf"
+          ]
+        },
+        "max": {
+          "value": 10,
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf"
+          ]
+        },
+        "halfSteps": {
+          "value": null,
+          "status": "UNVERIFIED",
+          "sources": [],
+          "note": "Half speeds not confirmed for TM5."
+        },
+        "reverse": {
+          "value": true,
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf"
+          ],
+          "note": "Reverse at any speed; gentle stirring without chopping."
+        },
+        "turbo": {
+          "value": {
+            "available": true,
+            "pulseSeconds": [
+              0.5,
+              1,
+              2
+            ],
+            "rpm": 10700
+          },
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf",
+            "https://support-espana.vorwerk.com/hc/es/articles/18066885662748"
+          ],
+          "note": "Turbo deactivated when bowl temperature exceeds 60 °C or dough mode is active."
+        },
+        "rpm": {
+          "value": {
+            "1": 100,
+            "2": 200,
+            "3": 500,
+            "4": 1100,
+            "5": 2000,
+            "6": 3100,
+            "7": 4400,
+            "8": 5800,
+            "9": 7600,
+            "10": 10200,
+            "spoon": 40,
+            "turbo": 10700
+          },
+          "status": "verified",
+          "sources": [
+            "https://support-espana.vorwerk.com/hc/es/articles/18066885662748"
+          ]
+        }
+      },
+      "time": {
+        "maxMin": {
+          "value": 99,
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf"
+          ],
+          "note": "Up to 99 min per step; split longer steps or flag them."
+        },
+        "increments": {
+          "value": [
+            "0–1 min: 1 s",
+            "1–5 min: 10 s",
+            "5–20 min: 30 s",
+            "20–99 min: 60 s"
+          ],
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf"
+          ]
+        },
+        "heatingNeedsTime": {
+          "value": true,
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf"
+          ]
+        }
+      },
+      "modes": {
+        "value": [
+          "turbo",
+          "dough"
+        ],
+        "status": "verified",
+        "sources": [
+          "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf",
+          "https://support-france.vorwerk.com/hc/en-us/articles/17380910367644-How-do-I-use-the-Thermomix-TM5-modes"
+        ],
+        "note": "Later TM5 software (via Cook-Key) added more modes; which ones is UNVERIFIED."
+      },
+      "varoma": {
+        "value": true,
+        "status": "verified",
+        "sources": [
+          "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf"
+        ]
+      },
+      "limits": [
+        {
+          "value": "Only use low speeds (gentle stir to 6) at high temperatures (>60 °C or Varoma).",
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf"
+          ]
+        },
+        {
+          "value": "Heating switches off at speeds higher than 6.",
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf"
+          ]
+        },
+        {
+          "value": "Turbo deactivated above 60 °C bowl temperature.",
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf"
+          ]
+        },
+        {
+          "value": "Soft start above 60 °C.",
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf"
+          ]
+        },
+        {
+          "value": "Dough mode only below 60 °C; heating, turbo and reverse are deactivated in dough mode.",
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf"
+          ]
+        },
+        {
+          "value": "Do not exceed speed 4 with the butterfly whisk.",
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf"
+          ]
+        }
+      ],
+      "accessories": {
+        "butterflyMaxSpeed": {
+          "value": 4,
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf"
+          ]
+        }
+      }
+    },
+    "TM6": {
+      "name": "Thermomix TM6",
+      "bowlCapacityL": {
+        "value": 2.2,
+        "status": "verified",
+        "sources": [
+          "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/TM6_digital_manual_MAU_-Australian-and-Chinese.pdf"
+        ]
+      },
+      "temperature": {
+        "minC": {
+          "value": 37,
+          "status": "verified",
+          "sources": [
+            "https://globalsupport.vorwerk.com/hc/en-us/articles/360005277840-What-are-the-different-temperature-settings-for-the-TM6"
+          ]
+        },
+        "maxManualC": {
+          "value": 120,
+          "status": "verified",
+          "sources": [
+            "https://globalsupport.vorwerk.com/hc/en-us/articles/360005277840-What-are-the-different-temperature-settings-for-the-TM6",
+            "https://support-france.vorwerk.com/hc/en-us/articles/17380599117340-Why-are-high-temperatures-not-available-for-manual-cooking-on-my-Thermomix-TM6"
+          ],
+          "note": "Varoma is the highest manual setting; 120 °C is for sautéing."
+        },
+        "steps": {
+          "value": [
+            37,
+            40,
+            45,
+            50,
+            55,
+            60,
+            65,
+            70,
+            75,
+            80,
+            85,
+            90,
+            95,
+            98,
+            100,
+            105,
+            110,
+            115,
+            120
+          ],
+          "status": "verified",
+          "sources": [
+            "https://globalsupport.vorwerk.com/hc/de/articles/360005277840-Welche-verschiedenen-Temperatureinstellungen-hat-der-TM6"
+          ],
+          "note": "Intermediate temperatures in 5 °C steps plus 98 °C (Vorwerk support); 37 °C lowest, 120 °C highest manual setting plus Varoma."
+        },
+        "varomaSetting": {
+          "value": true,
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/TM6_digital_manual_MAU_-Australian-and-Chinese.pdf",
+            "https://globalsupport.vorwerk.com/hc/en-us/articles/360005277840-What-are-the-different-temperature-settings-for-the-TM6"
+          ]
+        },
+        "highTemperatureMode": {
+          "value": {
+            "maxC": 160,
+            "manualCooking": false
+          },
+          "status": "verified",
+          "sources": [
+            "https://globalsupport.vorwerk.com/hc/en-us/articles/360005277840-What-are-the-different-temperature-settings-for-the-TM6",
+            "https://support-france.vorwerk.com/hc/en-us/articles/17380599117340-Why-are-high-temperatures-not-available-for-manual-cooking-on-my-Thermomix-TM6",
+            "https://cookidoo.ch/foundation/en/pages/tm6-modes-explained-high-temperature",
+            "https://becs-table.com.au/thermomix-evolution-tm5-tm6-and-tm7/"
+          ],
+          "note": "High Temperature mode (>120 °C, up to 160 °C) only runs inside Guided Cooking recipes, not manual cooking. Treat as unavailable for converted created recipes unless Dana decides otherwise."
+        }
+      },
+      "speeds": {
+        "spoon": {
+          "value": "gentle stir (0.5)",
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/TM6_digital_manual_MAU_-Australian-and-Chinese.pdf"
+          ]
+        },
+        "min": {
+          "value": 1,
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/TM6_digital_manual_MAU_-Australian-and-Chinese.pdf"
+          ]
+        },
+        "max": {
+          "value": 10,
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/TM6_digital_manual_MAU_-Australian-and-Chinese.pdf"
+          ]
+        },
+        "halfSteps": {
+          "value": null,
+          "status": "UNVERIFIED",
+          "sources": [],
+          "note": "Gentle stir is labelled 0.5; other half steps not confirmed."
+        },
+        "reverse": {
+          "value": true,
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/TM6_digital_manual_MAU_-Australian-and-Chinese.pdf"
+          ],
+          "note": "Reverse at any speed; low-speed reverse for delicate food."
+        },
+        "turbo": {
+          "value": {
+            "available": true,
+            "pulseSeconds": [
+              0.5,
+              1,
+              2
+            ],
+            "rpm": 10700
+          },
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/TM6_digital_manual_MAU_-Australian-and-Chinese.pdf",
+            "https://support-espana.vorwerk.com/hc/es/articles/18066885662748"
+          ]
+        },
+        "rpm": {
+          "value": {
+            "1": 100,
+            "2": 200,
+            "3": 500,
+            "4": 1100,
+            "5": 2000,
+            "6": 3100,
+            "7": 4400,
+            "8": 5800,
+            "9": 7600,
+            "10": 10200,
+            "spoon": 40,
+            "turbo": 10700
+          },
+          "status": "verified",
+          "sources": [
+            "https://support-espana.vorwerk.com/hc/es/articles/18066885662748"
+          ]
+        }
+      },
+      "time": {
+        "increments": {
+          "value": null,
+          "status": "UNVERIFIED",
+          "sources": [],
+          "note": "Timer increments not stated in the TM6 manual text."
+        },
+        "heatingNeedsTime": {
+          "value": true,
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/TM6_digital_manual_MAU_-Australian-and-Chinese.pdf"
+          ]
+        },
+        "maxMin": {
+          "value": 99,
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/TM6_digital_manual_MAU_-Australian-and-Chinese.pdf"
+          ],
+          "note": "Maximum time 99:99 (99 min 99 s)."
+        }
+      },
+      "modes": {
+        "value": [
+          "warm_up",
+          "thicken",
+          "rice_cooker",
+          "egg_boiler",
+          "fermentation",
+          "sous_vide",
+          "slow_cook",
+          "blend",
+          "dough",
+          "turbo",
+          "pre_clean",
+          "kettle",
+          "peeler",
+          "high_temperature",
+          "sugar_stages"
+        ],
+        "status": "verified",
+        "sources": [
+          "https://support-gb.vorwerk.com/hc/en-gb/articles/18203352163868-What-modes-are-available-on-the-Thermomix-TM6",
+          "https://cookidoo.com.au/foundation/en-AU/pages/tm6-modes-explained"
+        ],
+        "note": "Peeler, slicing, grating and spiralizing need accessories. High Temp and Sugar Stages are Guided Cooking only; Steaming is not a TM6 mode (use Varoma temperature)."
+      },
+      "modeDetails": {
+        "slow_cook": {
+          "value": "Up to 800 g meat, 1–8 hours, 37–98 °C.",
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.com.au/foundation/en-AU/pages/tm6-modes-explained-slow-cook"
+          ]
+        },
+        "fermentation": {
+          "value": "Up to 12 hours, 37–70 °C.",
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.com.au/foundation/en-AU/pages/tm6-modes-explained-fermentation"
+          ]
+        },
+        "blend": {
+          "value": "Preset 30 s, ramps from speed 5 to target 6–8.",
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.com.au/foundation/en-AU/articles/blend-and-turbo-mode"
+          ]
+        }
+      },
+      "varoma": {
+        "value": true,
+        "status": "verified",
+        "sources": [
+          "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/TM6_digital_manual_MAU_-Australian-and-Chinese.pdf"
+        ]
+      },
+      "limits": [
+        {
+          "value": "Do not use turbo mode for hot food or liquid over 60 °C.",
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/TM6_digital_manual_MAU_-Australian-and-Chinese.pdf"
+          ]
+        },
+        {
+          "value": "Heating switches off at speeds higher than 6; only low speeds (up to 6) in Varoma mode.",
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/TM6_digital_manual_MAU_-Australian-and-Chinese.pdf"
+          ]
+        },
+        {
+          "value": "Do not exceed speed 4 with the butterfly whisk.",
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/TM6_digital_manual_MAU_-Australian-and-Chinese.pdf"
+          ]
+        },
+        {
+          "value": "High temperatures not available in manual cooking.",
+          "status": "verified",
+          "sources": [
+            "https://support-france.vorwerk.com/hc/en-us/articles/17380599117340-Why-are-high-temperatures-not-available-for-manual-cooking-on-my-Thermomix-TM6"
+          ]
+        }
+      ],
+      "accessories": {
+        "butterflyMaxSpeed": {
+          "value": 4,
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/TM6_digital_manual_MAU_-Australian-and-Chinese.pdf"
+          ]
+        }
+      },
+      "modeLimits": {
+        "slow_cook": {
+          "value": {
+            "minTimeSec": 3600,
+            "maxTimeSec": 28800,
+            "minTempC": 37,
+            "maxTempC": 98,
+            "noSpeed": true,
+            "noReverse": true
+          },
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.com.au/foundation/en-AU/pages/tm6-modes-explained-slow-cook"
+          ],
+          "note": "Speed and reverse predefined; 1–8 h, 37–98 °C."
+        },
+        "sous_vide": {
+          "value": {
+            "maxTimeSec": 43200,
+            "minTempC": 40,
+            "maxTempC": 85,
+            "noSpeed": true,
+            "noReverse": true
+          },
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.ca/foundation/en-CA/pages/tm6-modes-explained-sous-vide"
+          ],
+          "note": "Up to 12 h, 40–85 °C."
+        },
+        "fermentation": {
+          "value": {
+            "maxTimeSec": 43200,
+            "minTempC": 37,
+            "maxTempC": 70
+          },
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.com.au/foundation/en-AU/pages/tm6-modes-explained-fermentation"
+          ],
+          "note": "Up to 12 h, 37–70 °C."
+        },
+        "thicken": {
+          "value": {
+            "temperatures": [
+              80,
+              100
+            ],
+            "noTime": true
+          },
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.thermomix.com/foundation/en-US/pages/tm6-modes-explained-thicken"
+          ]
+        },
+        "rice_cooker": {
+          "value": {
+            "maxRiceG": 500
+          },
+          "status": "verified",
+          "sources": [
+            "https://web.archive.org/web/20251007123546/https://support.vorwerk.com/hc/en-us/articles/360003477480-What-modes-are-available-on-the-TM6"
+          ]
+        },
+        "kettle": {
+          "value": {
+            "minTempC": 37,
+            "maxTempC": 100,
+            "maxWaterKg": 1.8
+          },
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.com.au/foundation/en-AU/pages/tm6-modes-explained-kettle"
+          ]
+        },
+        "warm_up": {
+          "value": {
+            "defaultTempC": 71,
+            "speeds": [
+              "soft",
+              "1",
+              "2"
+            ]
+          },
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.thermomix.com/foundation/en-US/pages/tm-modes-explained-warmup"
+          ]
+        },
+        "blend": {
+          "value": {
+            "presetSec": 30,
+            "maxG": 2000
+          },
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.thermomix.com/foundation/en-US/pages/tm-modes-explained-blend"
+          ]
+        },
+        "egg_boiler": {
+          "value": {
+            "minEggs": 2,
+            "maxEggs": 6,
+            "levels": [
+              "Soft",
+              "Medium soft",
+              "Medium",
+              "Medium hard",
+              "Hard"
+            ]
+          },
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.thermomix.com/foundation/en-US/pages/tm-modes-explained-egg-boiler"
+          ]
+        },
+        "peeler": {
+          "value": {
+            "minTimeSec": 30,
+            "maxTimeSec": 360,
+            "maxSpeed": 4
+          },
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.thermomix.com/foundation/en-US/pages/tm-modes-explained-peeler"
+          ]
+        },
+        "high_temperature": {
+          "value": {
+            "maxC": 160,
+            "guidedOnly": true
+          },
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.ch/foundation/en/pages/tm6-modes-explained-high-temperature"
+          ],
+          "note": "Guided Cooking only; never a manual temperature."
+        },
+        "sugar_stages": {
+          "value": {
+            "guidedOnly": true
+          },
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.thermomix.com/foundation/en-US/pages/tm-modes-explained-sugar-stages"
+          ]
+        }
+      }
+    },
+    "TM7": {
+      "name": "Thermomix TM7",
+      "bowlCapacityL": {
+        "value": 2.2,
+        "status": "verified",
+        "sources": [
+          "https://www.vorwerk.com/de/de/c/dam-home/newsroom/downloads/thermomix/hintergrundinformation_thermomix-zahlen-daten-fakten.pdf",
+          "https://service.thermomix.com/hc/en-us/articles/45021284196499-What-are-the-technical-specifications-of-the-new-Thermomix-TM7"
+        ],
+        "note": "Vorwerk press info (2,2 l) and Vorwerk US support (2.2 litres). One Thermomix blog says 2.1 L; official figure used."
+      },
+      "temperature": {
+        "minC": {
+          "value": 37,
+          "status": "verified",
+          "sources": [
+            "https://www.vorwerk.com/de/de/c/dam-home/newsroom/downloads/thermomix/hintergrundinformation_thermomix-zahlen-daten-fakten.pdf"
+          ]
+        },
+        "maxManualC": {
+          "value": 120,
+          "status": "UNVERIFIED",
+          "sources": [
+            "https://globalsupport.vorwerk.com/hc/en-us/articles/22779771378076-What-to-know-about-functionalities-and-modes-of-TM7",
+            "https://globalsupport.vorwerk.com/hc/en-us/articles/22782044570780-Questions-about-TM7-Temperatures-and-Heating"
+          ],
+          "note": "Manual steps are capped at 120 °C as a safety default (Vorwerk support pages; the TM7 manual does not state a temperature range). Up to 160 °C only in Browning mode."
+        },
+        "steps": {
+          "value": null,
+          "status": "UNVERIFIED",
+          "sources": [
+            "https://www.vorwerk.com/de/de/c/dam-home/newsroom/downloads/thermomix/hintergrundinformation_thermomix-zahlen-daten-fakten.pdf"
+          ],
+          "note": "Selectable temperature steps not confirmed."
+        },
+        "varomaSetting": {
+          "value": "steaming mode",
+          "status": "verified",
+          "sources": [
+            "https://support-gb.vorwerk.com/hc/en-gb/articles/18964979813916-All-about-the-TM7-Varoma"
+          ],
+          "note": "On TM7 Varoma is used through Steaming mode, not as a temperature after 120 °C."
+        },
+        "browning": {
+          "value": {
+            "maxC": 160,
+            "oilMaxMl": 100,
+            "intensities": [
+              "Intense",
+              "Gentle"
+            ]
+          },
+          "status": "verified",
+          "sources": [
+            "https://www.vorwerk.com/de/de/c/dam-home/newsroom/downloads/thermomix/hintergrundinformation_thermomix-zahlen-daten-fakten.pdf",
+            "https://globalsupport.vorwerk.com/hc/en-us/articles/22782044570780-Questions-about-TM7-Temperatures-and-Heating",
+            "https://cdn.shopify.com/s/files/1/0998/4730/7608/files/user_manual_TM7_11012_V1.0_GB.pdf"
+          ],
+          "note": "Browning mode (Intense or Gentle) up to 160 °C; oil max 100 ml (TM7 manual §3.1 p.7); manual steps stay at 120 °C or below."
+        },
+        "openCooking": {
+          "value": {
+            "maxC": 100,
+            "maxTimeSec": 18000,
+            "bladeRotation": false
+          },
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.co.uk/foundation/en-GB/pages/tm7-modes-explained-open-cooking"
+          ]
+        }
+      },
+      "speeds": {
+        "spoon": {
+          "value": "gentle stir (soft speed)",
+          "status": "verified",
+          "sources": [
+            "https://www.vorwerk.com/de/de/c/dam-home/newsroom/downloads/thermomix/hintergrundinformation_thermomix-zahlen-daten-fakten.pdf"
+          ]
+        },
+        "min": {
+          "value": 1,
+          "status": "verified",
+          "sources": [
+            "https://globalsupport.vorwerk.com/hc/en-us/articles/22072688552604-What-is-the-speed-range-and-maximum-speed-of-the-TM7"
+          ]
+        },
+        "max": {
+          "value": 10,
+          "status": "verified",
+          "sources": [
+            "https://globalsupport.vorwerk.com/hc/en-us/articles/22072688552604-What-is-the-speed-range-and-maximum-speed-of-the-TM7"
+          ]
+        },
+        "halfSteps": {
+          "value": true,
+          "status": "UNVERIFIED",
+          "sources": [
+            "https://globalsupport.vorwerk.com/hc/en-us/articles/22782044570780-Questions-about-TM7-Temperatures-and-Heating"
+          ],
+          "note": "Vorwerk mentions 'speed 6.5', which suggests half steps exist; full list not confirmed."
+        },
+        "reverse": {
+          "value": true,
+          "status": "verified",
+          "sources": [
+            "https://www.vorwerk.com/de/de/c/dam-home/newsroom/downloads/thermomix/hintergrundinformation_thermomix-zahlen-daten-fakten.pdf",
+            "https://globalsupport.vorwerk.com/hc/en-us/articles/22779771378076-What-to-know-about-functionalities-and-modes-of-TM7"
+          ]
+        },
+        "turbo": {
+          "value": {
+            "available": true,
+            "rpm": 10700,
+            "pulseSeconds": [
+              0.5,
+              1,
+              2
+            ]
+          },
+          "status": "verified",
+          "sources": [
+            "https://globalsupport.vorwerk.com/hc/en-us/articles/22072688552604-What-is-the-speed-range-and-maximum-speed-of-the-TM7",
+            "https://globalsupport.vorwerk.com/hc/en-us/articles/22779771378076-What-to-know-about-functionalities-and-modes-of-TM7"
+          ],
+          "note": "Disabled above 60 °C bowl temperature (Vorwerk support S8/S9; the TM7 manual does not mention Turbo). Use 1–2 s pulses."
+        },
+        "rpmRange": {
+          "value": "40 to 10,700 rpm; speed 10 = 10,200 rpm",
+          "status": "verified",
+          "sources": [
+            "https://www.vorwerk.com/de/de/c/dam-home/newsroom/downloads/thermomix/hintergrundinformation_thermomix-zahlen-daten-fakten.pdf",
+            "https://globalsupport.vorwerk.com/hc/en-us/articles/22072688552604-What-is-the-speed-range-and-maximum-speed-of-the-TM7"
+          ]
+        }
+      },
+      "time": {
+        "increments": {
+          "value": null,
+          "status": "UNVERIFIED",
+          "sources": [],
+          "note": "Timer increments not confirmed for TM7."
+        },
+        "maxMin": {
+          "value": 99,
+          "status": "UNVERIFIED",
+          "sources": [],
+          "note": "TM7 manual maximum time per step is not stated; 99 min is used as the safe cap and longer cooking should use a mode."
+        }
+      },
+      "modes": {
+        "value": [
+          "manual",
+          "open_cooking",
+          "browning",
+          "steaming",
+          "dough",
+          "blend",
+          "egg_boiler",
+          "kettle",
+          "thicken",
+          "rice_cooker",
+          "slow_cook",
+          "sous_vide",
+          "fermentation",
+          "warm_up",
+          "turbo",
+          "pre_clean",
+          "peeler",
+          "grating",
+          "slicing",
+          "spiralizing",
+          "sensor",
+          "sugar_stages"
+        ],
+        "status": "verified",
+        "sources": [
+          "https://globalsupport.vorwerk.com/hc/en-us/articles/18508467938972-What-modes-are-available-on-the-new-Thermomix-TM7"
+        ],
+        "note": "Peeler, grating, slicing, spiralizing and Sensor need accessories. Sugar Stages is Guided Cooking only."
+      },
+      "varoma": {
+        "value": {
+          "capacityLWithTray": 6.8,
+          "steamingMaxSpeed": 5
+        },
+        "status": "verified",
+        "sources": [
+          "https://www.vorwerk.com/de/de/c/dam-home/newsroom/downloads/thermomix/hintergrundinformation_thermomix-zahlen-daten-fakten.pdf",
+          "https://service.thermomix.com/hc/en-us/articles/45021284196499-What-are-the-technical-specifications-of-the-new-Thermomix-TM7",
+          "https://support-gb.vorwerk.com/hc/en-gb/articles/18964979813916-All-about-the-TM7-Varoma"
+        ]
+      },
+      "limits": [
+        {
+          "value": "Heating switches off above speed 6 as a safe default (not officially confirmed for TM7 manual cooking; Vorwerk France says Varoma heating off at 6.5).",
+          "status": "UNVERIFIED",
+          "sources": [
+            "https://globalsupport.vorwerk.com/hc/en-us/articles/22782044570780-Questions-about-TM7-Temperatures-and-Heating"
+          ]
+        },
+        {
+          "value": "Turbo disabled above 60 °C bowl temperature.",
+          "status": "verified",
+          "sources": [
+            "https://globalsupport.vorwerk.com/hc/en-us/articles/22779771378076-What-to-know-about-functionalities-and-modes-of-TM7"
+          ]
+        },
+        {
+          "value": "Speed increases delayed above 60 °C.",
+          "status": "verified",
+          "sources": [
+            "https://globalsupport.vorwerk.com/hc/en-us/articles/22072688552604-What-is-the-speed-range-and-maximum-speed-of-the-TM7"
+          ]
+        },
+        {
+          "value": "Dough mode only below 60 °C; no heating in dough mode.",
+          "status": "verified",
+          "sources": [
+            "https://globalsupport.vorwerk.com/hc/en-us/articles/22779771378076-What-to-know-about-functionalities-and-modes-of-TM7"
+          ]
+        },
+        {
+          "value": "Open Cooking: up to 100 °C, no blade rotation, lid off.",
+          "status": "verified",
+          "sources": [
+            "https://globalsupport.vorwerk.com/hc/en-us/articles/18508467938972-What-modes-are-available-on-the-new-Thermomix-TM7"
+          ]
+        },
+        {
+          "value": "Steaming mode works up to speed 5 by default; manual allows up to speed 6, warn at 6.",
+          "status": "verified",
+          "sources": [
+            "https://support-gb.vorwerk.com/hc/en-gb/articles/18964979813916-All-about-the-TM7-Varoma"
+          ],
+          "note": "Vorwerk UK says max 5; TM7 manual p.17 allows up to 6."
+        },
+        {
+          "value": "Do not exceed speed 4 with the butterfly whisk; maximum 100 °C and 2 hours.",
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0772/4325/3038/files/Thermomix_TM7_Manual.pdf?v=1753483165"
+          ],
+          "note": "TM7 manual §3.1, §6.6."
+        }
+      ],
+      "accessories": {
+        "butterflyMaxSpeed": {
+          "value": 4,
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0772/4325/3038/files/Thermomix_TM7_Manual.pdf?v=1753483165"
+          ],
+          "note": "TM7 manual §3.1, §6.6: butterfly whisk maximum speed 4, maximum 100 °C and 2 hours."
+        },
+        "simmeringBasketMaxL": {
+          "value": 1.4,
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0998/4730/7608/files/user_manual_TM7_11012_V1.0_GB.pdf"
+          ],
+          "note": "1.4 L, e.g. 350 g rice; max 100 °C (§3.1, §3.2 p.7)."
+        },
+        "butterflyMaxTempC": {
+          "value": 100,
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0998/4730/7608/files/user_manual_TM7_11012_V1.0_GB.pdf"
+          ]
+        },
+        "butterflyMaxTimeSec": {
+          "value": 7200,
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0998/4730/7608/files/user_manual_TM7_11012_V1.0_GB.pdf"
+          ]
+        }
+      },
+      "modeLimits": {
+        "slow_cook": {
+          "value": {
+            "minTimeSec": 3600,
+            "maxTimeSec": 28800,
+            "minTempC": 37,
+            "maxTempC": 98,
+            "noSpeed": true,
+            "noReverse": true
+          },
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.com.au/foundation/en-AU/pages/tm6-modes-explained-slow-cook"
+          ],
+          "note": "1–8 h; 37–98 °C (TM7 AU video says 60–98 °C); speed and reverse predefined."
+        },
+        "sous_vide": {
+          "value": {
+            "maxTimeSec": 43200,
+            "minTempC": 40,
+            "maxTempC": 85,
+            "noSpeed": true,
+            "noReverse": true
+          },
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.ca/foundation/en-CA/pages/tm6-modes-explained-sous-vide"
+          ]
+        },
+        "fermentation": {
+          "value": {
+            "maxTimeSec": 43200,
+            "minTempC": 37,
+            "maxTempC": 70
+          },
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.com.au/foundation/en-AU/pages/tm-modes-explained-fermentation"
+          ]
+        },
+        "open_cooking": {
+          "value": {
+            "minTempC": 37,
+            "maxTempC": 100,
+            "maxTimeSec": 18000,
+            "noSpeed": true
+          },
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.co.uk/foundation/en-GB/pages/tm7-modes-explained-open-cooking"
+          ],
+          "note": "TM7 only; no speed option, no knife rotation; default 15 min."
+        },
+        "thicken": {
+          "value": {
+            "temperatures": [
+              80,
+              100
+            ],
+            "noTime": true
+          },
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.thermomix.com/foundation/en-US/pages/tm6-modes-explained-thicken"
+          ]
+        },
+        "rice_cooker": {
+          "value": {
+            "maxRiceG": 500
+          },
+          "status": "verified",
+          "sources": [
+            "https://globalsupport.vorwerk.com/hc/en-us/articles/18508467938972-What-modes-are-available-on-the-new-Thermomix-TM7"
+          ]
+        },
+        "kettle": {
+          "value": {
+            "minTempC": 37,
+            "maxTempC": 100,
+            "maxWaterKg": 1.8
+          },
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.com.au/foundation/en-AU/pages/tm6-modes-explained-kettle"
+          ]
+        },
+        "warm_up": {
+          "value": {
+            "defaultTempC": 71,
+            "speeds": [
+              "soft",
+              "1",
+              "2"
+            ]
+          },
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.thermomix.com/foundation/en-US/pages/tm-modes-explained-warmup"
+          ]
+        },
+        "blend": {
+          "value": {
+            "presetSec": 30,
+            "maxG": 2000
+          },
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.thermomix.com/foundation/en-US/pages/tm-modes-explained-blend"
+          ]
+        },
+        "egg_boiler": {
+          "value": {
+            "minEggs": 2,
+            "maxEggs": 6,
+            "levels": [
+              "Soft",
+              "Medium soft",
+              "Medium",
+              "Medium hard",
+              "Hard"
+            ]
+          },
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.thermomix.com/foundation/en-US/pages/tm-modes-explained-egg-boiler"
+          ]
+        },
+        "peeler": {
+          "value": {
+            "minTimeSec": 30,
+            "maxTimeSec": 360,
+            "maxSpeed": 4
+          },
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.thermomix.com/foundation/en-US/pages/tm-modes-explained-peeler"
+          ]
+        },
+        "browning": {
+          "value": {
+            "maxC": 160,
+            "oilMaxMl": 100,
+            "intensities": [
+              "Intense",
+              "Gentle"
+            ],
+            "minTimeSec": 240,
+            "maxTimeSec": 480
+          },
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.com.au/foundation/en-AU/pages/tm-modes-explained-high-temperature",
+            "https://cdn.shopify.com/s/files/1/0998/4730/7608/files/user_manual_TM7_11012_V1.0_GB.pdf"
+          ]
+        },
+        "steaming": {
+          "value": {
+            "defaultSpeed": 5,
+            "maxSpeed": 6,
+            "warnSpeed": 6,
+            "minWaterG": 500
+          },
+          "status": "verified",
+          "sources": [
+            "https://cdn.shopify.com/s/files/1/0998/4730/7608/files/user_manual_TM7_11012_V1.0_GB.pdf",
+            "https://support-gb.vorwerk.com/hc/en-gb/articles/18964979813916-All-about-the-TM7-Varoma"
+          ]
+        },
+        "sugar_stages": {
+          "value": {
+            "guidedOnly": true
+          },
+          "status": "verified",
+          "sources": [
+            "https://cookidoo.thermomix.com/foundation/en-US/pages/tm-modes-explained-sugar-stages"
+          ]
+        }
+      }
+    }
+  }
+}

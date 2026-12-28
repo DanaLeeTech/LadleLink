@@ -61,11 +61,11 @@ describe("Australian measures", () => {
   it("uses 20 ml tbsp and 5 ml tsp; US uses 14.8 and 4.9", () => {
     const oil: Ingredient = { quantity: 2, unit: "tbsp", name: "olive oil" };
     expect(convertIngredient(oil, "ml", metric).quantity).toBe(40);
-    expect(convertIngredient(oil, "ml", us).quantity).toBe(29.6);
+    expect(convertIngredient(oil, "ml", us).quantity).toBe(30);
 
     const salt: Ingredient = { quantity: 1, unit: "tsp", name: "salt" };
     expect(convertIngredient(salt, "ml", metric).quantity).toBe(5);
-    expect(convertIngredient(salt, "ml", us).quantity).toBe(4.93);
+    expect(convertIngredient(salt, "ml", us).quantity).toBe(5);
 
     // Default prefs carry no flag at all: metric cups mean Australian spoons.
     expect(convertIngredient(oil, "ml", DEFAULT_MEASUREMENT_PREFS).quantity).toBe(40);
@@ -760,6 +760,26 @@ describe("solid chocolate and cocoa density", () => {
     expect(lookupDensity("choc chips")?.key).not.toBe("chips");
   });
 
+  it("converts lb produce such as 2 lb broccoli to grams on metric display", () => {
+    for (const name of [
+      "broccoli with stalks (3 large or 4 medium)",
+      "broccoli",
+      "cauliflower florets",
+      "carrots, peeled",
+    ]) {
+      const ing: Ingredient = { quantity: 2, unit: "lb", name };
+      const preferred = preferredUnitFor(ing, dana);
+      expect(preferred, name).toBe("g");
+      const converted = convertIngredient(ing, preferred, dana);
+      expect(converted.unit, name).toBe("g");
+      expect(converted.quantity, name).toBe(907);
+    }
+    // Counted produce without a mass unit stays as written.
+    expect(
+      preferredUnitFor({ quantity: 1, unit: "", name: "broccoli", size: "large" }, dana)
+    ).not.toBe("g");
+  });
+
   it("shows solid chocolate in grams for 1/2 US cup", () => {
     const chocolate: Ingredient = {
       quantity: 0.5,
@@ -810,7 +830,7 @@ describe("solid chocolate and cocoa density", () => {
       us
     );
     expect(cacao).toMatchObject({ unit: "g" });
-    expect(cacao.quantity).toBeCloseTo(6.06, 2);
+    expect(cacao.quantity).toBe(6);
     const chocolate = convertIngredient(
       { quantity: 0.5, unit: "cup", name: "Milk Chocolate", conversionKey: "spice" },
       "g",

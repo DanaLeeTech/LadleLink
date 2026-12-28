@@ -476,7 +476,7 @@ export function ImportPage() {
           aria-pressed={mode === "image"}
           onClick={() => setMode("image")}
         >
-          Image
+          Import images
         </button>
       </div>
 
@@ -544,8 +544,7 @@ export function ImportPage() {
             />
             <p className="lede" style={{ marginTop: "0.35rem", fontSize: "0.95rem" }}>
               Up to {MAX_IMPORT_IMAGES} images for one recipe (each up to {MAX_IMPORT_IMAGE_MB} MB),
-              read in the order you pick them. LadleLink cards restore exactly via embedded data or
-              QR parts. Other photos use on-device OCR.
+              read in the order you pick them. Photos and screenshots are read on this device.
             </p>
             {imageNames.length > 0 && (
               <p className="lede" style={{ fontSize: "0.9rem" }}>
@@ -556,9 +555,7 @@ export function ImportPage() {
           </div>
           <div className="toolbar">
             <button className="btn" type="submit" disabled={loading}>
-              {loading
-                ? loadingMessage || "Reading…"
-                : "Import image" + (imageNames.length > 1 ? "s" : "")}
+              {loading ? loadingMessage || "Reading…" : "Import images"}
             </button>
           </div>
         </form>

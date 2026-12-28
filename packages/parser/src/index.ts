@@ -198,3 +198,4 @@ export async function importRecipeFromUrl(
 export function parseIngredientLines(lines: string[]) {
   return lines.map(parseIngredientLine);
 }
+export { stripMarkdownEmphasis } from "./ingredient-line.js";

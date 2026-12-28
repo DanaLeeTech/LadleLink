@@ -30,13 +30,37 @@ npm run build                         # packages, web, and server
 npm run build:demo -w @ladlelink/web  # browser-only demo bundle
 ```
 
-The server tests (`apps/server/src/db/store.test.ts`) need a built `better-sqlite3`. If your Node
+The server tests (store, routes and Thermomix tests) need a built `better-sqlite3`. If your Node
 cannot build it, run them in a Node 22 container instead:
 
 ```sh
 docker run --rm -v "$PWD":/app -w /app node:22-bookworm bash -lc \
   "npm install && npm run build:packages && npm test -w @ladlelink/server"
 ```
+
+`npm test -w @ladlelink/server` runs the server test files listed in `apps/server/package.json`,
+including the store, route and Thermomix unit tests. All tests must mock AI and Cookidoo: never
+make real AI or Cookidoo requests in tests, fixtures or docs.
+
+### Thermomix golden set
+
+Run the golden set with mocked AI (no network requests):
+
+```sh
+npm run thermomix:golden -w @ladlelink/server
+```
+
+To compare against the configured provider instead (only when explicitly asked; it sends real AI
+requests), point `DATA_DIR` at a data folder with saved Thermomix settings and an AI key:
+
+```sh
+DATA_DIR=/path/to/data npm run thermomix:golden -w @ladlelink/server -- --live
+```
+
+Rerun and review the golden set whenever the conversion prompt (`PROMPT_VERSION`), AI model,
+model profiles or technique library changes. The golden recipes and expected conversions live in
+`apps/server/src/thermomix/golden/`; regenerate the expectations deliberately and check the diff by
+hand.
 
 Region names, country mappings and cup/tbsp/tsp sizes live in one shared module:
 `packages/units/src/regions.ts`; import from `@ladlelink/units` rather than copying the table.

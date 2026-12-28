@@ -7,6 +7,7 @@ import {
   parseIngredientLine,
   parseServingsValue,
   stripStepNumber,
+  stripMarkdownEmphasis,
 } from "./ingredient-line.js";
 import { combineRecipeAmounts } from "./combine-amounts.js";
 import { detectRecipeRegion } from "./region-detect.js";
@@ -318,8 +319,14 @@ function extractLineSections(
   return { lines: itemLines, sections: merged.sections };
 }
 
+/** Drop leading Markdown emphasis so "**Serves:** 4" reads like "Serves: 4". */
+function plainMetadataLine(line: string): string {
+  return line.replace(/^[*_\s]+/, "").replace(/[*_]+(?=\s*:)/g, "");
+}
+
 function findServingsRaw(lines: string[]): string | undefined {
-  for (const line of lines) {
+  for (const raw of lines) {
+    const line = plainMetadataLine(raw);
     if (SERVINGS_LINE.test(line) && !PRICING_CHATTER.test(line)) return line;
   }
   return undefined;
@@ -540,7 +547,13 @@ export function parseRecipeText(text: string): ParsedRecipe {
       : ingredientLines;
 
   const ingredients = candidateLines
+    .map((line) => stripMarkdownEmphasis(line))
     .map(parseIngredientLine)
+    .map((ing) =>
+      ing.notes
+        ? { ...ing, notes: stripMarkdownEmphasis(ing.notes).replace(/\s*\*\s*/g, " ").replace(/\s+/g, " ").trim() }
+        : ing
+    )
     .filter((ing) => ing.name.trim().length > 0);
 
   if (!ingredients.length) {
@@ -551,6 +564,8 @@ export function parseRecipeText(text: string): ParsedRecipe {
     .filter((l) => !isNoiseLine(l) && !SERVINGS_LINE.test(l))
     .map(stripStepNumber)
     .map(cleanRecipeText)
+    .map(stripMarkdownEmphasis)
+    .map((step) => step.trim())
     .filter(Boolean);
 
   const servingsRaw = findServingsRaw(lines) ?? findServingsRaw(noteLines);

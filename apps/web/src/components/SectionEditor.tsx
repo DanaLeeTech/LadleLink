@@ -25,6 +25,7 @@ interface SectionEditorProps<T> {
     actions: SectionGroupActions<T>
   ) => ReactNode;
   addSectionLabel: string;
+  addItemButton?: ReactNode;
   error?: SectionTitleError | null;
   onErrorCleared?: () => void;
 }
@@ -148,6 +149,7 @@ export function SectionEditor<T>({
   onChange,
   renderItems,
   addSectionLabel,
+  addItemButton,
   error,
   onErrorCleared,
 }: SectionEditorProps<T>) {
@@ -299,6 +301,7 @@ export function SectionEditor<T>({
           </section>
         );
       })}
+      {addItemButton}
       <button type="button" className="btn secondary" onClick={() => update(addSection(groups))}>
         {addSectionLabel}
       </button>

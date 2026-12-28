@@ -17,6 +17,7 @@ export default tseslint.config(
       'scripts/**',
       'data/**',
       '.playwright-mcp/**',
+      '.scratch/**',
       'docs/**',
     ],
   },

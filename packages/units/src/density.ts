@@ -423,18 +423,43 @@ function normalizeName(name: string): string {
     .trim();
 }
 
+/** WAN-51: lookup results cached by the raw name; the density table never changes at runtime. */
+const lookupCache = new Map<string, DensityEntry | null>();
+
+/** Normalised match targets per table entry, computed once. */
+let normalisedTargets: string[][] | null = null;
+
+function targetsFor(index: number): string[] {
+  if (!normalisedTargets) {
+    normalisedTargets = DENSITY_TABLE.map((item) =>
+      [item.key.replace(/_/g, " "), ...item.aliases].map((alias) => normalizeName(alias))
+    );
+  }
+  return normalisedTargets[index]!;
+}
+
 export function lookupDensity(name: string): DensityEntry | null {
+  const cached = lookupCache.get(name);
+  if (cached !== undefined) return cached;
+  const result = lookupDensityUncached(name);
+  if (lookupCache.size >= 5000) lookupCache.clear();
+  lookupCache.set(name, result);
+  return result;
+}
+
+function lookupDensityUncached(name: string): DensityEntry | null {
   const n = normalizeName(name);
   if (!n) return null;
 
   const variants = expandNameVariants(n);
   let best: DensityEntry | null = null;
   let bestScore = 0;
-  for (const entry of DENSITY_TABLE) {
-    const targets = [entry.key.replace(/_/g, " "), ...entry.aliases];
+  for (let index = 0; index < DENSITY_TABLE.length; index++) {
+    const entry = DENSITY_TABLE[index]!;
+    const targets = targetsFor(index);
     for (const variant of variants) {
       for (const alias of targets) {
-        const score = aliasMatchScore(variant, normalizeName(alias));
+        const score = aliasMatchScore(variant, alias);
         if (score > bestScore) {
           best = entry;
           bestScore = score;

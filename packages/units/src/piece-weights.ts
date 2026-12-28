@@ -406,10 +406,24 @@ function sizeGrams(entry: PieceWeightEntry, size?: ProduceSize): number {
  * Resolve grams-per-piece for a countable ingredient.
  * Prefer unit-gated matches (clove + garlic) over bare name matches.
  */
+/** WAN-51: piece-weight lookups scan every alias of every entry; cache results per name/unit/size. */
+const pieceGramsCache = new Map<string, number | null>();
+const pieceWeightCache = new Map<string, PieceWeightEntry | null>();
+
 export function resolvePieceGrams(ingredient: Ingredient): number | null {
   const unit = canonicalizeUnit(ingredient.unit || "");
   const name = normalizeName(resolveConversionName(ingredient));
   if (!name && !unit) return null;
+  const cacheKey = `${name}\u0000${unit}\u0000${ingredient.size ?? ""}`;
+  const cached = pieceGramsCache.get(cacheKey);
+  if (cached !== undefined) return cached;
+  const result = resolvePieceGramsUncached(ingredient, unit, name);
+  if (pieceGramsCache.size >= 5000) pieceGramsCache.clear();
+  pieceGramsCache.set(cacheKey, result);
+  return result;
+}
+
+function resolvePieceGramsUncached(ingredient: Ingredient, unit: string, name: string): number | null {
 
   let best: { entry: PieceWeightEntry; score: number } | null = null;
 
@@ -433,6 +447,16 @@ export function resolvePieceGrams(ingredient: Ingredient): number | null {
 export function lookupPieceWeight(name: string, unit?: string): PieceWeightEntry | null {
   const n = normalizeName(name);
   const u = unit ? canonicalizeUnit(unit) : "";
+  const cacheKey = `${n}\u0000${u}`;
+  const cached = pieceWeightCache.get(cacheKey);
+  if (cached !== undefined) return cached;
+  const result = lookupPieceWeightUncached(n, u);
+  if (pieceWeightCache.size >= 5000) pieceWeightCache.clear();
+  pieceWeightCache.set(cacheKey, result);
+  return result;
+}
+
+function lookupPieceWeightUncached(n: string, u: string): PieceWeightEntry | null {
   let best: { entry: PieceWeightEntry; score: number } | null = null;
   for (const entry of PIECE_TABLE) {
     const gated = Boolean(entry.units?.length);

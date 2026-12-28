@@ -1,5 +1,5 @@
 import Database from "better-sqlite3";
-import { mkdirSync, readdirSync, readFileSync, statSync, unlinkSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type {
@@ -9,7 +9,23 @@ import type {
   Recipe,
   RecipeCardTheme,
   RecipeInput,
+  ThermomixConversion,
+  ThermomixCustomTechnique,
+  ThermomixModel,
+  ThermomixOverride,
+  ThermomixProvider,
+  ThermomixReviewerOutcome,
+  ThermomixSettings,
+  ThermomixStepSetting,
+  ThermomixTechniqueSetting,
 } from "@ladlelink/types";
+import {
+  normaliseStoredThermomixSettings,
+  THERMOMIX_AI_KEY_SETTING,
+  THERMOMIX_COOKIDOO_PASSWORD_SETTING,
+  THERMOMIX_REVIEWER_AI_KEY_SETTING,
+  THERMOMIX_SETTINGS_KEY,
+} from "../thermomix/settings.js";
 import { DEFAULT_MEASUREMENT_PREFS, validateCardThemes } from "@ladlelink/types";
 import { photoCoverFields, resolveInputPhotos, resolveStoredPhotos } from "@ladlelink/types";
 import {
@@ -22,6 +38,7 @@ import {
   normalizeCountryCode,
 } from "@ladlelink/units";
 import { v4 as uuid } from "uuid";
+import { stripMarkdownEmphasis } from "@ladlelink/parser";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -73,6 +90,15 @@ function migrate(db: Database.Database): void {
   let appliedRegionMigration = false;
   for (const file of files) {
     if (applied.has(file)) continue;
+    if (file === "008_thermomix_accessories.sql") {
+      const dbFile = db.name;
+      if (dbFile && dbFile !== ":memory:") {
+        const backupDir = join(dirname(dbFile), "backups");
+        mkdirSync(backupDir, { recursive: true });
+        const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+        copyFileSync(dbFile, join(backupDir, `recipes-before-008-${stamp}.db`));
+      }
+    }
     const sql = readFileSync(join(migrationsDir, file), "utf8");
     const run = db.transaction(() => {
       db.exec(sql);
@@ -160,6 +186,36 @@ function photoReferenceKey(url: string): string {
   return trimmed;
 }
 
+/** Older imports kept Markdown emphasis such as "**Simmer.**"; show it as plain text without rewriting the stored recipe. */
+function stripMarkdownFromSteps(steps: unknown): string[] {
+  if (!Array.isArray(steps)) return [];
+  return steps.map((step) => (typeof step === "string" ? stripMarkdownEmphasis(step).trim() : String(step)));
+}
+
+function stripMarkdownFromIngredients<T extends { notes?: string }>(ingredients: T[]): T[] {
+  if (!Array.isArray(ingredients)) return [];
+  return ingredients.map((ing) =>
+    ing && typeof ing.notes === "string" && /[*_]/.test(ing.notes)
+      ? {
+          ...ing,
+          notes: stripMarkdownEmphasis(ing.notes).replace(/\s*\*\s*/g, " ").replace(/\s+/g, " ").trim(),
+        }
+      : ing
+  );
+}
+
+function stripMarkdownFromConversionSteps(steps: ThermomixStepSetting[]): ThermomixStepSetting[] {
+  const clean = (text: string | undefined) =>
+    typeof text === "string" && /[*_]/.test(text) ? stripMarkdownEmphasis(text).replace(/\s+/g, " ").trim() : text;
+  return steps.map((step) => ({
+    ...step,
+    ...(typeof step.text === "string" ? { text: clean(step.text) } : {}),
+    ...(step.subSteps
+      ? { subSteps: step.subSteps.map((sub) => (typeof sub.text === "string" ? { ...sub, text: clean(sub.text) } : sub)) }
+      : {}),
+  }));
+}
+
 function rowToRecipe(row: RecipeRow): Recipe {
   const photos = resolveStoredPhotos(row.photos, row.photo_path, row.image_url);
   const cover = photoCoverFields(photos);
@@ -167,8 +223,8 @@ function rowToRecipe(row: RecipeRow): Recipe {
     id: row.id,
     title: row.title,
     servings: row.servings,
-    steps: JSON.parse(row.steps),
-    ingredients: JSON.parse(row.ingredients),
+    steps: stripMarkdownFromSteps(JSON.parse(row.steps)),
+    ingredients: stripMarkdownFromIngredients(JSON.parse(row.ingredients)),
     sections: row.sections ? JSON.parse(row.sections) : undefined,
     tags: JSON.parse(row.tags),
     notes: row.notes,
@@ -389,9 +445,12 @@ export class RecipeStore {
   delete(id: string): boolean {
     const existing = this.get(id);
     const result = this.db.prepare("DELETE FROM recipes WHERE id = ?").run(id);
-    if (result.changes > 0 && existing) {
-      const photos = resolveStoredPhotos(existing.photos, existing.photoPath, existing.imageUrl);
-      for (const photo of photos) this.removePhotoFileIfUnreferenced(photo, id);
+    if (result.changes > 0) {
+      this.db.prepare("DELETE FROM thermomix_conversions WHERE recipe_id = ?").run(id);
+      if (existing) {
+        const photos = resolveStoredPhotos(existing.photos, existing.photoPath, existing.imageUrl);
+        for (const photo of photos) this.removePhotoFileIfUnreferenced(photo, id);
+      }
     }
     return result.changes > 0;
   }
@@ -462,6 +521,293 @@ export class RecipeStore {
       )
       .run("cardThemes", JSON.stringify(result.themes));
     return result.themes;
+  }
+
+  getThermomixSettings(): ThermomixSettings {
+    const row = this.db
+      .prepare("SELECT value FROM settings WHERE key = ?")
+      .get(THERMOMIX_SETTINGS_KEY) as { value: string } | undefined;
+    if (!row) return normaliseStoredThermomixSettings(undefined);
+    try {
+      return normaliseStoredThermomixSettings(JSON.parse(row.value));
+    } catch {
+      return normaliseStoredThermomixSettings(undefined);
+    }
+  }
+
+  setThermomixSettings(settings: ThermomixSettings): ThermomixSettings {
+    const normalised = normaliseStoredThermomixSettings(settings);
+    this.db
+      .prepare(
+        `INSERT INTO settings (key, value) VALUES (?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value`
+      )
+      .run(THERMOMIX_SETTINGS_KEY, JSON.stringify(normalised));
+    return normalised;
+  }
+
+  private thermomixSecretSettingKey(
+    key: "aiApiKey" | "reviewerApiKey" | "cookidooPassword"
+  ): string {
+    if (key === "aiApiKey") return THERMOMIX_AI_KEY_SETTING;
+    if (key === "reviewerApiKey") return THERMOMIX_REVIEWER_AI_KEY_SETTING;
+    return THERMOMIX_COOKIDOO_PASSWORD_SETTING;
+  }
+
+  getThermomixSecret(key: "aiApiKey" | "reviewerApiKey" | "cookidooPassword"): string | null {
+    const settingKey = this.thermomixSecretSettingKey(key);
+    const row = this.db.prepare("SELECT value FROM settings WHERE key = ?").get(settingKey) as
+      { value: string } | undefined;
+    return row?.value ? row.value : null;
+  }
+
+  setThermomixSecret(key: "aiApiKey" | "reviewerApiKey" | "cookidooPassword", value: string): void {
+    const settingKey = this.thermomixSecretSettingKey(key);
+    this.db
+      .prepare(
+        `INSERT INTO settings (key, value) VALUES (?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value`
+      )
+      .run(settingKey, value);
+  }
+
+  deleteThermomixSecret(key: "aiApiKey" | "reviewerApiKey" | "cookidooPassword"): void {
+    const settingKey = this.thermomixSecretSettingKey(key);
+    this.db.prepare("DELETE FROM settings WHERE key = ?").run(settingKey);
+  }
+
+  getThermomixConversion(recipeId: string, model: ThermomixModel): ThermomixConversion | null {
+    const row = this.db
+      .prepare("SELECT * FROM thermomix_conversions WHERE recipe_id = ? AND model = ?")
+      .get(recipeId, model) as
+      | {
+          recipe_id: string;
+          model: string;
+          data: string;
+          recipe_hash: string;
+          prompt_version: string;
+          profile_version: string;
+          library_version: string;
+          reviewer_key?: string;
+          reviewer_prompt_version?: string;
+          ai_provider: string;
+          ai_model: string;
+          edited_by_user: number;
+          created_at: string;
+          updated_at: string;
+        }
+      | undefined;
+    if (!row) return null;
+    let steps: ThermomixStepSetting[] = [];
+    let reviewer: ThermomixReviewerOutcome | undefined;
+    try {
+      const parsed = JSON.parse(row.data) as {
+        steps?: ThermomixStepSetting[];
+        reviewer?: ThermomixReviewerOutcome;
+      };
+      if (Array.isArray(parsed.steps)) steps = stripMarkdownFromConversionSteps(parsed.steps);
+      if (parsed.reviewer && typeof parsed.reviewer === "object") reviewer = parsed.reviewer;
+    } catch {
+      return null;
+    }
+    return {
+      recipeId: row.recipe_id,
+      model: row.model as ThermomixModel,
+      steps,
+      recipeHash: row.recipe_hash,
+      promptVersion: row.prompt_version,
+      profileVersion: row.profile_version,
+      libraryVersion: row.library_version,
+      reviewerKey: row.reviewer_key ?? "",
+      reviewerPromptVersion: row.reviewer_prompt_version ?? "",
+      ...(reviewer ? { reviewer } : {}),
+      aiProvider: row.ai_provider as ThermomixProvider,
+      aiModel: row.ai_model,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+      editedByUser: Boolean(row.edited_by_user),
+    };
+  }
+
+  saveThermomixConversion(input: {
+    recipeId: string;
+    model: ThermomixModel;
+    steps: ThermomixStepSetting[];
+    recipeHash: string;
+    promptVersion: string;
+    profileVersion: string;
+    libraryVersion: string;
+    reviewerKey?: string;
+    reviewerPromptVersion?: string;
+    reviewer?: ThermomixReviewerOutcome;
+    aiProvider: ThermomixProvider;
+    aiModel: string;
+    editedByUser: boolean;
+  }): ThermomixConversion {
+    const existing = this.getThermomixConversion(input.recipeId, input.model);
+    const now = new Date().toISOString();
+    const createdAt = existing?.createdAt ?? now;
+    const reviewerKey = input.reviewerKey ?? "";
+    const reviewerPromptVersion = input.reviewerPromptVersion ?? "";
+    this.db
+      .prepare(
+        `INSERT INTO thermomix_conversions
+          (recipe_id, model, data, recipe_hash, prompt_version, profile_version, library_version, reviewer_key, reviewer_prompt_version, ai_provider, ai_model, edited_by_user, created_at, updated_at)
+         VALUES (@recipe_id, @model, @data, @recipe_hash, @prompt_version, @profile_version, @library_version, @reviewer_key, @reviewer_prompt_version, @ai_provider, @ai_model, @edited_by_user, @created_at, @updated_at)
+         ON CONFLICT(recipe_id, model) DO UPDATE SET
+           data = excluded.data,
+           recipe_hash = excluded.recipe_hash,
+           prompt_version = excluded.prompt_version,
+           profile_version = excluded.profile_version,
+           library_version = excluded.library_version,
+           reviewer_key = excluded.reviewer_key,
+           reviewer_prompt_version = excluded.reviewer_prompt_version,
+           ai_provider = excluded.ai_provider,
+           ai_model = excluded.ai_model,
+           edited_by_user = excluded.edited_by_user,
+           updated_at = excluded.updated_at`
+      )
+      .run({
+        recipe_id: input.recipeId,
+        model: input.model,
+        data: JSON.stringify({
+          steps: input.steps,
+          ...(input.reviewer ? { reviewer: input.reviewer } : {}),
+        }),
+        recipe_hash: input.recipeHash,
+        prompt_version: input.promptVersion,
+        profile_version: input.profileVersion,
+        library_version: input.libraryVersion,
+        reviewer_key: reviewerKey,
+        reviewer_prompt_version: reviewerPromptVersion,
+        ai_provider: input.aiProvider,
+        ai_model: input.aiModel,
+        edited_by_user: input.editedByUser ? 1 : 0,
+        created_at: createdAt,
+        updated_at: now,
+      });
+    return {
+      ...input,
+      reviewerKey,
+      reviewerPromptVersion,
+      steps: input.steps.map((step) => ({ ...step })),
+      createdAt,
+      updatedAt: now,
+    };
+  }
+
+  deleteThermomixConversionsForRecipe(recipeId: string): number {
+    const result = this.db
+      .prepare("DELETE FROM thermomix_conversions WHERE recipe_id = ?")
+      .run(recipeId);
+    return result.changes;
+  }
+
+  listThermomixOverrides(): ThermomixOverride[] {
+    const rows = this.db
+      .prepare("SELECT * FROM thermomix_overrides ORDER BY technique_id, model")
+      .all() as Array<{
+      technique_id: string;
+      model: string;
+      data: string;
+      created_at: string;
+      updated_at: string;
+    }>;
+    const overrides: ThermomixOverride[] = [];
+    for (const row of rows) {
+      try {
+        const parsed = JSON.parse(row.data) as { settings?: ThermomixTechniqueSetting };
+        overrides.push({
+          techniqueId: row.technique_id,
+          model: row.model as ThermomixModel,
+          settings: parsed.settings ?? {},
+          createdAt: row.created_at,
+          updatedAt: row.updated_at,
+        });
+      } catch {
+        // Ignore a damaged override row; seeds stay usable.
+      }
+    }
+    return overrides;
+  }
+
+  saveThermomixOverride(
+    techniqueId: string,
+    model: ThermomixModel,
+    settings: ThermomixTechniqueSetting
+  ): ThermomixOverride {
+    const existing = this.db
+      .prepare("SELECT created_at FROM thermomix_overrides WHERE technique_id = ? AND model = ?")
+      .get(techniqueId, model) as { created_at: string } | undefined;
+    const now = new Date().toISOString();
+    const createdAt = existing?.created_at ?? now;
+    this.db
+      .prepare(
+        `INSERT INTO thermomix_overrides (technique_id, model, data, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(technique_id, model) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`
+      )
+      .run(techniqueId, model, JSON.stringify({ settings }), createdAt, now);
+    return { techniqueId, model, settings: { ...settings }, createdAt, updatedAt: now };
+  }
+
+  deleteThermomixOverride(techniqueId: string, model: ThermomixModel): boolean {
+    const result = this.db
+      .prepare("DELETE FROM thermomix_overrides WHERE technique_id = ? AND model = ?")
+      .run(techniqueId, model);
+    return result.changes > 0;
+  }
+
+  listThermomixCustomTechniques(): ThermomixCustomTechnique[] {
+    const rows = this.db
+      .prepare("SELECT * FROM thermomix_custom_techniques ORDER BY created_at, id")
+      .all() as Array<{ id: string; label: string; data: string }>;
+    const techniques: ThermomixCustomTechnique[] = [];
+    for (const row of rows) {
+      try {
+        const parsed = JSON.parse(row.data) as Omit<
+          ThermomixCustomTechnique,
+          "id" | "label" | "status"
+        >;
+        techniques.push({
+          id: row.id,
+          label: row.label,
+          status: "custom",
+          models: parsed.models ?? [],
+          settings: parsed.settings ?? {},
+          createdAt: parsed.createdAt,
+          updatedAt: parsed.updatedAt,
+        });
+      } catch {
+        // Ignore a damaged custom technique row.
+      }
+    }
+    return techniques;
+  }
+
+  saveThermomixCustomTechnique(technique: ThermomixCustomTechnique): ThermomixCustomTechnique {
+    this.db
+      .prepare(
+        `INSERT INTO thermomix_custom_techniques (id, label, data, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           label = excluded.label,
+           data = excluded.data,
+           updated_at = excluded.updated_at`
+      )
+      .run(
+        technique.id,
+        technique.label,
+        JSON.stringify(technique),
+        technique.createdAt,
+        technique.updatedAt
+      );
+    return technique;
+  }
+
+  deleteThermomixCustomTechnique(id: string): boolean {
+    const result = this.db.prepare("DELETE FROM thermomix_custom_techniques WHERE id = ?").run(id);
+    return result.changes > 0;
   }
 
   exportAll(): ExportPayload {

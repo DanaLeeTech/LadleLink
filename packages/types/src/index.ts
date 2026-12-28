@@ -162,6 +162,7 @@ export interface Ingredient {
 export * from "./photos.js";
 export * from "./sections.js";
 export * from "./card-themes.js";
+export * from "./thermomix.js";
 import type { RecipeSection } from "./sections.js";
 import type { RecipeCardTheme } from "./card-themes.js";
 

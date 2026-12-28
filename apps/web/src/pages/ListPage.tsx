@@ -99,13 +99,18 @@ export function ListPage() {
             <li key={recipe.id}>
               <Link to={`/recipes/${recipe.id}`}>
                 <span className="recipe-list-main">
-                  {showThumb && cover && (
+                  {showThumb && cover ? (
                     <img
                       className="recipe-list-thumb"
                       src={cover}
                       alt=""
                       loading="lazy"
                       onError={() => setFailedThumbs((prev) => new Set(prev).add(cover))}
+                    />
+                  ) : (
+                    <span
+                      className="recipe-list-thumb recipe-list-thumb-placeholder"
+                      aria-hidden="true"
                     />
                   )}
                   <span className="recipe-list-title">{recipe.title}</span>

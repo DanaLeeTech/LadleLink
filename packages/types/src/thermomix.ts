@@ -1,0 +1,524 @@
+export const THERMOMIX_MODELS = ["TM31", "TM5", "TM6", "TM7"] as const;
+export type ThermomixModel = (typeof THERMOMIX_MODELS)[number];
+
+export function isThermomixModel(value: unknown): value is ThermomixModel {
+  return typeof value === "string" && (THERMOMIX_MODELS as readonly string[]).includes(value);
+}
+
+export type ThermomixProvider =
+  "openai" | "openrouter" | "anthropic" | "abacus" | "openai-compatible";
+
+export const THERMOMIX_PROVIDERS: readonly ThermomixProvider[] = [
+  "openai",
+  "openrouter",
+  "anthropic",
+  "abacus",
+  "openai-compatible",
+];
+
+export function isThermomixProvider(value: unknown): value is ThermomixProvider {
+  return typeof value === "string" && (THERMOMIX_PROVIDERS as readonly string[]).includes(value);
+}
+
+export const THERMOMIX_PROVIDER_LABELS: Record<ThermomixProvider, string> = {
+  openai: "OpenAI",
+  openrouter: "OpenRouter",
+  anthropic: "Anthropic",
+  abacus: "Abacus.AI",
+  "openai-compatible": "OpenAI-compatible (custom base URL)",
+};
+
+/** Abacus.AI RouteLLM self-serve API; enterprise workspaces use their own base URL. */
+export const THERMOMIX_ABACUS_BASE_URL = "https://routellm.abacus.ai/v1";
+
+/** Cheap small defaults; every provider's model stays editable in Settings. */
+export const THERMOMIX_DEFAULT_MODELS: Record<ThermomixProvider, string> = {
+  openai: "gpt-4o-mini",
+  openrouter: "openai/gpt-4o-mini",
+  anthropic: "claude-3-5-haiku-latest",
+  abacus: "gpt-4o-mini",
+  "openai-compatible": "gpt-4o-mini",
+};
+
+/** Abacus.AI auto-router models change the underlying model per request, so never pin them. */
+export const THERMOMIX_ABACUS_ROUTER_MODELS = [
+  "route-llm",
+  "route-llm-code",
+  "route-llm-code-low",
+] as const;
+
+export const THERMOMIX_ACCESSORY_IDS = [
+  "mixing_bowl",
+  "mixing_knife",
+  "lid",
+  "measuring_cup",
+  "lid_cap",
+  "spatula",
+  "butterfly",
+  "simmering_basket",
+  "varoma",
+  "dough_blade",
+  "extra_mixing_bowl_tm6",
+  "extra_mixing_bowl_tm7",
+  "cutter_tm6",
+  "cutter_plus_tm6",
+  "sensor",
+  "spiralizer_tm6",
+  "blade_cover_peeler",
+] as const;
+
+export type ThermomixAccessoryId = (typeof THERMOMIX_ACCESSORY_IDS)[number];
+
+export interface ThermomixAccessoryDefinition {
+  id: ThermomixAccessoryId;
+  label: string;
+  kind: "standard" | "optional";
+  models: readonly ThermomixModel[];
+  fallback?: string;
+}
+
+/**
+ * Standard contents verified against Vorwerk manuals/support pages:
+ * TM31/TM5 manuals and Vorwerk Canada TM6 / US TM7 included-accessory lists.
+ * Optional accessories verified against the Vorwerk UK accessories listing.
+ */
+export const THERMOMIX_ACCESSORIES: readonly ThermomixAccessoryDefinition[] = [
+  {
+    id: "mixing_bowl",
+    label: "Mixing bowl",
+    kind: "standard",
+    models: THERMOMIX_MODELS,
+    fallback: "A Thermomix mixing bowl is required for machine steps.",
+  },
+  {
+    id: "mixing_knife",
+    label: "Mixing knife",
+    kind: "standard",
+    models: THERMOMIX_MODELS,
+    fallback: "A mixing knife is required for machine steps.",
+  },
+  {
+    id: "lid",
+    label: "Lid",
+    kind: "standard",
+    models: THERMOMIX_MODELS,
+    fallback: "A lid is required for machine cooking steps.",
+  },
+  {
+    id: "measuring_cup",
+    label: "Measuring cup",
+    kind: "standard",
+    models: THERMOMIX_MODELS,
+    fallback:
+      "Place the simmering basket on the lid instead of the measuring cup as a splash guard.",
+  },
+  {
+    id: "lid_cap",
+    label: "Lid cap",
+    kind: "standard",
+    models: ["TM7"],
+    fallback: "Use the measuring cup instead of the lid cap.",
+  },
+  {
+    id: "spatula",
+    label: "Spatula",
+    kind: "standard",
+    models: THERMOMIX_MODELS,
+    fallback: "Use a regular heat-safe spatula instead of the Thermomix spatula.",
+  },
+  {
+    id: "butterfly",
+    label: "Butterfly whisk",
+    kind: "standard",
+    models: THERMOMIX_MODELS,
+    fallback: "Whisk by hand with a balloon whisk or hand mixer instead.",
+  },
+  {
+    id: "simmering_basket",
+    label: "Simmering basket",
+    kind: "standard",
+    models: THERMOMIX_MODELS,
+    fallback: "Use the Varoma or a stovetop sieve/steamer basket instead, or cook by hand.",
+  },
+  {
+    id: "varoma",
+    label: "Varoma",
+    kind: "standard",
+    models: THERMOMIX_MODELS,
+    fallback: "Steam on the stovetop in a steamer basket or saucepan instead of the Varoma.",
+  },
+  {
+    id: "dough_blade",
+    label: "Dough blade (kneading knife)",
+    kind: "optional",
+    models: ["TM5", "TM6", "TM7"],
+  },
+  {
+    id: "extra_mixing_bowl_tm6",
+    label: "Extra mixing bowl (TM6)",
+    kind: "optional",
+    models: ["TM6"],
+  },
+  {
+    id: "extra_mixing_bowl_tm7",
+    label: "Extra mixing bowl (TM7)",
+    kind: "optional",
+    models: ["TM7"],
+  },
+  {
+    id: "cutter_tm6",
+    label: "Cutter (TM5/TM6)",
+    kind: "optional",
+    models: ["TM5", "TM6"],
+  },
+  {
+    id: "cutter_plus_tm6",
+    label: "Cutter Plus (TM6)",
+    kind: "optional",
+    models: ["TM6"],
+  },
+  {
+    id: "sensor",
+    label: "Sensor",
+    kind: "optional",
+    models: ["TM6", "TM7"],
+  },
+  {
+    id: "spiralizer_tm6",
+    label: "Spiralizer (TM6)",
+    kind: "optional",
+    models: ["TM6"],
+  },
+  {
+    id: "blade_cover_peeler",
+    label: "Blade cover & peeler (TM7)",
+    kind: "optional",
+    models: ["TM7"],
+  },
+];
+
+export function defaultThermomixAccessories(
+  model: ThermomixModel = "TM7"
+): Record<ThermomixAccessoryId, boolean> {
+  const owned = {} as Record<ThermomixAccessoryId, boolean>;
+  for (const accessory of THERMOMIX_ACCESSORIES) {
+    const compatible = accessory.models.includes(model);
+    owned[accessory.id] = compatible && accessory.kind === "standard";
+  }
+  return owned;
+}
+
+export type ThermomixAccessoriesOwned = Record<ThermomixAccessoryId, boolean>;
+
+export interface ThermomixSettings {
+  enabled: boolean;
+  defaultModel: ThermomixModel;
+  aiProvider: ThermomixProvider;
+  aiModel: string;
+  aiBaseUrl?: string;
+  cookidooEnabled: boolean;
+  cookidooCountry: string;
+  cookidooLanguage: string;
+  cookidooEmail?: string;
+  reviewer: ThermomixReviewerSettings;
+  accessories: ThermomixAccessoriesOwned;
+}
+
+export interface ThermomixSecretState {
+  saved: boolean;
+  last4?: string;
+}
+
+export const THERMOMIX_AI_TEST_CODES = [
+  "ok",
+  "no_key",
+  "key_rejected",
+  "model_not_found",
+  "network_timeout",
+  "provider_error",
+] as const;
+
+export type ThermomixAiTestCode = (typeof THERMOMIX_AI_TEST_CODES)[number];
+
+export function isThermomixAiTestCode(value: unknown): value is ThermomixAiTestCode {
+  return (
+    typeof value === "string" && (THERMOMIX_AI_TEST_CODES as readonly string[]).includes(value)
+  );
+}
+
+/** Structured result of POST /api/thermomix/ai/test; never contains the key. */
+export interface ThermomixAiTestResult {
+  ok: boolean;
+  code: ThermomixAiTestCode;
+  message: string;
+  provider: ThermomixProvider;
+  model: string;
+}
+
+export interface ThermomixSettingsResponse extends ThermomixSettings {
+  aiApiKey: ThermomixSecretState;
+  cookidooPassword: ThermomixSecretState;
+  reviewerApiKey: ThermomixSecretState;
+}
+
+export const DEFAULT_THERMOMIX_SETTINGS: ThermomixSettings = {
+  enabled: false,
+  defaultModel: "TM7",
+  aiProvider: "openrouter",
+  aiModel: THERMOMIX_DEFAULT_MODELS.openrouter,
+  aiBaseUrl: "",
+  cookidooEnabled: false,
+  cookidooCountry: "au",
+  cookidooLanguage: "en-AU",
+  cookidooEmail: "",
+  reviewer: {
+    enabled: false,
+    provider: "openrouter",
+    model: THERMOMIX_DEFAULT_MODELS.openrouter,
+    baseUrl: "",
+    useMainKey: true,
+  },
+  accessories: /* @__PURE__ */ defaultThermomixAccessories("TM7"),
+};
+
+export type ThermomixFlagSeverity = "info" | "warning" | "error";
+
+export interface ThermomixFlag {
+  code: string;
+  severity: ThermomixFlagSeverity;
+  message: string;
+}
+
+export type ThermomixSpeed =
+  "spoon" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "10" | "turbo" | "dough";
+
+export interface ThermomixSubStepSetting {
+  techniqueId: string;
+  timeSec?: number;
+  temperature?: number | "varoma";
+  speed?: string;
+  reverse?: boolean;
+  mode?: string;
+  accessory?: string;
+  turboPulseSec?: number;
+  text?: string;
+  note?: string;
+  flags: ThermomixFlag[];
+}
+
+export interface ThermomixStepSetting {
+  stepIndex: number;
+  /** Cookidoo-style converted instruction text; absent on legacy 1:1 conversions. */
+  text?: string;
+  /** Zero-based recipe.steps indexes this converted step covers (2+ when steps are combined). */
+  sourceStepIndexes?: number[];
+  /** True when a prep step was moved to the start of the converted steps. */
+  reordered?: boolean;
+  techniqueId: string | null;
+  timeSec?: number;
+  temperature?: number | "varoma";
+  speed?: string;
+  reverse?: boolean;
+  mode?: string;
+  accessory?: string;
+  turboPulseSec?: number;
+  /** Recipe ingredient indexes used in this step (from AI output; used by Cookidoo push later). */
+  ingredientRefs?: number[];
+  note?: string;
+  /** Optional Varoma or simmering-basket opportunity while the bowl cooks. */
+  varomaSuggestion?: string;
+  /** Optional bowl cleaning reminder before this step. */
+  cleaningNote?: string;
+  /** Extra Thermomix actions for a multi-action recipe step, in order. */
+  subSteps?: ThermomixSubStepSetting[];
+  flags: ThermomixFlag[];
+}
+
+/** Recipe step indexes a converted step maps to; legacy 1:1 conversions fall back to [stepIndex]. */
+export function thermomixSourceStepIndexes(
+  step: Pick<ThermomixStepSetting, "stepIndex" | "sourceStepIndexes">
+): number[] {
+  const raw =
+    Array.isArray(step.sourceStepIndexes) && step.sourceStepIndexes.length > 0
+      ? step.sourceStepIndexes
+      : [step.stepIndex];
+  const cleaned = [...new Set(raw.filter((value) => Number.isInteger(value) && value >= 0))].sort(
+    (a, b) => a - b
+  );
+  return cleaned.length ? cleaned : [Math.max(0, step.stepIndex)];
+}
+
+export type ThermomixReviewerField =
+  | "techniqueId"
+  | "timeSec"
+  | "temperature"
+  | "speed"
+  | "reverse"
+  | "mode"
+  | "accessory"
+  | "turboPulseSec"
+  | "ingredientRefs"
+  | "note"
+  | "varomaSuggestion"
+  | "cleaningNote"
+  | "subSteps"
+  | "flags";
+
+export type ThermomixReviewerSnapshot = Partial<Pick<ThermomixStepSetting, ThermomixReviewerField>>;
+
+export interface ThermomixReviewerChange {
+  stepIndex: number;
+  fields: ThermomixReviewerField[];
+  /** Values before the reviewer changed the step, so each change can be undone. */
+  draft: ThermomixReviewerSnapshot;
+  reason: string;
+}
+
+export type ThermomixReviewerStatus = "off" | "applied" | "skipped" | "failed";
+
+export interface ThermomixReviewerOutcome {
+  status: ThermomixReviewerStatus;
+  message?: string;
+  provider?: ThermomixProvider;
+  model?: string;
+  changes: ThermomixReviewerChange[];
+}
+
+export interface ThermomixReviewerSettings {
+  enabled: boolean;
+  provider: ThermomixProvider;
+  model: string;
+  baseUrl?: string;
+  /** true = reuse the main AI provider's saved key; false = use the reviewer's own key. */
+  useMainKey: boolean;
+}
+
+/** Technique defaults (one model) shared by the seed library, overrides and custom techniques. */
+export interface ThermomixTechniqueSetting {
+  timeSec?: number;
+  temperature?: number | "varoma";
+  speed?: string;
+  reverse?: boolean;
+  mode?: string;
+  accessory?: string;
+  turboPulseSec?: number;
+}
+
+export interface ThermomixOverride {
+  techniqueId: string;
+  model: ThermomixModel;
+  settings: ThermomixTechniqueSetting;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ThermomixCustomTechnique {
+  id: string;
+  label: string;
+  models: ThermomixModel[];
+  settings: Partial<Record<ThermomixModel, ThermomixTechniqueSetting>>;
+  status: "custom";
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ThermomixConversion {
+  recipeId: string;
+  model: ThermomixModel;
+  steps: ThermomixStepSetting[];
+  recipeHash: string;
+  promptVersion: string;
+  profileVersion: string;
+  libraryVersion: string;
+  reviewerKey?: string;
+  reviewerPromptVersion?: string;
+  reviewer?: ThermomixReviewerOutcome;
+  aiProvider: ThermomixProvider;
+  aiModel: string;
+  createdAt: string;
+  updatedAt: string;
+  editedByUser: boolean;
+}
+
+export interface ThermomixConversionDraft {
+  recipeId?: string;
+  model: ThermomixModel;
+  steps: ThermomixStepSetting[];
+  recipeHash?: string;
+  flags: ThermomixFlag[];
+  promptVersion: string;
+  profileVersion: string;
+  libraryVersion: string;
+  reviewer?: ThermomixReviewerOutcome;
+  aiProvider: ThermomixProvider;
+  aiModel: string;
+  cached?: boolean;
+}
+
+/** Plain-text settings snippet such as `5 min/120°C/speed 1/reverse`. */
+export function formatThermomixSnippet(
+  setting: Partial<
+    Pick<
+      ThermomixStepSetting,
+      "timeSec" | "temperature" | "speed" | "reverse" | "mode" | "accessory"
+    >
+  >
+): string {
+  const parts: string[] = [];
+  if (typeof setting.timeSec === "number" && Number.isFinite(setting.timeSec)) {
+    const total = Math.max(0, Math.round(setting.timeSec));
+    if (total >= 60) {
+      const minutes = Math.floor(total / 60);
+      const seconds = total % 60;
+      parts.push(seconds ? `${minutes} min ${seconds} sec` : `${minutes} min`);
+    } else {
+      parts.push(`${total} sec`);
+    }
+  }
+  if (setting.temperature === "varoma") parts.push("Varoma");
+  else if (typeof setting.temperature === "number") parts.push(`${setting.temperature}°C`);
+  if (setting.speed) parts.push(`speed ${setting.speed}`);
+  if (setting.reverse) parts.push("reverse");
+  if (setting.mode) parts.push(`mode ${setting.mode}`);
+  if (setting.accessory) parts.push(`accessory ${setting.accessory}`);
+  return parts.join("/");
+}
+
+/** Original step text with a trailing settings snippet, as used on Cookidoo and copied recipes. */
+export function formatThermomixStepText(
+  stepText: string,
+  setting: Partial<
+    Pick<
+      ThermomixStepSetting,
+      "timeSec" | "temperature" | "speed" | "reverse" | "mode" | "accessory"
+    >
+  >
+): string {
+  const base = stepText.trim();
+  const snippet = formatThermomixSnippet(setting);
+  if (!snippet) return base;
+  return base ? `${base} (${snippet})` : snippet;
+}
+
+/** Locate the settings snippet inside `formatThermomixStepText` for annotation offsets. */
+export function thermomixSnippetPosition(
+  stepText: string,
+  setting: Partial<
+    Pick<
+      ThermomixStepSetting,
+      "timeSec" | "temperature" | "speed" | "reverse" | "mode" | "accessory"
+    >
+  >
+): { text: string; snippet: string; offset: number; length: number } {
+  const base = stepText.trim();
+  const snippet = formatThermomixSnippet(setting);
+  if (!snippet) return { text: base, snippet, offset: -1, length: 0 };
+  const prefix = base ? `${base} (` : "";
+  const suffix = base ? ")" : "";
+  return {
+    text: `${prefix}${snippet}${suffix}`,
+    snippet,
+    offset: prefix.length,
+    length: snippet.length,
+  };
+}

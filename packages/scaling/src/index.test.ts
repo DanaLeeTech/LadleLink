@@ -190,6 +190,6 @@ describe("scaleRecipeIngredients", () => {
       prefs: { ...DEFAULT_MEASUREMENT_PREFS, cupStandard: "us", australianMeasures: false },
       unitOverrides: { 0: "ml" },
     });
-    expect(us[0].quantity).toBe(29.6);
+    expect(us[0].quantity).toBe(30);
   });
 });

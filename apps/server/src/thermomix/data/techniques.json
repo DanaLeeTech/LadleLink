@@ -1,0 +1,1673 @@
+{
+  "schemaVersion": 1,
+  "libraryVersion": "2026-12-26.1",
+  "notes": "status 'verified' = stated in an official Vorwerk/Thermomix source; 'typical' = typical Thermomix practice from secondary sources or common recipe usage, safe to seed but editable; 'UNVERIFIED' = uncertain, flag in UI. Settings are per model; a technique absent for a model is unavailable there. The AI picks a technique id per step and fills amount/time where the recipe gives it; it must not invent settings.",
+  "techniques": [
+    {
+      "id": "chop_coarse",
+      "label": "Chop coarsely",
+      "description": "Roughly chop vegetables, herbs or nuts in short bursts.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "timeSec": 5,
+          "speed": "5",
+          "reverse": false
+        },
+        "TM5": {
+          "timeSec": 5,
+          "speed": "5",
+          "reverse": false
+        },
+        "TM6": {
+          "timeSec": 5,
+          "speed": "5",
+          "reverse": false
+        },
+        "TM7": {
+          "timeSec": 5,
+          "speed": "5",
+          "reverse": false
+        }
+      },
+      "basis": "Cheat sheet: speeds 4–6 chop (e.g. onions, carrots). Time is a typical starting point, not from the source.",
+      "status": "typical",
+      "sources": [
+        "https://cdn.shopify.com/s/files/1/2522/7200/files/TM_Speed_And_Temp_Cheat_Sheet.pdf?v=1636093977"
+      ],
+      "notes": "Onions: 3–5 sec/speed 5 (official AU recipes and consultant guide). Scale time up for larger amounts; repeat and check."
+    },
+    {
+      "id": "chop_fine",
+      "label": "Chop finely",
+      "description": "Chop more finely by running longer or faster.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "timeSec": 10,
+          "speed": "7",
+          "reverse": false
+        },
+        "TM5": {
+          "timeSec": 10,
+          "speed": "7",
+          "reverse": false
+        },
+        "TM6": {
+          "timeSec": 10,
+          "speed": "7",
+          "reverse": false
+        },
+        "TM7": {
+          "timeSec": 10,
+          "speed": "7",
+          "reverse": false
+        }
+      },
+      "basis": "Speeds 4–10 are mixing/blending/chopping (manuals). Exact pairing is typical, not official.",
+      "status": "typical",
+      "sources": [
+        "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf",
+        "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/TM6_digital_manual_MAU_-Australian-and-Chinese.pdf"
+      ]
+    },
+    {
+      "id": "pulse_chop",
+      "label": "Pulse chop (Turbo)",
+      "description": "Coarsely chop larger quantities or hard pieces with short Turbo pulses.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "speed": "turbo",
+          "reverse": false,
+          "turboPulseSec": 1
+        },
+        "TM5": {
+          "speed": "turbo",
+          "reverse": false,
+          "turboPulseSec": 1
+        },
+        "TM6": {
+          "speed": "turbo",
+          "reverse": false,
+          "turboPulseSec": 1
+        },
+        "TM7": {
+          "speed": "turbo",
+          "reverse": false,
+          "turboPulseSec": 1
+        }
+      },
+      "basis": "Manuals and Cookidoo: Turbo in 0.5, 1 or 2 s pulses; 1–2 s pulses are common in official recipes, 3–4 times for coarse, even chopping.",
+      "status": "verified",
+      "sources": [
+        "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf",
+        "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/TM6_digital_manual_MAU_-Australian-and-Chinese.pdf",
+        "https://cookidoo.com.au/foundation/en-AU/articles/blend-and-turbo-mode"
+      ],
+      "notes": "Use 1–2 s Turbo pulses. Never Turbo hot contents above 60 °C or right after a step heated the bowl above 60 °C."
+    },
+    {
+      "id": "grate",
+      "label": "Grate",
+      "description": "Grate hard cheese, chocolate or vegetables.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "timeSec": 10,
+          "speed": "9",
+          "reverse": false
+        },
+        "TM5": {
+          "timeSec": 10,
+          "speed": "9",
+          "reverse": false
+        },
+        "TM6": {
+          "timeSec": 10,
+          "speed": "9",
+          "reverse": false
+        },
+        "TM7": {
+          "timeSec": 10,
+          "speed": "9",
+          "reverse": false
+        }
+      },
+      "basis": "Cheat sheet groups speed 7–10 & Turbo for chopping hard ingredients (e.g. hard cheeses). Exact pairing typical.",
+      "status": "typical",
+      "sources": [
+        "https://cdn.shopify.com/s/files/1/2522/7200/files/TM_Speed_And_Temp_Cheat_Sheet.pdf?v=1636093977"
+      ]
+    },
+    {
+      "id": "mill_grind",
+      "label": "Mill or grind",
+      "description": "Grind grains, sugar, spices or coffee to a powder.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "timeSec": 60,
+          "speed": "10",
+          "reverse": false
+        },
+        "TM5": {
+          "timeSec": 60,
+          "speed": "10",
+          "reverse": false
+        },
+        "TM6": {
+          "timeSec": 60,
+          "speed": "10",
+          "reverse": false
+        },
+        "TM7": {
+          "timeSec": 60,
+          "speed": "10",
+          "reverse": false
+        }
+      },
+      "basis": "Cheat sheet: speed 7–10 & Turbo grind or mill (e.g. sugar, wheat, coffee). Time typical.",
+      "status": "typical",
+      "sources": [
+        "https://cdn.shopify.com/s/files/1/2522/7200/files/TM_Speed_And_Temp_Cheat_Sheet.pdf?v=1636093977"
+      ],
+      "notes": "Bowl must be dry."
+    },
+    {
+      "id": "blend_smooth",
+      "label": "Blend smooth",
+      "description": "Blend soups, smoothies or sauces smooth.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "timeSec": 60,
+          "speed": "8",
+          "reverse": false
+        },
+        "TM5": {
+          "timeSec": 60,
+          "speed": "8",
+          "reverse": false
+        },
+        "TM6": {
+          "timeSec": 30,
+          "speed": "8",
+          "reverse": false,
+          "mode": "blend"
+        },
+        "TM7": {
+          "timeSec": 30,
+          "speed": "8",
+          "reverse": false,
+          "mode": "blend"
+        }
+      },
+      "basis": "Cookidoo: Blend mode preset 30 s, ramping from speed 5 to 6–8 (TM6). Manual blend on other models is typical.",
+      "status": "typical",
+      "sources": [
+        "https://cookidoo.com.au/foundation/en-AU/articles/blend-and-turbo-mode",
+        "https://cdn.shopify.com/s/files/1/2522/7200/files/TM_Speed_And_Temp_Cheat_Sheet.pdf?v=1636093977"
+      ]
+    },
+    {
+      "id": "puree",
+      "label": "Purée",
+      "description": "Purée cooked vegetables or fruit.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "timeSec": 30,
+          "speed": "7",
+          "reverse": false
+        },
+        "TM5": {
+          "timeSec": 30,
+          "speed": "7",
+          "reverse": false
+        },
+        "TM6": {
+          "timeSec": 30,
+          "speed": "7",
+          "reverse": false
+        },
+        "TM7": {
+          "timeSec": 30,
+          "speed": "7",
+          "reverse": false
+        }
+      },
+      "basis": "Cookidoo Blend mode target speed 6–8. Time typical.",
+      "status": "typical",
+      "sources": [
+        "https://cookidoo.com.au/foundation/en-AU/articles/blend-and-turbo-mode"
+      ]
+    },
+    {
+      "id": "mix_combine",
+      "label": "Mix or combine",
+      "description": "Combine ingredients without chopping.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "timeSec": 20,
+          "speed": "3",
+          "reverse": false
+        },
+        "TM5": {
+          "timeSec": 20,
+          "speed": "3",
+          "reverse": false
+        },
+        "TM6": {
+          "timeSec": 20,
+          "speed": "3",
+          "reverse": false
+        },
+        "TM7": {
+          "timeSec": 20,
+          "speed": "3",
+          "reverse": false
+        }
+      },
+      "basis": "Manuals: speeds 1–3 for gentle stirring. Time typical.",
+      "status": "typical",
+      "sources": [
+        "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf",
+        "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/TM6_digital_manual_MAU_-Australian-and-Chinese.pdf"
+      ]
+    },
+    {
+      "id": "mix_batter",
+      "label": "Mix cake or muffin batter",
+      "description": "Mix cake, muffin or pancake batter quickly without overworking the flour.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "timeSec": 20,
+          "speed": "3",
+          "reverse": false
+        },
+        "TM5": {
+          "timeSec": 20,
+          "speed": "3",
+          "reverse": false
+        },
+        "TM6": {
+          "timeSec": 20,
+          "speed": "3",
+          "reverse": false
+        },
+        "TM7": {
+          "timeSec": 20,
+          "speed": "3",
+          "reverse": false
+        }
+      },
+      "basis": "Alyce Alexandra cake conversion: mix dry ingredients 20 s/speed 3, never above speed 3 once flour is in; My Thermomix Adventures: batters mix in a few seconds on speeds 2–5.",
+      "status": "typical",
+      "sources": [
+        "https://www.alycealexandra.com/blogs/free-recipes/converting-cake-recipes-to-your-thermomix-machine-or-thermo-cooker",
+        "https://mythermomixadventures.com/thermomix-what-to-settings-to-use-for-chopping-and-steaming/"
+      ],
+      "notes": "Do not exceed speed 3–4 once flour is added. Scrape down and fold any remaining flour in by hand."
+    },
+    {
+      "id": "stir_gentle",
+      "label": "Stir gently",
+      "description": "Stir delicate food so it stays whole.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "speed": "spoon",
+          "reverse": true
+        },
+        "TM5": {
+          "speed": "spoon",
+          "reverse": true
+        },
+        "TM6": {
+          "speed": "spoon",
+          "reverse": true
+        },
+        "TM7": {
+          "speed": "spoon",
+          "reverse": true
+        }
+      },
+      "basis": "Manuals: gentle stir setting and reverse rotation for gentle stirring without chopping.",
+      "status": "verified",
+      "sources": [
+        "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf",
+        "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/TM6_digital_manual_MAU_-Australian-and-Chinese.pdf"
+      ]
+    },
+    {
+      "id": "fold_reverse",
+      "label": "Fold in (reverse)",
+      "description": "Fold in cream, egg whites or delicate pieces.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "timeSec": 30,
+          "speed": "2",
+          "reverse": true
+        },
+        "TM5": {
+          "timeSec": 30,
+          "speed": "2",
+          "reverse": true
+        },
+        "TM6": {
+          "timeSec": 30,
+          "speed": "2",
+          "reverse": true
+        },
+        "TM7": {
+          "timeSec": 30,
+          "speed": "2",
+          "reverse": true
+        }
+      },
+      "basis": "Cheat sheet: reverse with low speeds (spoon to 3) prevents delicate foods falling apart.",
+      "status": "typical",
+      "sources": [
+        "https://cdn.shopify.com/s/files/1/2522/7200/files/TM_Speed_And_Temp_Cheat_Sheet.pdf?v=1636093977"
+      ]
+    },
+    {
+      "id": "saute",
+      "label": "Sauté",
+      "description": "Soften or brown onion, garlic or vegetables in oil.",
+      "models": [
+        "TM5",
+        "TM6",
+        "TM7",
+        "TM31"
+      ],
+      "settings": {
+        "TM5": {
+          "timeSec": 180,
+          "temperature": "120",
+          "speed": "1",
+          "reverse": true
+        },
+        "TM6": {
+          "timeSec": 180,
+          "temperature": "120",
+          "speed": "1",
+          "reverse": true
+        },
+        "TM7": {
+          "timeSec": 180,
+          "temperature": "120",
+          "speed": "1",
+          "reverse": true
+        },
+        "TM31": {
+          "timeSec": 180,
+          "temperature": "varoma",
+          "speed": "1",
+          "reverse": true
+        }
+      },
+      "basis": "TM5 manual: 120 °C recommended for sautéing. Cheat sheet: 120 °C sauté. Reverse keeps pieces whole (typical pairing).",
+      "status": "typical",
+      "sources": [
+        "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf",
+        "https://cdn.shopify.com/s/files/1/2522/7200/files/TM_Speed_And_Temp_Cheat_Sheet.pdf?v=1636093977"
+      ],
+      "notes": "TM31 has no 120 °C button; its Varoma setting is used for sautéing (TM31 manual)."
+    },
+    {
+      "id": "brown_meat",
+      "label": "Brown or sear meat",
+      "description": "Brown meat pieces for flavour.",
+      "models": [
+        "TM5",
+        "TM6",
+        "TM7",
+        "TM31"
+      ],
+      "settings": {
+        "TM5": {
+          "timeSec": 300,
+          "temperature": "120",
+          "speed": "1",
+          "reverse": true
+        },
+        "TM6": {
+          "timeSec": 300,
+          "temperature": "120",
+          "speed": "1",
+          "reverse": true
+        },
+        "TM7": {
+          "timeSec": 300,
+          "temperature": "120",
+          "speed": "1",
+          "reverse": true
+        },
+        "TM31": {
+          "timeSec": 300,
+          "temperature": "varoma",
+          "speed": "1",
+          "reverse": true
+        }
+      },
+      "basis": "As sauté. TM6/TM7 high-temperature browning (>120 °C) is mode-limited; not used here.",
+      "status": "typical",
+      "sources": [
+        "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf",
+        "https://cdn.shopify.com/s/files/1/2522/7200/files/TM_Speed_And_Temp_Cheat_Sheet.pdf?v=1636093977"
+      ]
+    },
+    {
+      "id": "caramelise_onions",
+      "label": "Caramelise onions",
+      "description": "Cook sliced onions long and slow until soft and golden, using reverse and the measuring cup off.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "timeSec": 1800,
+          "temperature": "varoma",
+          "speed": "1",
+          "reverse": true
+        },
+        "TM5": {
+          "timeSec": 1800,
+          "temperature": "120",
+          "speed": "1",
+          "reverse": true
+        },
+        "TM6": {
+          "timeSec": 1800,
+          "temperature": "120",
+          "speed": "1",
+          "reverse": true
+        },
+        "TM7": {
+          "timeSec": 1800,
+          "temperature": "120",
+          "speed": "1",
+          "reverse": true
+        }
+      },
+      "basis": "RecipeTin French onion soup uses 30 min medium-low then 20–30 min until deep golden; community Thermomix practice: long 120 °C/Varoma, reverse, speed 1, measuring cup off; TM5 manual 120 °C recommended for sautéing.",
+      "status": "typical",
+      "sources": [
+        "https://thethermocouple.com.au/2023/01/thermomix-sauteed-onions/",
+        "https://www.recipetineats.com/french-onion-soup/",
+        "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf"
+      ],
+      "notes": "Long, slow cooking with the measuring cup off lets moisture escape. Browning is lighter than in a pan; continue in 20–30 min bursts until golden. Dry caramel and toffee are not possible without guided Sugar Stages."
+    },
+    {
+      "id": "melt_butter",
+      "label": "Melt butter",
+      "description": "Melt butter gently.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "timeSec": 180,
+          "temperature": "60",
+          "speed": "2",
+          "reverse": false
+        },
+        "TM5": {
+          "timeSec": 180,
+          "temperature": "60",
+          "speed": "2",
+          "reverse": false
+        },
+        "TM6": {
+          "timeSec": 180,
+          "temperature": "60",
+          "speed": "2",
+          "reverse": false
+        },
+        "TM7": {
+          "timeSec": 180,
+          "temperature": "60",
+          "speed": "2",
+          "reverse": false
+        }
+      },
+      "basis": "Thermo Diva béchamel/hollandaise melt butter 2–3 min/60 °C/speed 2; thermorecetas butter 3 min/55 °C/speed 2.",
+      "status": "typical",
+      "sources": [],
+      "notes": "Use 55–60 °C so the butter melts without browning."
+    },
+    {
+      "id": "melt_chocolate",
+      "label": "Melt chocolate",
+      "description": "Melt chocolate gently.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "timeSec": 180,
+          "temperature": "50",
+          "speed": "2",
+          "reverse": false
+        },
+        "TM5": {
+          "timeSec": 180,
+          "temperature": "50",
+          "speed": "2",
+          "reverse": false
+        },
+        "TM6": {
+          "timeSec": 180,
+          "temperature": "50",
+          "speed": "2",
+          "reverse": false
+        },
+        "TM7": {
+          "timeSec": 180,
+          "temperature": "50",
+          "speed": "2",
+          "reverse": false
+        }
+      },
+      "basis": "Cheat sheet: 50 °C melting chocolate. Time and speed typical.",
+      "status": "typical",
+      "sources": [
+        "https://cdn.shopify.com/s/files/1/2522/7200/files/TM_Speed_And_Temp_Cheat_Sheet.pdf?v=1636093977"
+      ]
+    },
+    {
+      "id": "warm_milk",
+      "label": "Heat milk or cream",
+      "description": "Heat milk or cream without boiling over.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "timeSec": 300,
+          "temperature": "90",
+          "speed": "2",
+          "reverse": false
+        },
+        "TM5": {
+          "timeSec": 300,
+          "temperature": "90",
+          "speed": "2",
+          "reverse": false
+        },
+        "TM6": {
+          "timeSec": 300,
+          "temperature": "90",
+          "speed": "2",
+          "reverse": false
+        },
+        "TM7": {
+          "timeSec": 300,
+          "temperature": "90",
+          "speed": "2",
+          "reverse": false
+        }
+      },
+      "basis": "Cheat sheet: 80–95 °C heat milk without over-boiling; TM6 support: 90 °C precise heating for custards.",
+      "status": "typical",
+      "sources": [
+        "https://cdn.shopify.com/s/files/1/2522/7200/files/TM_Speed_And_Temp_Cheat_Sheet.pdf?v=1636093977",
+        "https://globalsupport.vorwerk.com/hc/en-us/articles/360005277840-What-are-the-different-temperature-settings-for-the-TM6"
+      ]
+    },
+    {
+      "id": "simmer",
+      "label": "Simmer or stew",
+      "description": "Cook soups, stews and sauces at a gentle boil.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "timeSec": 1200,
+          "temperature": "100",
+          "speed": "1",
+          "reverse": true
+        },
+        "TM5": {
+          "timeSec": 1200,
+          "temperature": "100",
+          "speed": "1",
+          "reverse": true
+        },
+        "TM6": {
+          "timeSec": 1200,
+          "temperature": "100",
+          "speed": "1",
+          "reverse": true
+        },
+        "TM7": {
+          "timeSec": 1200,
+          "temperature": "100",
+          "speed": "1",
+          "reverse": true
+        }
+      },
+      "basis": "Cheat sheet: 98–100 °C cook soups and stews. Time comes from the recipe.",
+      "status": "typical",
+      "sources": [
+        "https://cdn.shopify.com/s/files/1/2522/7200/files/TM_Speed_And_Temp_Cheat_Sheet.pdf?v=1636093977"
+      ]
+    },
+    {
+      "id": "risotto",
+      "label": "Cook risotto",
+      "description": "Cook risotto rice in stock at 100 °C, stirring gently with reverse to keep the grains whole.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "timeSec": 960,
+          "temperature": "100",
+          "speed": "spoon",
+          "reverse": true
+        },
+        "TM5": {
+          "timeSec": 960,
+          "temperature": "100",
+          "speed": "spoon",
+          "reverse": true
+        },
+        "TM6": {
+          "timeSec": 960,
+          "temperature": "100",
+          "speed": "spoon",
+          "reverse": true
+        },
+        "TM7": {
+          "timeSec": 960,
+          "temperature": "100",
+          "speed": "spoon",
+          "reverse": true
+        }
+      },
+      "basis": "Cookipedia Basic risotto cooks rice in stock 15–17 min/100 °C/spoon/reverse; LifeWithThermomix lists risotto at 100 °C reverse speed 1.",
+      "status": "typical",
+      "sources": [
+        "https://www.cookipedia.co.uk/recipes_wiki/Basic_risotto_(TM)",
+        "https://www.lifewiththermomix.co.uk/post/thermomix-cooking-modes-guide",
+        "https://cdn.shopify.com/s/files/1/0772/4325/3038/files/Thermomix_TM7_Manual.pdf?v=1753483165"
+      ],
+      "notes": "Toast the rice first, then cook 15–17 min with stock at 100 °C, reverse and spoon/speed 1. Add stock in stages or all at once."
+    },
+    {
+      "id": "cook_delicate",
+      "label": "Cook very delicate egg",
+      "description": "Cook very delicate egg dishes such as zabaglione gently at low speed.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "temperature": "70",
+          "speed": "2",
+          "reverse": false
+        },
+        "TM5": {
+          "temperature": "70",
+          "speed": "2",
+          "reverse": false
+        },
+        "TM6": {
+          "temperature": "70",
+          "speed": "2",
+          "reverse": false
+        },
+        "TM7": {
+          "temperature": "70",
+          "speed": "2",
+          "reverse": false
+        }
+      },
+      "basis": "Cheat sheet: 70 °C perfect egg/sauce. Speeds 2–3 are soft heating (manuals).",
+      "status": "typical",
+      "sources": [
+        "https://cdn.shopify.com/s/files/1/2522/7200/files/TM_Speed_And_Temp_Cheat_Sheet.pdf?v=1636093977",
+        "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf"
+      ],
+      "notes": "Keep for very delicate egg dishes (zabaglione) at 70 °C and speed 2–3; use custard_egg_sauce for custard and egg-thickened sauces."
+    },
+    {
+      "id": "custard_egg_sauce",
+      "label": "Cook custard or egg sauce",
+      "description": "Thicken custard and egg-based sauces gently at about 80 °C without scrambling.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "timeSec": 300,
+          "temperature": "80",
+          "speed": "4",
+          "reverse": false
+        },
+        "TM5": {
+          "timeSec": 300,
+          "temperature": "80",
+          "speed": "4",
+          "reverse": false
+        },
+        "TM6": {
+          "timeSec": 300,
+          "temperature": "80",
+          "speed": "4",
+          "reverse": false
+        },
+        "TM7": {
+          "timeSec": 300,
+          "temperature": "80",
+          "speed": "4",
+          "reverse": false
+        }
+      },
+      "basis": "Thermo Diva custard 5 min/80 °C/speed 4; Recipe Community thick vanilla custard 8 min/90 °C/speed 4; Thicken mode 80 °C for egg-thickened sauces.",
+      "status": "typical",
+      "sources": [
+        "https://www.thermomixdivarecipes.com/wprm_print/thermomix-custard",
+        "https://cookidoo.thermomix.com/foundation/en-US/pages/tm6-modes-explained-thicken",
+        "https://globalsupport.vorwerk.com/hc/en-us/articles/360005277840-What-are-the-different-temperatures-for"
+      ],
+      "notes": "Egg-thickened sauces thicken around 80–90 °C; do not boil. Cook in short bursts and stir at moderate speed to avoid lumps."
+    },
+    {
+      "id": "bechamel_white_sauce",
+      "label": "Cook béchamel or white sauce",
+      "description": "Cook a flour-thickened béchamel or white sauce at about 90 °C until smooth and thick.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "timeSec": 360,
+          "temperature": "90",
+          "speed": "4",
+          "reverse": false
+        },
+        "TM5": {
+          "timeSec": 360,
+          "temperature": "90",
+          "speed": "4",
+          "reverse": false
+        },
+        "TM6": {
+          "timeSec": 360,
+          "temperature": "90",
+          "speed": "4",
+          "reverse": false
+        },
+        "TM7": {
+          "timeSec": 360,
+          "temperature": "90",
+          "speed": "4",
+          "reverse": false
+        }
+      },
+      "basis": "Thermo Diva béchamel milk 6 min/90 °C/speed 4 after cooking flour 1 min/100 °C/speed 1; BigOven all-in béchamel 7 min/90 °C/speed 4.",
+      "status": "typical",
+      "sources": [
+        "https://www.thermomixdivarecipes.com/wprm_print/thermomix-bechamel-sauce",
+        "https://www.bigoven.com/recipe/bechamel-sauce-thermomix/319748"
+      ],
+      "notes": "Melt butter and cook flour first (1 min/100 °C/speed 1), then add milk and cook 5–8 min until thick. Stir at speeds 2–4 to avoid lumps."
+    },
+    {
+      "id": "cook_roux",
+      "label": "Cook flour for a roux",
+      "description": "Cook flour in fat at about 100 °C to remove the raw flour taste.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "timeSec": 60,
+          "temperature": "100",
+          "speed": "1",
+          "reverse": false
+        },
+        "TM5": {
+          "timeSec": 60,
+          "temperature": "100",
+          "speed": "1",
+          "reverse": false
+        },
+        "TM6": {
+          "timeSec": 60,
+          "temperature": "100",
+          "speed": "1",
+          "reverse": false
+        },
+        "TM7": {
+          "timeSec": 60,
+          "temperature": "100",
+          "speed": "1",
+          "reverse": false
+        }
+      },
+      "basis": "Thermo Diva béchamel: melt butter 3 min/60 °C/speed 2; cook flour 1 min/100 °C/speed 1 before adding milk.",
+      "status": "typical",
+      "sources": [
+        "https://www.thermomixdivarecipes.com/wprm_print/thermomix-bechamel-sauce"
+      ],
+      "notes": "Roux: melt butter, add flour and cook about 1 minute at 100 °C/speed 1–2 before adding milk. Keep stirring."
+    },
+    {
+      "id": "cook_caramel",
+      "label": "Cook caramel",
+      "description": "Cook butter, sugar and condensed milk into a caramel at about 100–110 °C while stirring.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "timeSec": 300,
+          "temperature": "100",
+          "speed": "2",
+          "reverse": true
+        },
+        "TM5": {
+          "timeSec": 300,
+          "temperature": "110",
+          "speed": "2",
+          "reverse": true
+        },
+        "TM6": {
+          "timeSec": 300,
+          "temperature": "110",
+          "speed": "2",
+          "reverse": true
+        },
+        "TM7": {
+          "timeSec": 300,
+          "temperature": "110",
+          "speed": "2",
+          "reverse": true
+        }
+      },
+      "basis": "TM speed/temperature cheat sheet sugar syrup stages 105–115 °C; caramel sauce/condensed-milk caramel cooked while stirring.",
+      "status": "typical",
+      "sources": [
+        "https://cdn.shopify.com/s/files/1/2522/7200/files/TM_Speed_And_Temp_Cheat_Sheet.pdf?v=1636093977",
+        "https://cookidoo.thermomix.com/foundation/en-US/articles/caramel"
+      ],
+      "notes": "For caramel sauce or condensed-milk caramel cooked in the bowl; dry caramel, toffee and sugar work stay manual_offmachine unless using guided Sugar Stages."
+    },
+    {
+      "id": "knead_dough",
+      "label": "Knead dough",
+      "description": "Knead bread, pizza or pasta dough.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "timeSec": 120,
+          "speed": "dough",
+          "reverse": false,
+          "mode": "dough"
+        },
+        "TM5": {
+          "timeSec": 120,
+          "speed": "dough",
+          "reverse": false,
+          "mode": "dough"
+        },
+        "TM6": {
+          "timeSec": 120,
+          "speed": "dough",
+          "reverse": false,
+          "mode": "dough"
+        },
+        "TM7": {
+          "timeSec": 120,
+          "speed": "dough",
+          "reverse": false,
+          "mode": "dough"
+        }
+      },
+      "basis": "Manuals: dough mode kneads heavy yeast/bread dough with alternating rotation. Official AU bread/brioche recipes use 6–10 min; 2 min typical for pizza/scrolls.",
+      "status": "typical",
+      "sources": [
+        "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf",
+        "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/TM6_digital_manual_MAU_-Australian-and-Chinese.pdf"
+      ],
+      "notes": "Dough mode only below 60 °C. Official phrasing: knead Dough mode/X min. Typical 1–3 min; bread and brioche up to 6–10 min. Max about 1 kg dough."
+    },
+    {
+      "id": "steam_varoma",
+      "label": "Steam in Varoma",
+      "description": "Steam vegetables, fish or dumplings in the Varoma.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "temperature": "varoma",
+          "speed": "1",
+          "reverse": false
+        },
+        "TM5": {
+          "temperature": "varoma",
+          "speed": "1",
+          "reverse": false
+        },
+        "TM6": {
+          "temperature": "varoma",
+          "speed": "1",
+          "reverse": false
+        },
+        "TM7": {
+          "speed": "5",
+          "reverse": false,
+          "mode": "steaming"
+        }
+      },
+      "basis": "Manuals: Varoma temperature setting with low speed on TM31–TM6. TM7 has no Varoma temperature setting; use Steaming mode, speed 5 by default (manual allows up to speed 6; Vorwerk UK says max 5, warn at 6), lid cap off, at least 0.5 L water per 30 min.",
+      "status": "typical",
+      "sources": [
+        "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf",
+        "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/TM6_digital_manual_MAU_-Australian-and-Chinese.pdf",
+        "https://support-gb.vorwerk.com/hc/en-gb/articles/18964979813916-All-about-the-TM7-Varoma"
+      ],
+      "notes": "Time comes from the recipe. Official TM7 phrasing: Steaming mode X min/speed 5. Keep the lid cap off and add at least 0.5 L water for up to 30 min (+250 g per extra 15 min)."
+    },
+    {
+      "id": "steam_basket",
+      "label": "Steam in simmering basket",
+      "description": "Steam or boil in the simmering basket inside the bowl.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "temperature": "100",
+          "speed": "1",
+          "reverse": false,
+          "accessory": "simmering_basket"
+        },
+        "TM5": {
+          "temperature": "100",
+          "speed": "1",
+          "reverse": false,
+          "accessory": "simmering_basket"
+        },
+        "TM6": {
+          "temperature": "100",
+          "speed": "1",
+          "reverse": false,
+          "accessory": "simmering_basket"
+        },
+        "TM7": {
+          "temperature": "100",
+          "speed": "1",
+          "reverse": false,
+          "accessory": "simmering_basket"
+        }
+      },
+      "basis": "Typical; no official per-technique source found.",
+      "status": "typical",
+      "sources": []
+    },
+    {
+      "id": "cook_rice_basket",
+      "label": "Cook rice in the simmering basket",
+      "description": "Cook white rice in the simmering basket with water in the bowl at 100 °C and speed 4.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "timeSec": 1200,
+          "temperature": "100",
+          "speed": "4",
+          "reverse": false,
+          "accessory": "simmering_basket"
+        },
+        "TM5": {
+          "timeSec": 1200,
+          "temperature": "100",
+          "speed": "4",
+          "reverse": false,
+          "accessory": "simmering_basket"
+        },
+        "TM6": {
+          "timeSec": 1200,
+          "temperature": "100",
+          "speed": "4",
+          "reverse": false,
+          "accessory": "simmering_basket"
+        },
+        "TM7": {
+          "timeSec": 1200,
+          "temperature": "100",
+          "speed": "4",
+          "reverse": false,
+          "accessory": "simmering_basket"
+        }
+      },
+      "basis": "Thermo Diva white rice 18–22 min/100 °C/speed 4 in the simmering basket; TM7 manual: basket 1.4 L, up to 350 g rice, max 100 °C.",
+      "status": "typical",
+      "sources": [
+        "https://www.thermomixdivarecipes.com/thermomix-white-rice/",
+        "https://cdn.shopify.com/s/files/1/0772/4325/3038/files/Thermomix_TM7_Manual.pdf?v=1753483165"
+      ],
+      "notes": "Up to 350 g rice in the 1.4 L basket with enough water in the bowl below; speed 4 is safe because the basket keeps the rice off the blades. Rest 5–10 min after cooking."
+    },
+    {
+      "id": "emulsify",
+      "label": "Emulsify",
+      "description": "Make mayonnaise, hollandaise or dressings.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "timeSec": 60,
+          "speed": "4",
+          "reverse": false
+        },
+        "TM5": {
+          "timeSec": 60,
+          "speed": "4",
+          "reverse": false
+        },
+        "TM6": {
+          "timeSec": 60,
+          "speed": "4",
+          "reverse": false
+        },
+        "TM7": {
+          "timeSec": 60,
+          "speed": "4",
+          "reverse": false
+        }
+      },
+      "basis": "Cheat sheet: speeds 4–6 emulsify (e.g. mayonnaise, hollandaise). Time typical.",
+      "status": "typical",
+      "sources": [
+        "https://cdn.shopify.com/s/files/1/2522/7200/files/TM_Speed_And_Temp_Cheat_Sheet.pdf?v=1636093977"
+      ]
+    },
+    {
+      "id": "hollandaise",
+      "label": "Make hollandaise",
+      "description": "Emulsify warm butter and egg yolks into a hollandaise sauce at about 80 °C with the butterfly whisk.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "timeSec": 420,
+          "temperature": "80",
+          "speed": "3",
+          "reverse": false,
+          "accessory": "butterfly"
+        },
+        "TM5": {
+          "timeSec": 420,
+          "temperature": "80",
+          "speed": "3",
+          "reverse": false,
+          "accessory": "butterfly"
+        },
+        "TM6": {
+          "timeSec": 420,
+          "temperature": "80",
+          "speed": "3",
+          "reverse": false,
+          "accessory": "butterfly"
+        },
+        "TM7": {
+          "timeSec": 420,
+          "temperature": "80",
+          "speed": "3",
+          "reverse": false,
+          "accessory": "butterfly"
+        }
+      },
+      "basis": "Thermomix AU one-touch hollandaise uses Thicken mode at 80 °C on TM6/TM7; Mama Loves to Cook manual hollandaise butterfly 7 min/80 °C/speed 3 while pouring butter.",
+      "status": "typical",
+      "sources": [
+        "https://thermomix.com.au/blogs/recipes/one-touch-hollandaise",
+        "https://mamalovestocook.com/hollandaise-sauce-thermomix-recipe/",
+        "https://cookidoo.thermomix.com/foundation/en-US/pages/tm6-modes-explained-thicken"
+      ],
+      "notes": "On TM6/TM7 Thicken mode at 80 °C can replace the manual run. Pour warm melted butter slowly while whisking on the butterfly; keep warm, never boil."
+    },
+    {
+      "id": "whip_cream",
+      "label": "Whip cream or egg whites",
+      "description": "Whip cream with the butterfly whisk at speed 4 or below.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "speed": "3.5",
+          "reverse": false,
+          "accessory": "butterfly"
+        },
+        "TM5": {
+          "speed": "3.5",
+          "reverse": false,
+          "accessory": "butterfly"
+        },
+        "TM6": {
+          "speed": "3.5",
+          "reverse": false,
+          "accessory": "butterfly"
+        },
+        "TM7": {
+          "speed": "3.5",
+          "reverse": false,
+          "accessory": "butterfly"
+        }
+      },
+      "basis": "Speed 3.5 is typical Thermomix practice, not officially confirmed; half-speed availability is UNVERIFIED.",
+      "status": "UNVERIFIED",
+      "sources": [],
+      "notes": "Use the butterfly whisk at speed 4 or below (official AU example: 10–20 s/speed 4). TM7 also max 100 °C and 2 h. Never above speed 4."
+    },
+    {
+      "id": "whip_egg_whites",
+      "label": "Whip egg whites",
+      "description": "Whip egg whites to soft or stiff peaks with the butterfly whisk at speed 3.5.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "timeSec": 180,
+          "speed": "3.5",
+          "reverse": false,
+          "accessory": "butterfly"
+        },
+        "TM5": {
+          "timeSec": 180,
+          "speed": "3.5",
+          "reverse": false,
+          "accessory": "butterfly"
+        },
+        "TM6": {
+          "timeSec": 180,
+          "speed": "3.5",
+          "reverse": false,
+          "accessory": "butterfly"
+        },
+        "TM7": {
+          "timeSec": 180,
+          "speed": "3.5",
+          "reverse": false,
+          "accessory": "butterfly"
+        }
+      },
+      "basis": "Thermo Diva egg whites: butterfly, speed 3.5, measuring cup off, 2–5 min until peaks; thermorecetas ~4 min/speed 3.5; butterfly speed limit 4 from TM5/TM7 manuals.",
+      "status": "typical",
+      "sources": [
+        "https://www.thermomixdivarecipes.com/whipping-egg-whites-in-the-thermomix/",
+        "https://en.thermorecetas.com/Articles/How-to-adapt-any-recipe-for-Thermomix/",
+        "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf",
+        "https://cdn.shopify.com/s/files/1/0772/4325/3038/files/Thermomix_TM7_Manual.pdf?v=1753483165"
+      ],
+      "notes": "Use a grease-free bowl and the butterfly whisk. Measuring cup off so air gets in; watch from 2 minutes and stop at soft or stiff peaks. Up to 8 egg whites."
+    },
+    {
+      "id": "mash",
+      "label": "Mash",
+      "description": "Mash potatoes or soft vegetables.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "timeSec": 20,
+          "speed": "3",
+          "reverse": true
+        },
+        "TM5": {
+          "timeSec": 20,
+          "speed": "3",
+          "reverse": true
+        },
+        "TM6": {
+          "timeSec": 20,
+          "speed": "3",
+          "reverse": true
+        },
+        "TM7": {
+          "timeSec": 20,
+          "speed": "3",
+          "reverse": true
+        }
+      },
+      "basis": "Cheat sheet: speeds 1–3 mash potatoes. Reverse typical.",
+      "status": "typical",
+      "sources": [
+        "https://cdn.shopify.com/s/files/1/2522/7200/files/TM_Speed_And_Temp_Cheat_Sheet.pdf?v=1636093977"
+      ]
+    },
+    {
+      "id": "reduce",
+      "label": "Reduce liquids",
+      "description": "Reduce sauces or stocks.",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {
+          "temperature": "varoma",
+          "speed": "1",
+          "reverse": false
+        },
+        "TM5": {
+          "temperature": "varoma",
+          "speed": "1",
+          "reverse": false
+        },
+        "TM6": {
+          "temperature": "varoma",
+          "speed": "1",
+          "reverse": false
+        },
+        "TM7": {
+          "temperature": "120",
+          "speed": "1",
+          "reverse": false
+        }
+      },
+      "basis": "TM5 manual: Varoma setting used for reducing water-based liquids.",
+      "status": "typical",
+      "sources": [
+        "https://cdn.shopify.com/s/files/1/0082/8152/2236/files/Australian-Instruction-Manual-TM5-V4.pdf"
+      ]
+    },
+    {
+      "id": "slow_cook",
+      "label": "Slow cook",
+      "description": "Long, gentle cooking of stews and tougher cuts.",
+      "models": [
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM6": {
+          "mode": "slow_cook"
+        },
+        "TM7": {
+          "mode": "slow_cook"
+        }
+      },
+      "basis": "Cookidoo: TM6 Slow Cook 1–8 hours at 37–98 °C.",
+      "status": "typical",
+      "sources": [
+        "https://cookidoo.com.au/foundation/en-AU/pages/tm6-modes-explained-slow-cook",
+        "https://globalsupport.vorwerk.com/hc/en-us/articles/18508467938972-What-modes-are-available-on-the-new-Thermomix-TM7"
+      ],
+      "notes": "Official phrasing: Slow Cook X h/Y °C. No speed or reverse setting (predefined). 1–8 h, 37–98 °C. Reheat/reduce only after Slow Cook."
+    },
+    {
+      "id": "ferment",
+      "label": "Ferment or prove",
+      "description": "Liquid ferments such as yoghurt. Dough proving is done outside the Thermomix, because Fermentation mode turns the blade.",
+      "models": [
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM6": {
+          "reverse": false,
+          "mode": "fermentation"
+        },
+        "TM7": {
+          "reverse": false,
+          "mode": "fermentation"
+        }
+      },
+      "basis": "Cookidoo: TM6/TM7 Fermentation up to 12 hours, 37–70 °C. Phrase: Fermentation mode/X h/Y °C.",
+      "status": "typical",
+      "sources": [
+        "https://cookidoo.com.au/foundation/en-AU/pages/tm6-modes-explained-fermentation",
+        "https://globalsupport.vorwerk.com/hc/en-us/articles/18508467938972-What-modes-are-available-on-the-new-Thermomix-TM7"
+      ],
+      "notes": "Official phrasing: Fermentation mode/X h/Y °C. Only for liquid ferments; dough proving, rising and resting is a manual step outside the Thermomix in a warm spot. On TM31/TM5 leave in a warm place instead."
+    },
+    {
+      "id": "browning_mode",
+      "label": "Brown in Browning mode",
+      "description": "Brown or sear at high heat in TM7 Browning mode (above 120 °C, up to 160 °C).",
+      "models": [
+        "TM7"
+      ],
+      "settings": {
+        "TM7": {
+          "timeSec": 300,
+          "temperature": "140",
+          "speed": "1",
+          "reverse": true,
+          "mode": "browning"
+        }
+      },
+      "basis": "TM7 Browning mode: Intense or Gentle, up to 160 °C, oil 100 ml maximum; 4–8 min for meat.",
+      "status": "typical",
+      "sources": [
+        "https://globalsupport.vorwerk.com/hc/en-us/articles/18508467938972-What-modes-are-available-on-the-new-Thermomix-TM7"
+      ],
+      "notes": "TM7 only. Say Intense or Gentle in the note. Browning mode needs a time set."
+    },
+    {
+      "id": "thicken_mode",
+      "label": "Thicken (Thicken mode)",
+      "description": "Thicken egg-based or starch-based sauces and custards in Thicken mode.",
+      "models": [
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM6": {
+          "temperature": "80",
+          "mode": "thicken"
+        },
+        "TM7": {
+          "temperature": "80",
+          "mode": "thicken"
+        }
+      },
+      "basis": "Thicken mode sets the time automatically; 80 °C for egg, 100 °C for starch.",
+      "status": "typical",
+      "sources": [
+        "https://globalsupport.vorwerk.com/hc/en-us/articles/18508467938972-What-modes-are-available-on-the-new-Thermomix-TM7"
+      ],
+      "notes": "Official phrasing: start Thicken mode/80°C. Use 100 °C for starch-thickened sauces. No time."
+    },
+    {
+      "id": "rice_cooker",
+      "label": "Cook rice (Rice Cooker mode)",
+      "description": "Cook rice in Rice Cooker mode, which sets time, temperature and speed itself.",
+      "models": [
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM6": {
+          "mode": "rice_cooker"
+        },
+        "TM7": {
+          "mode": "rice_cooker"
+        }
+      },
+      "basis": "Rice Cooker mode sets time, temperature and speed automatically.",
+      "status": "typical",
+      "sources": [
+        "https://globalsupport.vorwerk.com/hc/en-us/articles/18508467938972-What-modes-are-available-on-the-new-Thermomix-TM7"
+      ],
+      "notes": "Official phrasing: start Rice Cooker mode. Leave time, temperature and speed unset."
+    },
+    {
+      "id": "open_cooking",
+      "label": "Open cooking (Open Cooking mode)",
+      "description": "Cook without the lid, like a saucepan, for reductions and risottos.",
+      "models": [
+        "TM7"
+      ],
+      "settings": {
+        "TM7": {
+          "temperature": "100",
+          "mode": "open_cooking"
+        }
+      },
+      "basis": "TM7 Open Cooking: up to 5 h, 37–100 °C, no speed.",
+      "status": "typical",
+      "sources": [
+        "https://globalsupport.vorwerk.com/hc/en-us/articles/18508467938972-What-modes-are-available-on-the-new-Thermomix-TM7"
+      ],
+      "notes": "Official phrasing: start Open Cooking/X min/Y °C. No speed or reverse."
+    },
+    {
+      "id": "sous_vide",
+      "label": "Sous-vide (Sous-vide mode)",
+      "description": "Cook sealed food in a water bath at a precise temperature.",
+      "models": [
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM6": {
+          "temperature": "60",
+          "mode": "sous_vide"
+        },
+        "TM7": {
+          "temperature": "60",
+          "mode": "sous_vide"
+        }
+      },
+      "basis": "Sous-vide up to 12 h, 40–85 °C, no speed or reverse.",
+      "status": "typical",
+      "sources": [
+        "https://globalsupport.vorwerk.com/hc/en-us/articles/18508467938972-What-modes-are-available-on-the-new-Thermomix-TM7"
+      ],
+      "notes": "No speed or reverse setting (predefined)."
+    },
+    {
+      "id": "warm_up_mode",
+      "label": "Warm up (Warm Up mode)",
+      "description": "Reheat cooked food gently in Warm Up mode.",
+      "models": [
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM6": {
+          "speed": "1",
+          "mode": "warm_up"
+        },
+        "TM7": {
+          "speed": "1",
+          "mode": "warm_up"
+        }
+      },
+      "basis": "Warm Up reheats to a target temperature at speed soft, 1 or 2.",
+      "status": "typical",
+      "sources": [
+        "https://globalsupport.vorwerk.com/hc/en-us/articles/18508467938972-What-modes-are-available-on-the-new-Thermomix-TM7"
+      ],
+      "notes": "Speed soft, 1 or 2 only."
+    },
+    {
+      "id": "kettle",
+      "label": "Heat water (Kettle mode)",
+      "description": "Heat water to a set temperature in Kettle mode.",
+      "models": [
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM6": {
+          "temperature": "100",
+          "mode": "kettle"
+        },
+        "TM7": {
+          "temperature": "100",
+          "mode": "kettle"
+        }
+      },
+      "basis": "Kettle mode heats water between 37 °C and 100 °C.",
+      "status": "typical",
+      "sources": [
+        "https://globalsupport.vorwerk.com/hc/en-us/articles/18508467938972-What-modes-are-available-on-the-new-Thermomix-TM7"
+      ],
+      "notes": "Water only."
+    },
+    {
+      "id": "egg_boiler",
+      "label": "Boil eggs (Egg Boiler mode)",
+      "description": "Cook eggs to soft, medium or hard in Egg Boiler mode.",
+      "models": [
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM6": {
+          "mode": "egg_boiler"
+        },
+        "TM7": {
+          "mode": "egg_boiler"
+        }
+      },
+      "basis": "Egg Boiler mode cooks eggs by chosen doneness.",
+      "status": "typical",
+      "sources": [
+        "https://globalsupport.vorwerk.com/hc/en-us/articles/18508467938972-What-modes-are-available-on-the-new-Thermomix-TM7"
+      ],
+      "notes": "Simmering basket holds the eggs."
+    },
+    {
+      "id": "manual_offmachine",
+      "label": "Do by hand",
+      "description": "Steps done outside the Thermomix (rest, chill, oven, serve).",
+      "models": [
+        "TM31",
+        "TM5",
+        "TM6",
+        "TM7"
+      ],
+      "settings": {
+        "TM31": {},
+        "TM5": {},
+        "TM6": {},
+        "TM7": {}
+      },
+      "basis": "No Thermomix settings.",
+      "status": "verified",
+      "sources": []
+    }
+  ]
+}

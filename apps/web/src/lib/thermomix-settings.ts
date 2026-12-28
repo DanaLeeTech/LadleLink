@@ -1,0 +1,251 @@
+import type {
+  ThermomixAiTestResult,
+  ThermomixReviewerSettings,
+  ThermomixSecretState,
+  ThermomixSettings,
+  ThermomixSettingsResponse,
+} from "@ladlelink/types";
+import {
+  THERMOMIX_ACCESSORIES,
+  THERMOMIX_PROVIDERS,
+  THERMOMIX_MODELS,
+  defaultThermomixAccessories,
+  isThermomixAiTestCode,
+  isThermomixModel,
+  isThermomixProvider,
+} from "@ladlelink/types";
+import { readToken } from "../auth-context";
+
+export async function thermomixRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const headers = new Headers(options.headers);
+  if (options.body) headers.set("Content-Type", "application/json");
+  const token = readToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const res = await fetch(path, { ...options, headers });
+  if (!res.ok) {
+    let message = res.statusText;
+    try {
+      const data = (await res.json()) as { error?: unknown };
+      if (typeof data?.error === "string" && data.error) message = data.error;
+    } catch {
+      // Keep the HTTP status text when the error body is not JSON.
+    }
+    throw new Error(message || "Request failed");
+  }
+  if (res.status === 204) return undefined as T;
+  return (await res.json()) as T;
+}
+
+function parseSecretState(value: unknown): ThermomixSecretState {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("The saved secret state could not be read.");
+  }
+  const state = value as { saved?: unknown; last4?: unknown };
+  if (typeof state.saved !== "boolean") {
+    throw new Error("The saved secret state could not be read.");
+  }
+  if (state.last4 !== undefined && typeof state.last4 !== "string") {
+    throw new Error("The saved secret state could not be read.");
+  }
+  return state.last4 === undefined
+    ? { saved: state.saved }
+    : { saved: state.saved, last4: state.last4 };
+}
+
+function parseReviewerSettings(value: unknown): ThermomixReviewerSettings {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("The Thermomix settings could not be read.");
+  }
+  const raw = value as Record<string, unknown>;
+  if (
+    typeof raw.enabled !== "boolean" ||
+    !isThermomixProvider(raw.provider) ||
+    typeof raw.model !== "string" ||
+    !raw.model.trim() ||
+    typeof raw.useMainKey !== "boolean" ||
+    (raw.baseUrl !== undefined && typeof raw.baseUrl !== "string")
+  ) {
+    throw new Error("The Thermomix settings could not be read.");
+  }
+  return {
+    enabled: raw.enabled,
+    provider: raw.provider,
+    model: raw.model,
+    baseUrl: typeof raw.baseUrl === "string" ? raw.baseUrl : "",
+    useMainKey: raw.useMainKey,
+  };
+}
+
+function parseAccessories(
+  value: unknown,
+  model: ThermomixSettings["defaultModel"]
+): ThermomixSettings["accessories"] {
+  const defaults = defaultThermomixAccessories(model);
+  if (!value || typeof value !== "object" || Array.isArray(value)) return defaults;
+  const raw = value as Record<string, unknown>;
+  const owned = { ...defaults };
+  for (const accessory of THERMOMIX_ACCESSORIES) {
+    if (!accessory.models.includes(model)) {
+      owned[accessory.id] = false;
+      continue;
+    }
+    if (typeof raw[accessory.id] === "boolean") {
+      owned[accessory.id] = raw[accessory.id] as boolean;
+    }
+  }
+  return owned;
+}
+
+function parseSettingsResponse(value: unknown): ThermomixSettingsResponse {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("The Thermomix settings could not be read.");
+  }
+  const data = value as Record<string, unknown>;
+  if (
+    typeof data.enabled !== "boolean" ||
+    !isThermomixModel(data.defaultModel) ||
+    !isThermomixProvider(data.aiProvider) ||
+    typeof data.aiModel !== "string" ||
+    typeof data.cookidooEnabled !== "boolean" ||
+    typeof data.cookidooCountry !== "string" ||
+    typeof data.cookidooLanguage !== "string" ||
+    (data.aiBaseUrl !== undefined && typeof data.aiBaseUrl !== "string") ||
+    (data.cookidooEmail !== undefined && typeof data.cookidooEmail !== "string")
+  ) {
+    throw new Error("The Thermomix settings could not be read.");
+  }
+  return {
+    enabled: data.enabled,
+    defaultModel: data.defaultModel,
+    aiProvider: data.aiProvider,
+    aiModel: data.aiModel,
+    aiBaseUrl: typeof data.aiBaseUrl === "string" ? data.aiBaseUrl : "",
+    cookidooEnabled: data.cookidooEnabled,
+    cookidooCountry: data.cookidooCountry,
+    cookidooLanguage: data.cookidooLanguage,
+    cookidooEmail: typeof data.cookidooEmail === "string" ? data.cookidooEmail : "",
+    reviewer: parseReviewerSettings(data.reviewer),
+    accessories: parseAccessories(data.accessories, data.defaultModel),
+    aiApiKey: parseSecretState(data.aiApiKey),
+    cookidooPassword: parseSecretState(data.cookidooPassword),
+    reviewerApiKey: parseSecretState(data.reviewerApiKey),
+  };
+}
+
+export async function fetchThermomixSettings(): Promise<ThermomixSettingsResponse> {
+  return parseSettingsResponse(await thermomixRequest<unknown>("/api/thermomix/settings"));
+}
+
+export async function saveThermomixSettings(
+  settings: ThermomixSettings
+): Promise<ThermomixSettingsResponse> {
+  return parseSettingsResponse(
+    await thermomixRequest<unknown>("/api/thermomix/settings", {
+      method: "PUT",
+      body: JSON.stringify(settings),
+    })
+  );
+}
+
+export type ThermomixSecretKind = "ai-key" | "cookidoo-password" | "reviewer-api-key";
+
+export async function saveThermomixSecret(
+  kind: ThermomixSecretKind,
+  value: string
+): Promise<ThermomixSecretState> {
+  return parseSecretState(
+    await thermomixRequest<unknown>(`/api/thermomix/secrets/${kind}`, {
+      method: "PUT",
+      body: JSON.stringify({ value }),
+    })
+  );
+}
+
+export async function removeThermomixSecret(
+  kind: ThermomixSecretKind
+): Promise<ThermomixSecretState> {
+  return parseSecretState(
+    await thermomixRequest<unknown>(`/api/thermomix/secrets/${kind}`, { method: "DELETE" })
+  );
+}
+
+async function callAiTestRoute(path: string, body?: unknown): Promise<ThermomixAiTestResult> {
+  const result = await thermomixRequest<Record<string, unknown>>(path, {
+    method: "POST",
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+  if (
+    typeof result?.ok !== "boolean" ||
+    !isThermomixAiTestCode(result?.code) ||
+    typeof result?.message !== "string" ||
+    !isThermomixProvider(result?.provider) ||
+    typeof result?.model !== "string"
+  ) {
+    throw new Error("The AI test result could not be read.");
+  }
+  return {
+    ok: result.ok,
+    code: result.code,
+    message: result.message,
+    provider: result.provider,
+    model: result.model,
+  };
+}
+
+export async function testThermomixAi(overrides?: {
+  aiProvider: ThermomixSettings["aiProvider"];
+  aiModel: string;
+  aiBaseUrl?: string;
+}): Promise<ThermomixAiTestResult> {
+  return callAiTestRoute(
+    "/api/thermomix/ai/test",
+    overrides
+      ? {
+          aiProvider: overrides.aiProvider,
+          aiModel: overrides.aiModel,
+          aiBaseUrl: overrides.aiBaseUrl ?? "",
+        }
+      : undefined
+  );
+}
+
+export async function testThermomixReviewerAi(
+  overrides?: ThermomixReviewerSettings
+): Promise<ThermomixAiTestResult> {
+  return callAiTestRoute(
+    "/api/thermomix/reviewer/test",
+    overrides
+      ? {
+          reviewer: {
+            provider: overrides.provider,
+            model: overrides.model,
+            baseUrl: overrides.baseUrl ?? "",
+            useMainKey: overrides.useMainKey,
+          },
+        }
+      : undefined
+  );
+}
+
+/** Test result text for the Settings panel; names the tested provider/model. */
+export function aiTestResultText(result: ThermomixAiTestResult): string {
+  const label = aiTestLabel(result);
+  if (result.ok) return label;
+  const tested = `${result.provider}/${result.model}`;
+  if (result.code === "no_key") return `${label} — ${tested} (save the key first)`;
+  return `${label} — ${tested}`;
+}
+
+/** Specific inline text for an AI connection test result; never includes a key. */
+export function aiTestLabel(result: ThermomixAiTestResult): string {
+  if (result.ok) return `Connected — ${result.provider}/${result.model} replied`;
+  if (result.code === "no_key") return "No key saved";
+  if (result.code === "key_rejected") {
+    return /^Key rejected \(\d{3}\)$/.test(result.message) ? result.message : "Key rejected";
+  }
+  if (result.code === "model_not_found") return "Model not found";
+  if (result.code === "network_timeout") return "Network/timeout";
+  return result.message.trim() || "Provider error";
+}
+
+export { THERMOMIX_MODELS, THERMOMIX_PROVIDERS };

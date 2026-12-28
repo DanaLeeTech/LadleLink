@@ -64,6 +64,14 @@ export {
   unitPatternAlternation,
 } from "./catalog.js";
 export { DENSITY_TABLE, lookupDensity, resolveDensity } from "./density.js";
+export {
+  BOWL_CAPACITY_ML,
+  computeMaxFittingServings,
+  estimateBowlCapacity,
+  ingredientVolumeMl,
+  sumIngredientVolumeMl,
+} from "./bowl-capacity.js";
+export type { BowlCapacityEstimate } from "./bowl-capacity.js";
 export { expandNameVariants, wordForms } from "./name-variants.js";
 export { formatQuantity, roundQuantity } from "./format.js";
 export { formatQuantityRange } from "./format-range.js";
@@ -188,6 +196,9 @@ export function preferredUnitFor(
   const kind = defaultUnitKind(ingredient);
   if (kind === "dry") return canonicalizeUnit(prefs.dryPreferredUnit);
   if (kind === "wet") return canonicalizeUnit(prefs.wetPreferredUnit);
+  // Mass amounts are weighed whatever the ingredient kind (for example produce such as
+  // broccoli is catalogued as "other"), so follow the preferred dry/mass unit.
+  if (family === "mass") return canonicalizeUnit(prefs.dryPreferredUnit);
   return current;
 }
 

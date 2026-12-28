@@ -5,10 +5,11 @@
   "type": "module",
   "main": "./dist/index.js",
   "scripts": {
-    "build": "tsc -p tsconfig.json && mkdir -p dist/db/migrations && cp src/db/migrations/*.sql dist/db/migrations/",
+    "build": "tsc -p tsconfig.json && mkdir -p dist/db/migrations dist/thermomix/data && cp src/db/migrations/*.sql dist/db/migrations/ && cp src/thermomix/data/*.json dist/thermomix/data/",
     "dev": "tsx watch src/index.ts",
     "start": "node dist/index.js",
-    "test": "tsx --test src/db/store.test.ts src/routes/recipes.test.ts src/routes/photo-proxy.test.ts src/routes/photos.test.ts src/routes/settings.test.ts",
+    "test": "tsx --test src/thermomix/model-finder.test.ts src/db/store.test.ts src/routes/recipes.test.ts src/routes/photo-proxy.test.ts src/routes/photos.test.ts src/routes/settings.test.ts src/routes/thermomix.test.ts src/routes/thermomix-model-finder.test.ts src/routes/thermomix-build2.test.ts src/routes/thermomix-reviewer.test.ts src/thermomix/profiles.test.ts src/thermomix/library.test.ts src/thermomix/validate.test.ts src/thermomix/ai.test.ts src/thermomix/convert.test.ts src/thermomix/reviewer.test.ts src/thermomix/cache.test.ts src/thermomix/cookidoo/adapter.test.ts src/thermomix/golden/golden.test.ts src/thermomix/repairs.test.ts src/thermomix/accessories.test.ts",
+    "thermomix:golden": "tsx src/thermomix/golden/run.ts",
     "clean": "rm -rf dist"
   },
   "dependencies": {
@@ -17,6 +18,7 @@
     "@ladlelink/types": "*",
     "@ladlelink/units": "*",
     "@ladlelink/url-guard": "*",
+    "@recode-software/cookidoo-api": "0.2.0",
     "better-sqlite3": "^11.8.1",
     "cors": "^2.8.5",
     "express": "^4.21.2",

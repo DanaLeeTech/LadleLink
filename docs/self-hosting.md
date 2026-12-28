@@ -9,6 +9,10 @@
 | `AUTH_TOKEN`       | unset                                 | If set, require `Authorization: Bearer …`                                                     |
 | `FLARESOLVERR_URL` | `http://flaresolverr:8191` in compose | Optional FlareSolverr base URL for blocked-site imports (remove or clear it to skip the step) |
 
+Thermomix is optional and off by default; its AI key and Cookidoo password are entered in Settings
+(stored on the server, never returned in full) rather than environment variables. See
+[Thermomix](thermomix.md).
+
 ## Your data and the demo
 
 The public demo is the same app built with browser-only storage: recipes live in that visitor's browser (IndexedDB), and the demo stores nothing.

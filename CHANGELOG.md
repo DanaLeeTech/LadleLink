@@ -6,8 +6,467 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Thermomix conversion: proving, rising and resting bread dough is now a manual step outside the Thermomix on every model, written as "Transfer the dough to a lightly oiled bowl, cover and leave in a warm spot until doubled, about X min", with no Fermentation mode or machine settings. Fermentation mode turns the blade, which does not work for thick dough. This also applies to the rests between stretch-and-fold sets and to bread-machine proving. Fermentation mode is still used for liquid ferments such as yoghurt.
+- Settings: the AI section now has one "AI provider" selector shared by the converter and the reviewer, with separate "Converter model" and "Reviewer model" pickers. "Find best models" sits directly under the provider selector, above the model pickers, and the separate "Second reviewer model (advanced)" section and its reviewer provider and base URL fields are gone. Existing settings are migrated safely: if the two stored providers differed, the converter's provider is used and both stored models are kept unless a model is not valid for that provider. API keys are stored separately and are not changed or shown; they stay write-only as "Saved (ends in xxxx)".
+- Settings: the page is grouped as "Units and display", "Thermomix and accessories", "AI provider and models", Cookidoo, learned techniques, server password, and back up and restore, with tighter, consistent spacing between sections, fields and helper text, and shorter helper text. "Save Thermomix settings" and "Test AI connection" sit side by side, including on a 390 px phone.
+- Settings: "Accessories I own" is collapsible. Its button has aria-expanded, works with Enter and Space, and shows a chevron; when collapsed it shows how many accessories are selected, such as "7 selected". It starts collapsed and remembers whether it was open or closed for the browser session. Saved accessory choices are unchanged.
+- Thermomix editor: on phones the sticky Save bar is now a single row of about 61 px (it was about 276 px) with "Save Thermomix version", a ⋯ "More save options" button holding "Save as copy", "Send to Cookidoo" and "Regenerate", and "Cancel". The explanation of Save and Save as copy moved into the page above the steps, and a short note about Save as copy is in the ⋯ menu. The menu closes with Esc or a tap outside and returns focus to the ⋯ button. Regenerate still asks for confirmation, and Esc cancels that confirmation. On wider screens the bar is one row with all the buttons.
+- Recipe view: the unit dropdowns on ingredients now use the stronger control border, so their outline meets the 3:1 contrast minimum in light and dark mode.
+
+### Fixed
+
+- Performance: piece-weight lookups (grams per piece, clove and so on) are now cached like density lookups, which removes most of the remaining delay on recipe view buttons after the density cache.
+- Thermomix conversion: a dough proving step moved outside the Thermomix no longer keeps an earlier note saying a Fermentation mode rest was added.
+- Performance: recipe view buttons were slow to respond, especially in the Thermomix view, because each re-render looked up ingredient densities by comparing every ingredient name against the whole density table and compiled a new pattern for every comparison. Lookups are now cached and patterns reused, with the same results. With 4× CPU slowdown, Thermomix view buttons went from about 5–10 seconds to under 0.8 seconds.
+
+### Fixed
+
+- Thermomix editor: Technique is now the only picker for a step. Choosing a technique sets the Thermomix program (mode) from the technique library, and the separate Mode dropdown is gone. When a mode is set, a small read-only note such as "Uses Blend mode" shows it. Saved steps keep their stored mode, even if it differs from the technique, and validation and Cookidoo export still use both the stored mode and the technique. Turbo stays a speed ("Pulse chop (Turbo)"), not a mode choice.
+- Thermomix techniques: added techniques for built-in programs that had none, so each program can be chosen through Technique: Brown in Browning mode (TM7), Thicken (Thicken mode), Cook rice (Rice Cooker mode), Sous-vide (Sous-vide mode), Warm up (Warm Up mode), Heat water (Kettle mode) and Boil eggs (Egg Boiler mode) on TM6 and TM7, and Open cooking (Open Cooking mode) on TM7. The converter and reviewer are told when to use them. Custom techniques and remembered settings are unchanged.
+- Text import: a bold servings line such as "**Serves:** about 4–6" is now read, taking the lower number of a range (4), as are "Makes", "Yield" and "Servings" lines. Markdown emphasis such as "**Prepare the vegetables.**" is removed from imported steps, and leftover asterisks are removed from ingredient notes. Recipes imported earlier are shown without the asterisks, without changing the stored recipe.
+- Thermomix: a by-hand prep step no longer repeats chopping that the next Thermomix step does. For example, "Peel and finely chop the garlic, and dice the onions" becomes "By hand: Peel the garlic and the onions." before the Thermomix chop step. Ingredient notes such as "peeled and finely chopped" are sent to the converter without the chopping words.
+- Cookidoo: sending a recipe now creates a complete created recipe. Since 16 December 2026 Cookidoo rejects one update that combines ingredients, steps, portions and other fields, so LadleLink now saves each part separately: ingredients (with section headings as their own lines), the Thermomix steps including sub-steps such as a blend, portions, the device from the Thermomix model being sent, total time, tips/notes, and the cover image. If any part fails or is not kept, the app says "Sent to Cookidoo, but <part> failed: <reason>" and names the recipe instead of reporting success. Ingredient lines are sent in the default units from Settings (for example g and ml for Australian metric), using the same conversion and kitchen rounding as the Thermomix steps, and "to taste" and "garnish" are written as words.
+- Cookidoo: "Test Cookidoo login" now saves the Cookidoo settings on screen first, so a ticked "Enable Cookidoo" box and a newly typed email are no longer treated as off or missing. The test's error messages now say whether Cookidoo rejected the login, blocked the request (including a Cloudflare check), could not be reached, or changed its login page.
+- Settings: the saved "Cookidoo password" label and its "Saved…" line now match the other fields.
+
+### Changed
+
+- Unit dropdowns are back to how they looked before: the ingredient unit dropdowns on the recipe page and in the Thermomix view have their earlier, lighter border again, and the "Measure as" dropdown in the recipe editor is back to its earlier text size on mobile.
+
+### Changed
+
+- Servings at low values: the servings slider now has − and + buttons (44 px) beside it, so 1 or 2 servings are easy to pick on mobile and desktop. On a recipe that serves 1, the ½× button no longer shows as selected next to 1×; a quick-scale button that would give the same number of servings as another button is disabled.
+
+### Fixed
+
+- "2 lb broccoli" and similar pound amounts of produce now convert to grams when recipes are shown in metric (Australian) measures. Produce catalogued as neither dry nor wet was keeping its original unit.
+
+- Settings: save and error messages now appear next to the button that triggered them, not at the bottom of the page. Hints use the muted colour at 15 px. The Measurement controls are grouped in a bordered box with "Regions" and "Units and temperatures" parts. The advanced Thermomix cards (second reviewer model, Cookidoo and learned techniques) are collapsed by default, and "Find best models" stays above the first model picker. The access token is now called the server password, with plain wording, and is write-only: it shows only "Saved" or the last 4 characters. The intro line now says what the page is for.
+- Delete is in the ⋯ menu at every screen size, and the separate Delete button is gone.
+- Thermomix step text is limited to about 70 characters per line. Recipes without a picture show a thumbnail placeholder in the list, so all titles line up.
+- Import: the image option and its button are labelled "Import images", and the help text uses plain wording. The Thermomix editor briefly explains "Save Thermomix version" versus "Save as copy", and the profile and library version line is hidden.
+
+- Cooking mode: the screen-timeout note now sits under the title, so the pinned Back/Next bar never covers it.
+- In the Thermomix popover, "Edit" is now "Edit conversion", and "Open Thermomix view" is the main highlighted action.
+- Thermomix steps show only one "Original steps" section; the repeated "Original steps" badge is removed. The ingredients for each step are collapsed by default behind a toggle.
+- Larger text and tap targets: Thermomix chip labels are 13 px, and on mobile tags, badges, Show original, hints, the editor's Measure as label and placeholders are at least 14 px. The menu and theme buttons, Show original, the Regenerate link, checkboxes and export options are at least 44 px, and the recipe action-row buttons stay 44 px and level.
+
+- Cooking mode shows the current step first. On mobile the ingredients sit behind a Show ingredients toggle, and Back/Next stay pinned to the bottom of the screen. Back and Next scroll back to the current step.
+- "Remaining machine time" in cooking mode shows only in the Thermomix view, not on ordinary recipes.
+- Converted gram and millilitre amounts are rounded to kitchen-friendly numbers: whole numbers from 10 up, halves from 2 to 10, and one decimal below 2 so small spice amounts stay usable (for example 40.4 g becomes 40 g, 6.78 g becomes 7 g, and 0.62 g becomes 0.6 g).
+- Unit dropdown borders on the recipe page now meet 3:1 contrast in both light and dark mode. The inline dropdowns stay.
+- The recipe editor and the Thermomix editor have a Save bar that stays pinned to the bottom of the screen while you scroll, replacing the bar that only appeared at the end.
+
 ### Added
 
+- The Thermomix view shows an estimated bowl volume beside the portion slider, for example "About 1.6 L in the bowl". It updates as the portions change and appears only in the Thermomix view, including Thermomix cooking mode. If the estimate is over the selected model's bowl maximum, a warning suggests fewer portions or cooking in batches.
+
+
+- **Find best models** in Thermomix settings: shows a cost estimate and asks you to confirm,
+  then runs a small built-in recipe set against candidate converter and reviewer models with
+  your saved key. Results list quality score, cost and time. **Use this pair** fills the
+  converter and reviewer fields; nothing is saved until you press Save. The saved key is never
+  returned.
+
+### Fixed
+
+- Thermomix reviewer reconciliation pairs steps by index again when the step count is unchanged, so ordinary recipes keep the draft text and setting alignment. When inserted steps change the count, steps are paired by their source steps so stretch-and-fold sets are not jumbled or duplicated.
+- After the reviewer merge, the deterministic text and setting alignment runs again, including blend speed wording and time wording.
+- A combined time such as "3 min 15 sec" is read as one duration, and a repeated "15 sec" left by an earlier rewrite is removed.
+- TM5/TM31 proofing no longer repeats the closed-bowl warming sentence when repairs run again.
+- Generated stretch-and-fold bursts keep Dough mode speed if the reviewer changes the speed.
+- Repeated sentences in step notes and cleaning notes are removed.
+
+- Thermomix conversion keeps manual-only prep (peeling, trimming, discarding ends, separating
+  florets) as a **By hand** step before the Thermomix prep step.
+- A mix that was merged with a rest or yeast bloom is split, so the rest keeps the source
+  duration (Fermentation mode at 37 °C on TM6/TM7) and the mix time is not written as the rest.
+- "Remove the soup from the heat" and a dangling "then immediately." are rewritten in
+  Thermomix wording.
+- Demo and Android builds no longer include the Thermomix accessory catalogue text.
+
+### Changed
+
+- Thermomix conversion turns by-hand stretch-and-fold and coil-fold sets on dough into short 30 sec Dough mode bursts, with a rest in the closed bowl between sets. The source set count and rest time are kept. The dough blade is used only when it is enabled, stays fitted through the sets and rests, and is swapped back once afterwards. Shaping, dimpling and transferring to a dish stay by hand.
+- **Find best models** now appears above the **Model and AI connection** card in Thermomix settings, before the default Thermomix model and the converter AI model.
+- Recipe editor button order: in the Ingredients section, **Add ingredient** now sits above
+  **Add ingredient section**, and in the Steps section **Add step** sits above **Add method
+  section**, in the same DOM and tab order as the visual order (no CSS reordering).
+- Thermomix Regenerate now opens the editor: on the recipe page, confirming Regenerate from the
+  Thermomix options menu or from the Thermomix view replaces the version through the mocked AI
+  and, on success, navigates to `/recipes/:id/thermomix?model=<model>` with the regenerated
+  conversion loaded and keyboard focus on the editor heading (only when arriving from a
+  regeneration). On failure the recipe page stays put, the popover closes and the error message is
+  shown. Regenerate inside the editor still stays in the editor and shows the new content.
+  Duplicate taps on Regenerate / Replace Thermomix version send only one request.
+- Thermomix accessory badges: approved line icons now sit beside the text labels on every
+  accessory reminder in the Thermomix view and cooking mode (butterfly whisk, simmering basket,
+  Varoma, spatula and the remove-butterfly reminder). The inline SVGs are loaded from the
+  approved icon files, inherit the badge text colour via `currentColor`, are decorative
+  (`aria-hidden`, `focusable="false"`) and the remove-butterfly mask id is unique per rendered
+  instance; the badges keep their text labels and layout in both themes.
+- Thermomix editor action bar: the Save Thermomix version / Save as copy / Cancel /
+  Regenerate bar is back at the end of the editor in normal page flow after the last step
+  (not sticky or fixed), and the inner scroll area is removed so the page scrolls normally
+  and full-page screenshots show the whole editor again; checks cover both themes and
+  viewports with unclipped on-screen rects.
+- Thermomix reviewer UI hidden: the Thermomix view and editor now show only the final
+  reviewed settings and genuine safety warnings, with no Reviewed badges, reviewer reason
+  notes, Undo buttons or skipped/failed status notice. The optional reviewer still runs
+  server-side and its outcome, changes and draft values stay stored with the conversion;
+  saving an edit leaves that stored reviewer data unchanged. The Settings help text no longer
+  promises undo; docs updated.
+- Dark-mode controls: secondary and action-row buttons now use a theme `--control-border` token
+  with at least 3:1 non-text contrast against the adjacent dark background (light mode stays
+  subtle), and all text inputs, selects and textareas (including the servings number input, the
+  Thermomix menu model select, the Thermomix editor and Settings) use the theme background, text
+  and border tokens instead of bright native controls; `color-scheme` follows the active theme.
+  The verifier checks dark-mode button border contrast, input backgrounds and WCAG AA text contrast
+  in both themes.
+- Thermomix icon button and menu: the separate caret is gone; the icon button always opens the
+  Thermomix menu (aria-label "Thermomix options", tooltip, popover attributes, 44×44 px hit area,
+  visible focus ring) whether or not a conversion exists, and no longer toggles Thermomix view
+  directly. The icon now uses Dana's traced drawing at 34 px inside the same 44 px button (cropped
+  viewBox, path data/transform/fill unchanged). With a saved conversion the menu shows **Edit**
+  (opens the conversion editor without a regenerate prompt) and **Regenerate** side by side on one
+  row, with **Open Thermomix view** below; Convert stays for recipes without a conversion. The
+  Thermomix view now has its own **Regenerate** control (same confirmation, loading and error
+  handling). Dark-mode Thermomix setting pills now use theme tokens, and the verifier checks
+  WCAG AA contrast in both themes.
+- Thermomix icon: the recipe page's Thermomix button now shows Dana's own traced drawing (filled with currentColor), replacing the earlier outline icon.
+- Recipe action-row buttons (Edit, Export image, Cooking mode, the Thermomix icon button, More
+  actions and Delete) now share the same 44 px height and alignment at 390 and 1440 px in both
+  light and dark themes.
+
+### Added
+
+- Thermomix B26b conversion repairs: a deterministic bowl-state model (`empty`, `dry_only`, `occupied`, `emptied`) moves dry prep for later/set-aside ingredients (chop, grate, mince, grind, mill, crush, short dry pulses) out of an occupied bowl to the start marked set aside, or adds an empty-and-rinse step before prep that depends on an earlier cooked output; unsafe cases get a clear warning. Step text is rewritten to Thermomix-native wording with no pot/pan/saucepan/stovetop/blender/vessel wording (genuine oven, separate-component pan and serving-bowl steps stay), times/temperatures/speeds align with settings, range times become the exact setting time, and hot blends say to increase speed gradually and keep the measuring cup on. Proofing/rising becomes Fermentation mode on TM6/TM7 (37–70 °C, up to 12 h), a warm 37 °C then closed-bowl rest on TM31/TM5, or a large greased bowl when dough volume × 2 exceeds capacity; yoghurt uses culture-safe temperatures and stretch-and-fold follows the dough-blade setting. A physical-plausibility audit and safe repairs cover butterfly risk, Varoma water, kneading temperature/mode, reverse on risotto/delicate pieces, simmering-basket chopping, heavy-liquid sauté, bowl cleaning between savoury and sweet stages, serving steps without machine settings and set-aside links. New `accessories` settings (all standard and optional accessories toggleable, optional extras default off, migration `008_thermomix_accessories.sql` with a pre-migration DB backup) drive prompt/reviewer context and safe fallbacks (simmering basket as splash guard without the measuring cup, hand whisk without butterfly, stovetop without Varoma/basket, regular spatula), and the dough blade (enabled only) kneads with swap-back reminders and converts gentle stretch-and-fold bursts. Prompt/reviewer versions are `2026-12-25.1`; golden set is 120 recipes × 4 models (B26 regression case added; intended outputs changed for stovetop wording/time alignment, hot-blend wording, proofing and the new B26 case). In the Settings Thermomix card, standard accessories start on and every accessory can be turned off; the Reviewer key radio group is a compact left-aligned 44 px hanging-indent group. Existing golden changes are limited to the intended B26b repairs listed in the b26b session log.
+- Thermomix inline unit dropdowns: in the Thermomix view and cooking mode, measurements inside
+  converted step text, sub-step text and the per-step "Ingredients for this step" checklist
+  (for example `40 g butter`, `1–2 tbsp olive oil`, `½ cup milk`) show the unit in a compact
+  inline dropdown. They use the same unit options and conversion logic as the ingredient list,
+  start from the Settings default units, scale with the selected servings, and update the
+  number inline when converted (ranges, fractions and several units in one sentence work).
+  Non-convertible amounts (`2 medium onions`, `2 cloves garlic`) stay as text; temperatures,
+  times, speeds and letters inside words are never treated as units. Conversions are
+  display-only (no stored recipe or Thermomix conversion changes), keyboard and screen-reader
+  labels use the ingredient name (`Unit for butter`), pill text and borders pass contrast in
+  both themes, and the Thermomix editor keeps plain text.
+
+- Thermomix duplicate split steps (B24b): a converted step whose recipe-step mapping is already claimed is no longer dropped when it adds instructions (for example B04 risotto split into sauté + rice/risotto, B03 sour cream and S01 green beans). When consecutive and in the same phase it merges into the claiming step with the more specific cooking technique (such as risotto or simmer over sauté), the longer stated time, combined ingredient references, notes and sub-steps; otherwise it stays as its own step directly after the claiming step. Resulting `post_process_fix` flags say **Merged** or **Kept** (not Dropped); only genuine duplicate instructions are dropped. Merged risotto rice-in-stock steps still become `risotto` at 100 °C spoon speed reverse even when drafted sauté, simmer, manual or untagged and even when the source mapping also included a pan-fry step. Prompt and reviewer prompt versions stay `2026-12-24.3`; golden set now 119 recipes × 4 models; docs updated.
+- Thermomix view and cooking-mode readability (B24): set-aside prep steps link to the later
+  steps that use them (`You'll need this in step N` / `From step M`); original recipe
+  instructions sit in a collapsed one-tap `Original step` / `Original steps N-M` disclosure under
+  each converted step; a top time summary shows machine time and estimated hands-on time; each
+  step has a local, UI-only per-step ingredient checklist scaled to the selected servings (44 px
+  rows, checkmark and strikethrough, no database or API calls when ticking, kept while switching
+  between Thermomix view and cooking mode); cooking mode shows `Step X of Y`, remaining machine
+  time for the current and later machine steps, and larger high-contrast settings; steps show
+  text-only accessory reminders (butterfly whisk, simmering basket, Varoma, spatula) with a
+  ready icon slot and no new icon art, a `Remove butterfly whisk` reminder on the next bowl step,
+  and lid cues (`Measuring cup on`, or `Basket on lid instead of measuring cup` for reductions,
+  evaporating or thickening sauces, skipped for Varoma steaming and manual off-machine steps).
+  The light-mode control border token is slightly darker so all new bordered elements keep at
+  least 3:1 non-text contrast.
+- Thermomix bowl capacity, Varoma advice and cleaning notes (B23): a shared bowl-capacity
+  estimator now uses real usable capacities (TM31 2.0 L; TM5/TM6/TM7 2.2 L), tracks cumulative
+  bowl volume per active bowl step (ignoring oven/manual-only steps and resetting on transfers),
+  and warns with a batch-splitting suggestion when the selected model would overflow. The reader
+  and cooking-mode servings selector shows a live accessible overflow warning with the highest
+  servings that fit and a one-tap **Set to N servings** button that clears the warning
+  immediately. Converted steps can carry optional `varomaSuggestion` and `cleaningNote` fields
+  (prompt, reviewer prompt and deterministic post-processing fill and guard them), rendered as
+  accessible callouts in Thermomix view and cooking mode.
+- Manual-mode timer clamp and roast-before-grind reorder guard (B23): steps over the selected
+  model's hardware manual timer cap are clamped to TM31 3600 s or TM5/TM6/TM7 5940 s with a clear
+  split-timer note and `post_process_fix` flag (long-duration guided modes keep their times), and
+  post-cooking processing steps such as grinding roasted nuts are never reordered before the
+  earlier cooking or roasting step of the same ingredient. Prompt and reviewer prompt versions
+  are `2026-12-24.3`; golden set expanded to 115 recipes × 4 models.
+- Thermomix battery 20 regressions fixed (B22b): extracting a prep step into a moved step
+  never drops the cooking step that shares its `sourceStepIndexes` (converted sequences may
+  have more steps than the recipe when every step maps to a valid recipe step), moved prep
+  steps are checked for prep-only wording against their converted `text` only and never
+  inherit a long cooking time from the original step, and the marinating/refrigerating rule
+  no longer overrides active cooking. Combining dry and wet dough or batter ingredients in a
+  bowl stays `mix_combine` (20 s, speed 3) even when two steps are combined, the doneness and
+  seasoning rule never fires on a combined step with cooking actions, and a combined kneading
+  plus proving step is split so proving/rising stays `ferment` on TM6/TM7 or manual on
+  TM31/TM5; the prompt now limits combining to 2–3 closely related consecutive steps from the
+  same cooking phase (never distinct phases, alternative method sections or kneading with
+  proving). Metric step amounts are never inserted inside a phrase with an existing metric
+  amount, and partial or prepped references (half of, remaining, reserved, rest of, chopped,
+  grated, prepped, cooked) never repeat the full-recipe weight in parentheses after an
+  earlier step already quantified that ingredient. Prompt and reviewer prompt versions are
+  `2026-12-24.2`; golden set now 108 recipes × 4 models; docs updated.
+- Thermomix specialist round (B22): converted steps are now a flexible Cookidoo-style sequence
+  with stored converted `text`, `sourceStepIndexes` mapping and `reordered` flag for prep-only
+  steps moved to the start ("Prep first", ending "set aside"), and consecutive recipe steps may
+  be combined into one step where sensible (keeping every original step covered). Drift is
+  repaired deterministically (cooking-step reorders restored, non-consecutive combined steps
+  split, omitted steps kept as manual with repair flags), existing b10–b21 guards inspect both
+  converted and mapped original text, and reviewer corrections work on converted steps 0..M-1
+  without dropping or changing step structure. User measurement settings now drive metric
+  ingredient amounts in the prompt and inside each converted step (missing amounts inserted,
+  unconverted imperial cups/oz/lb replaced when metric is configured, no duplicates) and are
+  part of the conversion cache hash. The Thermomix view, cooking mode and editor show converted
+  steps with badges and readable Original step / Original steps reference blocks in both themes.
+  Prompt and reviewer prompt versions are `2026-12-24.1`; golden set now 99 recipes × 4 models;
+  docs updated.
+- Thermomix battery 19 fixes: stirring cream, half-and-half or other liquid into an
+  already-hot soup, sauce or stew becomes `mix_combine` about 20 s / 90 °C / speed 2 /
+  reverse after draft and review, never `warm_milk` for 5 minutes, while genuine warm-milk
+  steps and cream reheats stay unchanged; condensed-milk caramel steps hold as
+  `cook_caramel` (110 °C, speed 2, reverse, stated time kept) whatever the draft technique
+  (including `emulsify`) even when another step mentions an egg flip, with mayonnaise
+  unchanged; cooking chicken or meat in fat in a fry pan becomes `saute`, not
+  `melt_butter`; and a sauté with a stated 8 to 10 minute range keeps the stated time.
+  Prompt and reviewer prompt versions stay `2026-12-21.9`; golden set now 91 recipes × 4
+  models; docs updated.
+- Thermomix battery 20 fixes: a step that states simmer or boil stays `simmer` at 100 °C,
+  reverse, speed 1, keeping the stated time after draft and review, instead of becoming
+  `slow_cook`; Slow Cook remains for explicit slow-cook/slow-cooker wording or long gentle
+  cooking over the model manual time cap. Combining wet ingredients into dry dough or
+  batter in the bowl becomes `mix_combine` (20 s, speed 3), never `manual_offmachine`, while
+  kneading, shaping, resting, oven and oiling steps stay manual and dry-bowl mixing still
+  becomes `mix_combine`. Prompt and reviewer prompt versions stay `2026-12-21.9`; golden set
+  now 93 recipes × 4 models; docs updated.
+- Thermomix battery 21 fixes: narrowed the wet-into-dry mix guard so it only fires on plain
+  combine steps with no heat, cooking verb, rice, grains, stock, broth or ladle wording;
+  risotto, rice pudding, stock absorption and cooking steps containing "well", "stir" or
+  "bowl" are never turned into a cold mix, and cooking techniques such as `risotto`, `saute`
+  and `simmer` are never overridden. B04 risotto drafted manual or with no technique stays
+  `risotto` (960 s, 100 °C, spoon, reverse), while "Meanwhile" pan-frying stays manual. B13
+  "Add wet" still becomes `mix_combine` (20 s, speed 3) and "Mix dry" still becomes
+  `mix_combine`. Prompt and reviewer prompt versions stay `2026-12-21.9`; golden set now 96
+  recipes × 4 models; docs updated.
+- Thermomix battery 18 fixes: a risotto recipe step that cooks the rice in stock stays
+  `risotto` (960 s, 100 °C, spoon, reverse) even when the AI drafts a short `saute`, and a
+  "Meanwhile" pan-frying step in a frying pan stays `manual_offmachine` in every
+  configuration; stirring cream or dairy into a hot soup gets 90 °C, reverse, speed 2 while
+  cold mixing stays cold. Prompt and reviewer prompt versions stay `2026-12-21.9`; golden
+  set now 87 recipes × 4 models; docs updated.
+- Thermomix editor action bar: the Save Thermomix version / Save as copy / Cancel /
+  Regenerate bar now sticks to the bottom of the viewport while the step fields scroll above
+  it with bottom padding, so it never covers an input, select, checkbox or label at 390 and
+  1440 px in both themes; checks updated.
+- Thermomix battery 17 fixes: narrowed the béchamel/white-sauce rule so the ragu
+  doneness/seasoning check stays `manual_offmachine`, warming milk in a saucepan stays
+  `warm_milk` (90 °C, speed 2, keeping the stated time) and a genuine béchamel stir still
+  becomes `bechamel_white_sauce` (90 °C, speed 4); condensed-milk caramel drafted as custard
+  becomes `cook_caramel` (110 °C or TM31 100 °C, speed 2, reverse) while real custard stays
+  custard; and mixing dry ingredients in a bowl with a wooden spoon becomes `mix_combine`
+  (20 s, speed 3). Prompt and reviewer prompt versions stay `2026-12-21.9`; golden set now
+  85 recipes × 4 models; docs updated.
+- Thermomix editor layout: minutes and seconds inputs are wide enough to show values up to
+  three digits at desktop and phone sizes in both themes, and the Save Thermomix version /
+  Save as copy / Cancel / Regenerate action bar now sits after the last step with bottom
+  padding instead of sticking over fields while scrolling; checks updated for both themes and
+  viewports.
+- Thermomix battery 16 fixes: a béchamel or white sauce cooking step becomes
+  `bechamel_white_sauce` at 90 °C/speed 4 after draft and review without changing soup or stew
+  simmers; potatoes boiled in a pot of water become `simmer` (100 °C, reverse, speed 1) after
+  draft and review, never `steam_basket`, while genuinely steamed steps keep `steam_basket`; a
+  simmer with a stated time range keeps the upper time (4 to 7 minutes = 420 s) while
+  caramelised onions keep the lower stated time; and AI step-count drift is repaired instead of
+  returning a 502 — replies are aligned by `stepIndex`, extra/duplicate/out-of-range steps are
+  dropped, missing draft steps are filled as `manual_offmachine`, duplicate reviewer corrections
+  are dropped, and every repair adds a `post_process_fix` flag. Prompt and reviewer prompt
+  versions stay `2026-12-21.9` (no prompt text change); golden set now 81 recipes × 4 models;
+  docs updated.
+- Thermomix UI readability: the Thermomix view and cooking mode show labelled setting chips in
+  one consistent order (Time, Temp, Speed, Direction, Mode, Accessory) and numbered step
+  badges; warnings show clear Warning/Error labels; the editor uses a compact one-row grid per
+  step on desktop and grouped fields on phones with a sticky Save/Regenerate action bar; the
+  Thermomix menu model select is 44 px tall; and the Settings Thermomix section is grouped into
+  cards. Buttons keep 44 px hit areas, dark-mode button borders stay at 3:1 or better, and
+  hidden reviewer UI stays hidden.
+- Thermomix battery 15 fixes: a stated mixing time is kept only for whisking or beating eggs,
+  yolks, cream or similar emulsions (whisking egg yolks and sugar for 2 minutes stays 120 s;
+  tempering milk into eggs while whisking is `emulsify`, 60 s at speed 4), while cake and batter
+  mixing, including stand-mixer or electric-mixer times, stays about 20 s and resting, waiting,
+  standing or "set aside" times are never mixing times; a doneness check followed by tasting or
+  seasoning stays `manual_offmachine` after draft and review; the Thermomix editor time field now
+  uses minutes plus seconds with no precision loss on save (5 s, 7 min and 90 s round-trip
+  exactly). Prompt and reviewer prompt versions `2026-12-21.9`; golden set now 77 recipes × 4
+  models; docs updated.
+- Thermomix battery 14 fixes: bread-machine loading/adding steps (`manual_offmachine` after
+  draft and review) while cycle selection and watching kneading stay `knead_dough`; caramelising
+  onions with a stated time range uses the lower stated time (20 min = 1200 s for 20–30 minutes)
+  while the first 30 minute stage stays 1800 s; a stated mixing time such as whisking egg yolks and
+  sugar for 2 minutes stays 120 s, with waiting/resting/yeast times ignored; flour roux stays at
+  100 °C/speed 1–2 after draft and review (reviewer 120 °C changes and notes are rejected); and
+  prep-only placement steps (pot with water, tall stick-blender container) become
+  `manual_offmachine` after draft and review while the next cook or mix step stays machine.
+  Prompt and reviewer prompt versions `2026-12-21.8`; golden set now 73 recipes × 4 models;
+  docs updated.
+- Thermomix battery 13 fixes: heating stock or water in a separate saucepan or kettle to keep warm
+  stays `manual_offmachine` after draft and after review even when drafted as `warm_milk`, while
+  genuine warm-milk steps are kept; chocolate melting follows the stated time, multiplying burst
+  counts such as "4 x 30 sec" to 2 minutes and ignoring burst intervals or cooling times, and uses
+  about 2–3 minutes at 50 °C/speed 2 only when no time is stated; a pot-cooking step with a stated
+  time drafted as `mix_combine` becomes `simmer` at 100 °C/reverse/speed 1 keeping the stated time
+  (B26 step 8, 4–7 minutes), and the over-60 s mixing-time rule no longer applies to heated cook
+  steps or steps with a temperature. Prompt and reviewer prompt versions stay `2026-12-21.7` (no
+  prompt text change); golden set now 67 recipes × 4 models; docs updated.
+- Thermomix battery 12 fixes: hands-on dusting in flour, shaking off excess, serving, seasoning to
+  taste, ladling, sprinkling, garnishing, shaping, chilling, oven, grill and deep-frying stay
+  `manual_offmachine` after draft and after review even when a draft labels them `mix_combine`;
+  mixing steps use about 20 s (or a stated mixing time) and never copy a waiting time such as
+  "wait 10 minutes"; bread-machine liquids mix for 20 s and selecting the kneading cycle becomes
+  `knead_dough`; Blend mode keeps speed 8–10 (default 8) and rejects reviewer speed 2 changes and
+  their notes, with the TM7 soup speed ≤ 2 warning limited to manual simmer cooking; a pot step that
+  cooks florets for a stated time then blends smooth is `simmer` at 100 °C/reverse/speed 1 with a
+  `blend_smooth` sub-step (Blend mode 30 s, speed 8) and no spurious blend sub-step is added to an
+  earlier boil step. Prompt and reviewer prompt versions `2026-12-21.7`; golden set now 64
+  recipes × 4 models; docs updated.
+- Thermomix battery 11 fixes: deterministic post-processing now turns a soup or vegetable step that
+  adds liquid and brings the pot to a boil into `simmer` (100 °C, reverse, speed 1, stated time or
+  about 10 minutes) and keeps a following "return the pot to medium heat and cook 4–7 minutes" step
+  heating too, while boil/drain/transfer and other genuine manual steps stay manual; golden set now
+  58 recipes × 4 models.
+- Thermomix battery 8 fixes: deterministic post-processing now cooks tomatoes with cumin until
+  they break down to a paste as `saute` at 120 °C (TM31 Varoma, reverse, speed 1, stated time kept)
+  unless the step simmers or adds liquid; maps any unknown technique id (including `thicken`,
+  `thicken_mode`, `warm_up` and unknown sub-step ids) to the closest library technique, with sauce
+  thickening becoming `bechamel_white_sauce` (6–8 min/90 °C/speed 4), custard becoming
+  `custard_egg_sauce`, keep-warm stock staying manual, and no unknown id ever left in the output;
+  normalises a cream reheat draft or reviewer change to 2–3 minutes (or the stated time) at 90 °C,
+  reverse, speed 2 and rejects reviewer changes that lengthen it to 5 minutes; promotes melting
+  chocolate to the main `melt_chocolate` action (2–3 min/50 °C/speed 2) when a mixing draft has it
+  as a sub-step, keeping the mixing sub-steps; fills a missing Slow Cook time from the recipe's
+  stated time; and keeps pouring or spreading caramel onto the base manual. Prompt and reviewer
+  prompt versions `2026-12-21.6`; golden set now 56 recipes × 4 models; docs updated.
+- Thermomix battery 7 fixes: deterministic post-processing now keeps the hollandaise butter pour as
+  `hollandaise` at 80 °C with the butterfly (7 minutes at speed 3), the yolk-and-seasoning blitz as
+  `mix_combine` with the butterfly and the final short blitz as `hollandaise` (butterfly, 80 °C,
+  speed 3, stated short time), overriding a cold `emulsify` draft and re-running after review;
+  ignores keep-warm, rest, storage and serving text and food-noun "mash" when deciding to mash;
+  converts stovetop potato boiling to `simmer` (100 °C, reverse, speed 1, keeping the stated time);
+  converts stovetop rice cooked in a saucepan or pot to `cook_rice_basket` (100 °C, speed 4,
+  keeping the recipe's stated time; oven, microwave, rest and fluff stay manual); and restores
+  onion and aromatic softening to `saute` at 120 °C (not simmer), with the reviewer rejecting
+  simmer for those steps. Long simmer or reduction steps above the manual cap now become Slow Cook
+  on TM6/TM7 (`mode: slow_cook`, no speed or reverse, stated time kept) or keep the stated time
+  with a split/flag warning on TM31/TM5 instead of being clamped. Prompt guidance updated and
+  prompt/reviewer prompt versions `2026-12-21.5`; golden set now 49 recipes × 4 models.
+- Thermomix battery 6 fixes: deterministic post-processing now turns mash steps into `mash` (or
+  keeps a mash sub-step when adding flavourings; never `blend_smooth`), pesto/herb "blitz until
+  finely chopped" into `chop_fine` and oil poured while blitzing into `emulsify` at speed 5–7,
+  long onion cooking into `caramelise_onions`, melted butter with cooked flour into `cook_roux`,
+  rice continuation steps after a simmering-basket step into `cook_rice_basket`, and
+  yolks+sugar / yolks+lemon+salt steps into `mix_combine` (not whipping or oil-free emulsify).
+  Reviewer guardrails now reject unsupported cooking-technique switches, copied or altered times,
+  caramel below 110 °C (TM31 100 °C), yolks-to-whipping, oil-free emulsify and duplicate or
+  unsupported added sub-steps, and confirming the same technique no longer resets draft settings.
+  The prompt adds official-phrasing few-shot examples, makes at most one validator-error repair
+  call and keeps the better result, and post-validation auto-fixes snap temperatures, clamp manual
+  step times to the model cap and correct section 9.6 seed defaults (without overriding learned
+  techniques or manual steps). Prompt and reviewer prompt versions `2026-12-21.4`; golden set now
+  44 recipes × 4 models; docs updated.
+- Thermomix battery 5 fixes and manual-backed per-model limits (TM31, TM5, TM6, TM7): deterministic
+  post-processing for overnight marinades, separate-pan tadka and chilli frying, buttercream
+  sub-steps, small boiling sauces (~4 min/100 °C/speed 2), gentle cream reheats (~90 °C/reverse/
+  speed 2), caramel simmer steps, spurious simmer mix sub-steps and Slow Cook/Fermentation on
+  TM31/TM5; a post-review safety net that re-runs those fixes and never leaves a convertible
+  cooking step worse than the draft (every difference recorded or reverted); and manual/support-
+  backed per-model temperature, Turbo/hot-speed, time cap, long-mode, steaming, Browning,
+  butterfly, basket and mode-availability rules in the profiles, technique library, conversion
+  and reviewer prompts, validator and docs (`docs/thermomix.md` keeps a per-model table and
+  manual citations). Golden set expanded to 37 recipes × 4 models; no new migration; README
+  unchanged.
+
+- Thermomix connection tests now show a clear result inline under the button (loading state,
+  disabled button and `aria-live`): "Connected — <provider>/<model> replied", "No key saved",
+  "Key rejected (401)", "Model not found", "Network/timeout" or "Provider error", with the Cookidoo
+  test using the same inline pattern. Technique names from the AI are matched regardless of
+  accents, letter case, hyphens, underscores, spaces or common aliases, and existing saved
+  conversions resolve to the canonical technique with its defaults when read without reconverting.
+- Thermomix is in progress (off by default, full self-hosted app only): built-in TM31, TM5, TM6
+  and TM7 model profiles and a technique library with source status flags kept intact, step
+  validation, write-only AI and Cookidoo settings stored on the server (never returned, logged or
+  exported), OpenAI-compatible and Anthropic adapters (including Abacus.AI with pinned models),
+  and the server-side conversion engine. Conversions, learned overrides and custom techniques are
+  stored per recipe and model (migration `006_thermomix.sql`, additive); a saved conversion is
+  reused when the recipe hash, model, prompt, profile and library versions match, older ones are
+  marked "Conversion was made with older settings" and deleting a recipe removes its conversions.
+  When enabled, the reader offers a model picker, **Convert for Thermomix** and a **Thermomix
+  view** (time, temperature/Varoma, speed, reverse and mode chips with flags, in the reader and
+  cooking mode, plus a note when servings are scaled), and the review page lets you edit each
+  step's technique and settings with live validation flags, remember settings as an override, save
+  a custom technique, save the version, save a copy ("<title> (Thermomix TM6)") or send a saved
+  version to Cookidoo (optional; AU host `cookidoo.com.au`, `en-AU`, TTS/ingredient annotations,
+  clear failures). Learned techniques are listed and removable in the Settings Thermomix section.
+  When a recipe already has a saved Thermomix version, **Regenerate** asks for confirmation, shows a
+  loading state and error message, runs a forced fresh conversion and replaces the saved version
+  only on success (the previous version stays intact on failure, and the original recipe is never
+  changed); recipes estimated above the model's bowl capacity are flagged, and a golden set of 26
+  original recipes with expected per-model conversions has a mocked unit test and script.
+  Everything is hidden in the demo, the Android app and while the feature is off; the demo bundle
+  contains no Thermomix or Cookidoo UI strings. Full details are in `docs/thermomix.md`.
+- Thermomix conversion quality improved: manual/off-machine steps use `manual_offmachine` instead
+  of "Needs settings", section headings reach the AI, multi-action steps carry extra actions as
+  validated `subSteps` shown in review and the reader, and the prompt includes technique
+  descriptions and selection guidance. The library adds custard/egg sauce, béchamel, hollandaise,
+  risotto, rice in the simmering basket, cake batter, egg whites and caramelised onions; butter
+  melts at 60 °C, TM7's butterfly whisk limit is speed 4 (TM7 manual), risky aliases need step
+  context, and new validation flags cover simmering above 100 °C, butterfly heat limits, basket
+  heat limits, heated steps without time, slow cook/fermentation time maximums and invalid speeds.
+  Bowl-capacity warnings no longer flag normal batches while still catching large batches and
+  whole birds/joints. An optional second reviewer model (off by default) checks each conversion,
+  returns validated structured corrections with draft values for per-change Undo on the review
+  page, falls back to the draft on failure with a non-blocking note, has its own provider/model,
+  key source (main or separate write-only key) and inline connection test, runs on Regenerate and
+  invalidates the cache when reviewer settings change; its data is additive
+  (`007_thermomix_reviewer.sql`). A lean follow-up after a real-AI benchmark strengthens the
+  conversion prompt so steps naming other equipment (saucepan, pot, pan, electric mixer, food
+  processor, blender, stick blender, bread machine or oven steaming) convert to Thermomix
+  techniques with explicit mappings for risotto, caramelising onions, egg whites, custard,
+  mayonnaise/hollandaise, steamed fish, rice, blending, melting, mashing, kneading and
+  batters/mixing, maps null adding/mixing steps to `mix_combine`, and adds an informational
+  suggestion flag when a manual step clearly names a convertible action. The reviewer prompt now
+  includes the selected model's limits and library defaults and states TM7 sauté/browning is
+  120 °C with reverse on; code guardrails drop and log corrections that lower a sauté/browning
+  temperature without gentle heat, turn reverse off, change a time by more than half without a
+  stated different time, remove sub-steps (unless explicitly replaced), put a cooking technique
+  on oven/deep-fry/microwave/chill/serve steps, or blend a heating step. Every draft-to-reviewed
+  difference (including sub-steps) is recorded with draft values for badge/Undo, and capacity and
+  validation flags are recomputed after review. Golden set now has 26 recipes including other
+  equipment conversion and manual-step suggestions. A follow-up after a third benchmark strengthens
+  emulsions and custards (mayonnaise, hollandaise, custard convert from blender, food processor,
+  stick blender, whisk or saucepan directions), microwave chocolate melting, buttercream mixing,
+  heated flour roux and condensed-milk caramel (new `cook_roux` and `cook_caramel` techniques with
+  a recorded `post_process_fix` flag), a cold optional marinade blitz, and soup blend sub-steps
+  kept through parsing, validation, caching, saving and review; suggestion flags skip negative,
+  informational, seasoning and serving steps. The reviewer prompt now targets missed manual
+  conversions, missing heat/sub-steps, and forbids undoing good conversions, moving cooking steps
+  to manual, changing recipe-stated times, or raising cream/dairy/sauce steps above 100 °C or to
+  `reduce`/Varoma. Every server-side draft-to-reviewed difference (including note, flags,
+  accessory, mode and sub-steps) is recorded with a draft value and reason or the step reverts to
+  its draft; the reviewer prompt version is bumped and golden set additions cover emulsions,
+  custards, chocolate, buttercream, roux, caramel and soup blend sub-steps.
+- Thermomix conversion fixes after a fourth benchmark: manual caramel and condensed-milk cooking
+  steps (saucepan, simmering, bubbles, whisking constantly) convert to `cook_caramel` using
+  neighbouring-step and recipe context while pouring over a base, baking, cooling and dry
+  caramel/toffee stay manual, and chocolate melted in a microwave or bowl (`melted`, `melting`,
+  `melts`) converts to `melt_chocolate` without converting chocolate chips added to batter.
+  Meringue or egg-white steps that fold through vanilla, vinegar or similar add a `fold_reverse`
+  sub-step (15 s, reverse, speed 2); a small sauce boiled in a saucepan is adjusted to 100 °C for
+  about 4 minutes at speed 2 while plating stays manual; a cornstarch slurry stirred into a stew
+  adds a `stir_gentle` sub-step (reverse, speed 1) before the simmer; and bread-machine recipes
+  knead with `knead_dough` (Dough mode), may prove with `ferment` on TM6/TM7, and keep selecting
+  cycles, baking and cooling manual. The reviewer prompt and guardrails now reject turning
+  hands-on, informational, off-machine or separate-pan tadka manual steps into machine techniques,
+  treat `technique_suggestion` as only a hint, refuse to replace a specific draft technique with a
+  vaguer one such as `mix_combine` unless the step clearly asks to mix, and keep draft sub-steps
+  with every difference recorded or reverted. Suggestion flags skip hands-on, informational and
+  tadka steps. Reviewer failures (HTTP 401/429/500, timeout, invalid JSON or schema, missing key)
+  are covered by mocked unit and route tests proving the draft stays unchanged, the failure is
+  reported with empty changes, no key appears in responses or logs, and the draft is cached and
+  stored normally. The reviewer prompt version is bumped and the golden set now has 31 recipes
+  with added caramel/chocolate, pavlova fold, fish sauce, beef stew slurry and bread-machine cases.
 - Recipe-card QR codes now use a compact, versioned binary payload (short keys, empty fields
   omitted, deflate-compressed, QR byte mode at error correction M, version 18, at most 540 bytes
   per part with a 20-byte header) split across up to 20 parts, with a set id, part numbers, length
@@ -151,6 +610,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The recipe page's Thermomix controls are now a compact icon in the action row beside Edit,
+  Export image and Cooking mode instead of a full-width panel. The Thermomix icon opens a small
+  keyboard-friendly popover with the model picker, Convert/Reconvert, Open Thermomix view and
+  Regenerate when no saved version exists; when a saved version exists, the icon toggles
+  Thermomix view directly and a caret button opens the popover. The icon and controls stay hidden
+  when Thermomix is off and in the public demo and Android builds.
 - Recipe-card export no longer trims recipe details from the QR code or exports without a QR
   code when a recipe is long. The full data is always carried losslessly: split across QR parts
   up to 20 images, with the complete recipe also kept in the PNG `tEXt` metadata on every image;

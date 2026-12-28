@@ -8,6 +8,7 @@ import { authMiddleware } from "./middleware/auth.js";
 import { photoProxyRouter } from "./routes/photo-proxy.js";
 import { photosRouter } from "./routes/photos.js";
 import { recipesRouter } from "./routes/recipes.js";
+import { thermomixRouter } from "./routes/thermomix.js";
 import { utilRouter } from "./routes/util.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -35,6 +36,7 @@ app.use("/api", authMiddleware(AUTH_TOKEN));
 app.use("/api/photo-proxy", photoProxyRouter());
 app.use("/api/photos", photosRouter(paths.photosDir, store));
 app.use("/api/recipes", recipesRouter(store));
+app.use("/api/thermomix", thermomixRouter(store));
 app.use("/api", utilRouter(store));
 
 // Serve photos
