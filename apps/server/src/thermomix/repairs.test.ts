@@ -1,6 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import type { Ingredient, ThermomixStepSetting } from "@ladlelink/types";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import type { Ingredient, ThermomixModel, ThermomixStepSetting } from "@ladlelink/types";
 import { defaultThermomixAccessories, thermomixSourceStepIndexes } from "@ladlelink/types";
 import {
   applyDeterministicRepairs,
@@ -8,6 +11,7 @@ import {
   repairDoughFermentationOutside,
   repairSameBowlSetAside,
   rewriteTargetWithoutChoppedIngredients,
+  splitDeferredAromaticPrepSteps,
   stripSetAsideWording,
   toManualDoughProof,
   tidyStartPrepText,
@@ -2142,6 +2146,330 @@ describe("keep chopped food in the bowl for the next bowl step", () => {
       isCleanRewrittenTargetText(addOriginal, "Add 20 ml olive oil and sauté for 2 min.", chopped),
       true
     );
+  });
+});
+
+describe("set-aside regressions from stored battery30 conversions", () => {
+  const fixturePath = join(
+    dirname(fileURLToPath(import.meta.url)),
+    "data",
+    "repairs-set-aside-r6.json"
+  );
+  const fixtures = JSON.parse(readFileSync(fixturePath, "utf8")) as {
+    schemaVersion: number;
+    cases: Array<{
+      label: string;
+      model: ThermomixModel;
+      recipe: TestRecipe;
+      convertedSteps: ThermomixStepSetting[];
+      expected: {
+        step0: { text: string; note: string | null; reordered: boolean | null };
+        step1: { text: string; subSteps: string[] | null };
+      };
+    }>;
+  };
+
+  it("strips needless set-asides exactly as f5b0e16 did on every regressed battery30 case", () => {
+    for (const fixture of fixtures.cases) {
+      const result = applyDeterministicRepairs(
+        fixture.model,
+        fixture.recipe,
+        fixture.convertedSteps
+      ).steps;
+      const prep = result[0]!;
+      const next = result[1]!;
+      assert.equal(prep.text, fixture.expected.step0.text, fixture.label);
+      assert.equal(prep.note ?? null, fixture.expected.step0.note, fixture.label);
+      assert.equal(prep.reordered ?? null, fixture.expected.step0.reordered, fixture.label);
+      assert.doesNotMatch(prep.text ?? "", /set aside|reserve/i, fixture.label);
+      assert.equal(next.text, fixture.expected.step1.text, fixture.label);
+      assert.deepEqual(
+        next.subSteps?.map((sub) => sub.text) ?? null,
+        fixture.expected.step1.subSteps,
+        fixture.label
+      );
+      assert.doesNotMatch(next.text ?? "", /and add and|and and/i, fixture.label);
+    }
+  });
+
+  it("keeps a genuine deferred set-aside when the garlic is added after the onions soften", () => {
+    const recipe: TestRecipe = {
+      title: "Tomato soup",
+      servings: 4,
+      ingredients: [ing(50, "g", "garlic"), ing(300, "g", "onions"), ing(1, "tbsp", "oil")],
+      steps: [
+        "Prepare the vegetables. Peel and finely chop the garlic, and dice the onions.",
+        "Soften the onion and garlic. Heat the oil, add the onions and cook until soft, then add the garlic and cook briefly.",
+      ],
+    };
+    const steps = [
+      step(0, "Peel and finely chop 50 g garlic, then dice 300 g onions and set aside.", {
+        techniqueId: "chop_fine",
+        reordered: true,
+        sourceStepIndexes: [0],
+        ingredientRefs: [0, 1],
+        timeSec: 3,
+        speed: "7",
+      }),
+      step(
+        1,
+        "Add 15–30 ml oil and sauté the onions for 8 min, then add the garlic and cook for 1 minute without browning.",
+        {
+          techniqueId: "saute",
+          timeSec: 480,
+          temperature: 120,
+          speed: "1",
+          reverse: true,
+          sourceStepIndexes: [1],
+          ingredientRefs: [0, 1, 2],
+        }
+      ),
+    ];
+    const out = repairSameBowlSetAside(recipe, steps).steps;
+    assert.match(out[0]!.text ?? "", /set aside/i);
+    assert.equal(out[0]!.reordered, true);
+    assert.match(out[1]!.text ?? "", /onions/);
+    assert.match(out[1]!.text ?? "", /garlic/);
+  });
+});
+
+describe("split a combined chop when an aromatic is added later", () => {
+  const tomatoRecipe: TestRecipe = {
+    title: "Tomato soup",
+    servings: 4,
+    ingredients: [
+      ing(50, "g", "garlic"),
+      ing(300, "g", "onions"),
+      ing(1, "tbsp", "oil"),
+      ing(50, "g", "tomato paste"),
+    ],
+    steps: [
+      "Prepare the vegetables. Peel and finely chop the garlic, and dice the onions.",
+      "Soften the onion and garlic. Heat the oil, add the onions and cook until soft, then add the garlic and cook briefly.",
+      "Stir in the tomato paste and cook.",
+    ],
+  };
+  const tomatoSteps = (): ThermomixStepSetting[] => [
+    step(0, "Peel and finely chop 50 g garlic, then dice 300 g onions and set aside.", {
+      techniqueId: "chop_fine",
+      reordered: true,
+      sourceStepIndexes: [0],
+      ingredientRefs: [0, 1],
+      timeSec: 3,
+      speed: "7",
+      reverse: false,
+      note: "Prepare the garlic and onions first in the empty bowl.",
+      flags: [],
+    }),
+    step(
+      1,
+      "Heat 20–40 ml oil, add the diced onions (300 g) and sauté for 8 min until soft and translucent, then add the chopped garlic and cook for 1 minute without browning.",
+      {
+        techniqueId: "saute",
+        timeSec: 480,
+        temperature: 120,
+        speed: "1",
+        reverse: true,
+        sourceStepIndexes: [1],
+        ingredientRefs: [1, 2, 0],
+        flags: [],
+      }
+    ),
+    step(2, "Stir in 50 g tomato paste and cook for 2 min.", {
+      techniqueId: "saute",
+      timeSec: 120,
+      temperature: 120,
+      speed: "1",
+      reverse: true,
+      sourceStepIndexes: [2],
+      ingredientRefs: [3],
+      flags: [],
+    }),
+  ];
+
+  it("chops and sets aside the garlic first, then chops the onions with no set-aside", () => {
+    const input = tomatoSteps();
+    const out = applyDeterministicRepairs("TM7", tomatoRecipe, input).steps;
+    assert.equal(out.length, 4);
+    assert.equal(out[0]!.text, "Peel and finely chop 50 g garlic and set aside.");
+    assert.equal(out[0]!.techniqueId, "chop_fine");
+    assert.equal(out[0]!.timeSec, 3);
+    assert.equal(out[0]!.speed, "7");
+    assert.equal(out[0]!.reverse, false);
+    assert.equal(out[0]!.reordered, true);
+    assert.deepEqual(out[0]!.sourceStepIndexes, [0]);
+    assert.deepEqual(out[0]!.ingredientRefs, [0]);
+    assert.equal(out[0]!.note, undefined);
+    assert.equal(out[1]!.text, "Dice 300 g onions.");
+    assert.equal(out[1]!.techniqueId, "chop_fine");
+    assert.equal(out[1]!.timeSec, 3);
+    assert.equal(out[1]!.speed, "5");
+    assert.equal(out[1]!.reverse, false);
+    assert.equal(out[1]!.reordered, undefined);
+    assert.deepEqual(out[1]!.sourceStepIndexes, [0]);
+    assert.deepEqual(out[1]!.ingredientRefs, [1]);
+    assert.doesNotMatch(out[1]!.text ?? "", /set aside/i);
+    assert.equal(
+      out[2]!.text,
+      "Heat 20–40 ml oil, add the diced onions (300 g) and sauté for 8 min until soft and translucent, then add the chopped garlic and cook for 1 minute without browning."
+    );
+    assert.deepEqual(out[2]!.sourceStepIndexes, [1]);
+    assert.match(out[2]!.text ?? "", /onions/);
+    assert.match(out[2]!.text ?? "", /garlic/);
+    assert.doesNotMatch(out[2]!.text ?? "", /and add and|and and/i);
+    assert.deepEqual(
+      out.map((s) => s.stepIndex),
+      [0, 1, 2, 3]
+    );
+    assert.deepEqual(out[3]!.sourceStepIndexes, [2]);
+  });
+
+  it("is idempotent when run again on the split steps", () => {
+    const once = applyDeterministicRepairs("TM7", tomatoRecipe, tomatoSteps()).steps;
+    const twice = applyDeterministicRepairs("TM7", tomatoRecipe, once).steps;
+    assert.equal(twice.length, once.length);
+    assert.deepEqual(
+      twice.map((s) => s.text),
+      once.map((s) => s.text)
+    );
+  });
+
+  it("leaves combined chops that are not safely splittable unchanged", () => {
+    const unchangedCases: Array<{
+      name: string;
+      recipe: TestRecipe;
+      steps: ThermomixStepSetting[];
+    }> = [
+      {
+        name: "garlic butter (mixing target, one ingredient)",
+        recipe: {
+          title: "Garlic butter",
+          servings: 2,
+          ingredients: [ing(2, "clove", "garlic"), ing(100, "g", "butter")],
+          steps: ["Chop garlic finely.", "Mix garlic into softened butter until combined."],
+        },
+        steps: [
+          step(0, "Chop 2 cloves garlic finely and set aside.", {
+            techniqueId: "chop_fine",
+            reordered: true,
+            sourceStepIndexes: [0],
+            ingredientRefs: [0],
+            timeSec: 3,
+            speed: "7",
+          }),
+          step(1, "Mix the chopped garlic into 100 g softened butter until combined.", {
+            techniqueId: "mix_combine",
+            sourceStepIndexes: [1],
+            ingredientRefs: [0, 1],
+            timeSec: 20,
+            speed: "3",
+          }),
+        ],
+      },
+      {
+        name: "cream of onion soup (aromatics cooked together straight away)",
+        recipe: {
+          title: "Cream of onion soup",
+          servings: 4,
+          ingredients: [
+            ing(4, "", "yellow onions"),
+            ing(4, "clove", "garlic"),
+            ing(2, "", "jalapeños"),
+          ],
+          steps: ["Chop onions, garlic and jalapeños.", "Sauté them in butter."],
+        },
+        steps: [
+          step(0, "Chop 4 yellow onions, 4 cloves garlic, and 2 sliced jalapeños and set aside.", {
+            techniqueId: "chop_fine",
+            sourceStepIndexes: [0],
+            ingredientRefs: [0, 1, 2],
+            timeSec: 3,
+            speed: "7",
+          }),
+          step(
+            1,
+            "Melt butter, add the chopped onions, garlic and jalapeños, and sauté for 15 minutes.",
+            {
+              techniqueId: "saute",
+              timeSec: 900,
+              temperature: 120,
+              speed: "1",
+              reverse: true,
+              sourceStepIndexes: [1],
+              ingredientRefs: [0, 1, 2],
+            }
+          ),
+        ],
+      },
+      {
+        name: "single shared chop verb cannot be split cleanly",
+        recipe: {
+          title: "Tomato soup",
+          servings: 4,
+          ingredients: [ing(50, "g", "garlic"), ing(300, "g", "onions"), ing(1, "tbsp", "oil")],
+          steps: ["Chop garlic and onions.", "Sauté onions then add garlic."],
+        },
+        steps: [
+          step(0, "Chop 50 g garlic and 300 g onions and set aside.", {
+            techniqueId: "chop_fine",
+            sourceStepIndexes: [0],
+            ingredientRefs: [0, 1],
+            timeSec: 3,
+            speed: "7",
+          }),
+          step(
+            1,
+            "Add 15–30 ml oil and sauté the onions for 8 min, then add the garlic and cook for 1 minute.",
+            {
+              techniqueId: "saute",
+              sourceStepIndexes: [1],
+              ingredientRefs: [0, 1, 2],
+            }
+          ),
+        ],
+      },
+      {
+        name: "deferred ingredient is not an aromatic",
+        recipe: {
+          title: "Onion and celery soup",
+          servings: 4,
+          ingredients: [ing(300, "g", "onions"), ing(100, "g", "celery"), ing(1, "tbsp", "oil")],
+          steps: ["Chop onion and celery.", "Sauté onion then add celery."],
+        },
+        steps: [
+          step(0, "Chop 300 g onions and 100 g celery and set aside.", {
+            techniqueId: "chop_fine",
+            sourceStepIndexes: [0],
+            ingredientRefs: [0, 1],
+            timeSec: 3,
+            speed: "7",
+          }),
+          step(
+            1,
+            "Add 15–30 ml oil and sauté the onions for 8 min, then add the celery and cook for 2 minutes.",
+            {
+              techniqueId: "saute",
+              sourceStepIndexes: [1],
+              ingredientRefs: [0, 1, 2],
+            }
+          ),
+        ],
+      },
+    ];
+    for (const item of unchangedCases) {
+      const out = splitDeferredAromaticPrepSteps(item.recipe, item.steps);
+      assert.equal(out.length, item.steps.length, item.name);
+      assert.deepEqual(
+        out.map((s) => s.text),
+        item.steps.map((s) => s.text),
+        item.name
+      );
+      assert.deepEqual(
+        out.map((s) => s.stepIndex),
+        item.steps.map((s) => s.stepIndex),
+        item.name
+      );
+    }
   });
 });
 

@@ -1,0 +1,1645 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "label": "Easy pumpkin soup (battery22 B02)",
+      "model": "TM7",
+      "recipe": {
+        "title": "Easy pumpkin soup",
+        "servings": 4,
+        "ingredients": [
+          {
+            "quantity": 2,
+            "unit": "tbsp",
+            "name": "Coles Classic Olive Oil",
+            "conversionKey": "olive oil"
+          },
+          {
+            "quantity": 1,
+            "unit": "",
+            "name": "brown onion",
+            "conversionKey": "onion",
+            "size": "medium",
+            "notes": "finely chopped"
+          },
+          {
+            "quantity": 1,
+            "unit": "",
+            "name": "leek white part only, finely sliced",
+            "conversionKey": "leek",
+            "size": "medium"
+          },
+          {
+            "quantity": 1,
+            "unit": "clove",
+            "name": "garlic",
+            "conversionKey": "garlic",
+            "size": "medium",
+            "notes": "crushed"
+          },
+          {
+            "quantity": 0.5,
+            "unit": "tsp",
+            "name": "ground coriander",
+            "conversionKey": "cilantro"
+          },
+          {
+            "quantity": 1,
+            "unit": "tsp",
+            "name": "ground cumin",
+            "conversionKey": "spice"
+          },
+          {
+            "quantity": 0.5,
+            "unit": "tsp",
+            "name": "freshly grated nutmeg",
+            "conversionKey": "spice"
+          },
+          {
+            "quantity": 1,
+            "unit": "kg",
+            "name": "peeled pumpkin",
+            "conversionKey": "pumpkin",
+            "notes": "diced"
+          },
+          {
+            "quantity": 1,
+            "unit": "",
+            "name": "potato",
+            "size": "large",
+            "conversionKey": "potato",
+            "notes": "peeled, diced"
+          },
+          {
+            "quantity": 1,
+            "unit": "l",
+            "name": "chicken stock or vegetable stock",
+            "conversionKey": "chicken"
+          },
+          {
+            "quantity": 125,
+            "unit": "ml",
+            "name": "thin cream",
+            "conversionKey": "cream"
+          }
+        ],
+        "steps": [
+          "Heat oil 2 tbsp Classic Olive Oil in a large saucepan over low heat, add onion 1 brown onion, finely chopped and leek 1 leek, white part only, finely sliced and cook for 2-3 minutes, until softened but not coloured.",
+          "Add garlic 1 garlic clove, crushed, coriander 1/2 tsp ground coriander, cumin 1 tsp ground cumin, and nutmeg 1/2 tsp freshly grated nutmeg and cook, stirring, for 30 seconds. Add pumpkin 1kg peeled pumpkin, diced, potato 1 large potato, peeled, diced and stock 1L chicken stock or vegetable stock and bring to the boil. Turn heat to low, cover and simmer for 30 minutes. Allow to cool slightly, then blend in batches.",
+          "Return soup to pan, stir through cream 1/2 cup (125ml) thin cream and reheat gently. Season and add a little more nutmeg if desired."
+        ]
+      },
+      "convertedSteps": [
+        {
+          "stepIndex": 0,
+          "techniqueId": "chop_fine",
+          "ingredientRefs": [
+            1,
+            2
+          ],
+          "sourceStepIndexes": [
+            0
+          ],
+          "text": "Chop 1 brown onion and 1 leek white part only, finely sliced, and set aside.",
+          "note": "Chop the onion and leek finely first in the empty bowl and set aside for later use.",
+          "flags": [
+            {
+              "code": "accessory_note",
+              "severity": "info",
+              "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Only prep steps can be reordered; kept this cooking step in its original order."
+            }
+          ],
+          "timeSec": 180,
+          "speed": "5",
+          "reverse": false,
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        },
+        {
+          "stepIndex": 1,
+          "techniqueId": "saute",
+          "timeSec": 180,
+          "temperature": 120,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            0,
+            1,
+            2
+          ],
+          "sourceStepIndexes": [
+            0
+          ],
+          "text": "Heat 40 ml Coles Classic Olive Oil, add the chopped onion and leek, and sauté for 3 minutes until softened but not coloured.",
+          "varomaSuggestion": "Steam the peeled pumpkin in the Varoma on top while the bowl cooks",
+          "flags": [],
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        },
+        {
+          "stepIndex": 2,
+          "techniqueId": "simmer",
+          "timeSec": 1800,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "sourceStepIndexes": [
+            1
+          ],
+          "text": "Add 1 crushed garlic clove, 1 g ground coriander, 2 g ground cumin, and 1 g freshly grated nutmeg, and cook, stirring, for 30 seconds. Then add 1 kg peeled pumpkin diced, 1 peeled potato diced, and 1 L chicken stock or vegetable stock, bring to the boil, then simmer for 30 minutes.",
+          "note": "The recipe gives 30 minutes simmering; the library temperature and reverse speed apply.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": [],
+          "subSteps": [
+            {
+              "techniqueId": "mix_combine",
+              "timeSec": 30,
+              "speed": "3",
+              "reverse": false,
+              "text": "Add the spices and garlic and cook, stirring, for 30 seconds.",
+              "flags": []
+            }
+          ]
+        },
+        {
+          "stepIndex": 3,
+          "techniqueId": "simmer",
+          "ingredientRefs": [
+            10
+          ],
+          "sourceStepIndexes": [
+            2
+          ],
+          "text": "Blend the soup 30 sec, gradually increasing to speed 2, until smooth, then stir through 125 ml thin cream and reheat gently. Place the simmering basket on the lid instead of the measuring cup.",
+          "note": "Reheating cream gently at 90 °C, reverse, speed 2, keeping the stated time.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Reheating cream gently at 90 °C, reverse, speed 2, keeping the stated time."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Reheating cream gently: about 2–3 minutes at 90 °C, reverse, speed 2."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            }
+          ],
+          "timeSec": 30,
+          "temperature": 90,
+          "speed": "2",
+          "reverse": true,
+          "subSteps": [
+            {
+              "techniqueId": "blend_smooth",
+              "flags": [],
+              "timeSec": 30,
+              "speed": "8",
+              "reverse": false,
+              "mode": "blend",
+              "text": "Blend the soup smooth for 30 seconds, gradually increasing to speed 8. Keep the measuring cup on."
+            },
+            {
+              "techniqueId": "mix_combine",
+              "flags": [],
+              "timeSec": 20,
+              "speed": "3",
+              "reverse": false,
+              "text": "Stir through the cream and reheat gently."
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "step0": {
+          "text": "Chop 1 brown onion and 1 leek white part only, finely sliced.",
+          "note": null,
+          "reordered": null
+        },
+        "step1": {
+          "text": "Heat 40 ml Coles Classic Olive Oil, add the chopped onion and leek, and sauté for 3 minutes until softened but not coloured.",
+          "subSteps": null
+        }
+      }
+    },
+    {
+      "label": "Cream of Onion Soup (battery23 B25)",
+      "model": "TM7",
+      "recipe": {
+        "title": "Cream of Onion Soup with Jalapeño (Crema de Cebolla)",
+        "servings": 4,
+        "servingsFromSource": true,
+        "ingredients": [
+          {
+            "quantity": 4,
+            "unit": "tbsp",
+            "name": "butter (or avocado or olive oil)",
+            "conversionKey": "butter"
+          },
+          {
+            "quantity": 4,
+            "unit": "",
+            "name": "yellow onions (quartered and thinly sliced)",
+            "conversionKey": "onion",
+            "size": "medium"
+          },
+          {
+            "quantity": 4,
+            "unit": "clove",
+            "name": "garlic, diced",
+            "conversionKey": "garlic",
+            "size": "medium"
+          },
+          {
+            "quantity": 1,
+            "unit": "",
+            "name": "jalapeno sliced",
+            "conversionKey": "jalapeno",
+            "size": "medium",
+            "quantityMax": 2
+          },
+          {
+            "quantity": 1.5,
+            "unit": "cup",
+            "name": "chicken broth (or vegetable broth)",
+            "conversionKey": "chicken"
+          },
+          {
+            "quantity": 1,
+            "unit": "cup",
+            "name": "half-and-half or heavy cream (or dairy-free half-and-half)",
+            "conversionKey": "cream"
+          },
+          {
+            "quantity": 1,
+            "unit": "tsp",
+            "name": "kosher salt (plus more )",
+            "conversionKey": "kosher salt"
+          },
+          {
+            "quantity": 0.5,
+            "unit": "tsp",
+            "name": "ground black pepper (plus more )",
+            "conversionKey": "black pepper"
+          },
+          {
+            "quantity": 1,
+            "unit": "",
+            "name": "sliced jalapeño"
+          },
+          {
+            "quantity": 0.5,
+            "unit": "cup",
+            "name": "chopped cilantro",
+            "conversionKey": "cilantro"
+          }
+        ],
+        "steps": [
+          "Melt the butter in a large pot over medium-low heat.",
+          "Add the onions, jalapeños, and garlic. Sauté for about 15 minutes, or until the onions are very soft and fragrant.",
+          "Pour in the chicken broth, then season with salt and pepper.",
+          "Bring to a gentle simmer and cook for 10 minutes to let the flavors meld.",
+          "Carefully transfer the mixture to a blender. Blend until completely smooth and creamy. (Work in batches if needed and allow steam to escape.)",
+          "Return the blended soup to the pot and stir in the half-and-half or cream.",
+          "Simmer for 5 minutes, or until warmed through.",
+          "Taste and adjust seasoning if needed.",
+          "Serve topped with sliced jalapeños and chopped cilantro."
+        ],
+        "tags": [
+          "dairy-free, easy"
+        ],
+        "notes": "This Cream of Onion Soup with Jalapeño (Crema de Cebolla) blends sweet onions, fresh jalapeños, and garlic into a velvety, nourishing soup. It’s smooth, flavorful, and made with dairy-free cream for a lighter twist, though regular cream works beautifully too.",
+        "photoUrl": "https://everydaylatina.com/wp-content/uploads/2025/11/Cream-of-Onion-Soup-with-Jalapeno-1200x1200px.jpg",
+        "photoUrlCandidates": [
+          "https://everydaylatina.com/wp-content/uploads/2025/11/Cream-of-Onion-Soup-with-Jalapeno-1200x1200px.jpg",
+          "https://everydaylatina.com/wp-content/uploads/2025/11/Cream-of-Onion-Soup-with-Jalapeno-1200x1200px-500x500.jpg",
+          "https://everydaylatina.com/wp-content/uploads/2025/11/Cream-of-Onion-Soup-with-Jalapeno-1200x1200px-500x375.jpg",
+          "https://everydaylatina.com/wp-content/uploads/2025/11/Cream-of-Onion-Soup-with-Jalapeno-1200x1200px-480x270.jpg"
+        ],
+        "sourceUrl": "https://everydaylatina.com/cream-of-onion-soup-with-jalapeno-crema-de-cebolla/",
+        "sections": [
+          {
+            "kind": "ingredients",
+            "at": 0,
+            "title": "Ingredients"
+          },
+          {
+            "kind": "ingredients",
+            "at": 8,
+            "title": "Garnishes"
+          }
+        ],
+        "regionDetection": {
+          "region": "us",
+          "country": "US",
+          "confidence": "high",
+          "reasons": [
+            "Uses heavy cream",
+            "Locale en-US",
+            "Uses cilantro"
+          ]
+        }
+      },
+      "convertedSteps": [
+        {
+          "stepIndex": 0,
+          "techniqueId": "chop_fine",
+          "ingredientRefs": [
+            1,
+            3,
+            2
+          ],
+          "sourceStepIndexes": [
+            1
+          ],
+          "text": "Chop 4 yellow onions (quartered and thinly sliced), 1–2 sliced jalapeños, and 4 cloves garlic, diced, and set aside.",
+          "reordered": true,
+          "note": "Chop the onions, jalapeños and garlic finely first in the empty bowl for sautéing later.",
+          "flags": [
+            {
+              "code": "accessory_note",
+              "severity": "info",
+              "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion and garlic/herb chop to 3 s (section 9.6)."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion and garlic/herb chop speed to 7 (section 9.6)."
+            }
+          ],
+          "timeSec": 3,
+          "speed": "7",
+          "reverse": false,
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        },
+        {
+          "stepIndex": 1,
+          "techniqueId": "saute",
+          "timeSec": 900,
+          "temperature": 120,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            0,
+            1,
+            3,
+            2
+          ],
+          "sourceStepIndexes": [
+            0,
+            1
+          ],
+          "text": "Melt 73 g butter, add the chopped onions, jalapeños and garlic, and sauté for about 15 minutes until the onions are very soft and fragrant.",
+          "note": "Combined melting butter and sautéing the chopped vegetables for 15 minutes.",
+          "varomaSuggestion": "Steam the chicken broth (or vegetable broth) in the Varoma on top while the bowl cooks",
+          "flags": [],
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        },
+        {
+          "stepIndex": 2,
+          "techniqueId": "simmer",
+          "timeSec": 600,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            4,
+            6,
+            7
+          ],
+          "sourceStepIndexes": [
+            2,
+            3
+          ],
+          "text": "Add 375 ml chicken broth, 3.5 g kosher salt and 1.2 g ground black pepper, bring to a gentle simmer and cook for 10 minutes to let the flavors meld.",
+          "note": "Combined adding broth and seasoning with simmering for 10 minutes.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": []
+        },
+        {
+          "stepIndex": 3,
+          "techniqueId": "blend_smooth",
+          "timeSec": 30,
+          "speed": "8",
+          "reverse": false,
+          "mode": "blend",
+          "sourceStepIndexes": [
+            4
+          ],
+          "text": "Blend the soup 30 sec/speed 8, until completely smooth and creamy. Increase the speed gradually to speed 8. Place the simmering basket on the lid instead of the measuring cup.",
+          "note": "Blend the cooked soup about 30 seconds at speed 8 gradually increasing to speed 8, keeping the measuring cup on.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            }
+          ]
+        },
+        {
+          "stepIndex": 4,
+          "techniqueId": "simmer",
+          "timeSec": 300,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            5
+          ],
+          "sourceStepIndexes": [
+            5,
+            6
+          ],
+          "text": "Stir in 250 ml half-and-half or heavy cream and simmer for 5 minutes until warmed through.",
+          "note": "Simmer the soup with cream for 5 minutes to warm through.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": []
+        },
+        {
+          "stepIndex": 5,
+          "techniqueId": "manual_offmachine",
+          "sourceStepIndexes": [
+            7
+          ],
+          "text": "Taste and adjust seasoning if needed.",
+          "note": "Adjust seasoning by hand to taste.",
+          "flags": []
+        },
+        {
+          "stepIndex": 6,
+          "techniqueId": "manual_offmachine",
+          "ingredientRefs": [
+            8,
+            9
+          ],
+          "sourceStepIndexes": [
+            8
+          ],
+          "text": "Serve topped with sliced jalapeños and 125 ml chopped cilantro.",
+          "note": "Garnish and serve by hand with sliced jalapeños and chopped cilantro.",
+          "flags": []
+        }
+      ],
+      "expected": {
+        "step0": {
+          "text": "Chop 4 yellow onions (quartered and thinly sliced), 1–2 sliced jalapeños, and 4 cloves garlic, diced.",
+          "note": null,
+          "reordered": true
+        },
+        "step1": {
+          "text": "Melt 73 g butter, add the chopped onions, jalapeños and garlic, and sauté for about 15 minutes until the onions are very soft and fragrant.",
+          "subSteps": null
+        }
+      }
+    },
+    {
+      "label": "French Onion Soup (battery22 B16)",
+      "model": "TM7",
+      "recipe": {
+        "title": "French Onion Soup",
+        "servings": 4,
+        "servingsFromSource": true,
+        "ingredients": [
+          {
+            "quantity": 100,
+            "unit": "g",
+            "name": "unsalted butter",
+            "conversionKey": "butter"
+          },
+          {
+            "quantity": 1.25,
+            "unit": "kg",
+            "name": "brown yellow onions",
+            "conversionKey": "onion",
+            "notes": "peeled, halved, thinly sliced top to bottom, Note 1"
+          },
+          {
+            "quantity": 185,
+            "unit": "ml",
+            "name": "dry white wine",
+            "conversionKey": "wine",
+            "notes": "optional, Note 2"
+          },
+          {
+            "quantity": 2,
+            "unit": "tbsp",
+            "name": "flour",
+            "conversionKey": "flour",
+            "notes": "plain / all purpose"
+          },
+          {
+            "quantity": 1.5,
+            "unit": "l",
+            "name": "good quality beef broth. stock OR chicken",
+            "conversionKey": "chicken",
+            "notes": "low sodium/salt reduced, Note 3"
+          },
+          {
+            "quantity": 2,
+            "unit": "",
+            "name": "dried bay leaves (or 3 fresh) (optional)",
+            "conversionKey": "spice"
+          },
+          {
+            "quantity": 3,
+            "unit": "sprig",
+            "name": "fresh thyme (optional)",
+            "conversionKey": "spice"
+          },
+          {
+            "quantity": 0,
+            "unit": "",
+            "name": "Salt and pepper",
+            "conversionKey": "table salt"
+          },
+          {
+            "quantity": 6,
+            "unit": "slice",
+            "name": "French baguette (or other softish bread (Note 4)",
+            "quantityMax": 8
+          },
+          {
+            "quantity": 100,
+            "unit": "g",
+            "name": "gruyere (or mozzarella cheese, or other melting cheese of choice)"
+          },
+          {
+            "quantity": 0,
+            "unit": "",
+            "name": "Fresh parsley or thyme leaves",
+            "conversionKey": "parsley",
+            "notes": "for garnish, optional"
+          }
+        ],
+        "steps": [
+          "Melt butter in a heavy based casserole pot over medium heat. When it starts to foam, add onions and stir to coat in butter.",
+          "30 min on medium low: Turn heat down to medium low. Cook for 30 minutes stirring every few minutes, until the onions have softened and are semi transparent.",
+          "Salt, 20 min on medium high: Turn heat up to medium or medium high. Add salt, and cook for a further 20 - 30 minutes, stirring more regularly, until onions are deep golden and sweet.",
+          "Deglaze: Add wine, then simmer rapidly for 2 minutes until mostly evaporated, stirring to scrape the bottom of the pot.",
+          "Flour: Sprinkle flour over the onion and cook for 1 minute.",
+          "Add broth & herbs: Add broth, thyme and bay leaves.",
+          "Simmer: Cover, lower heat so it's simmering gently then simmer for 30 minutes.",
+          "Serve: Season to taste with salt and pepper. Ladle into bowls. Top with 1 or 2 slices of cheesy toast.",
+          "Preheat grill / broiler to high.Toast each side of bread until light golden.",
+          "Top bread with cheese, then grill until melted and some brown spots appear."
+        ],
+        "sections": [
+          {
+            "kind": "ingredients",
+            "at": 0,
+            "title": "Ingredients"
+          },
+          {
+            "kind": "ingredients",
+            "at": 8,
+            "title": "Cheesy Toast"
+          },
+          {
+            "kind": "steps",
+            "at": 0,
+            "title": "Caramelise Onions (See Notes for SLOW COOKER option)"
+          },
+          {
+            "kind": "steps",
+            "at": 3,
+            "title": "Make Soup:"
+          },
+          {
+            "kind": "steps",
+            "at": 8,
+            "title": "Cheese Toast:"
+          }
+        ],
+        "tags": [
+          "French Onion Soup"
+        ],
+        "notes": "Recipe video above. One of the most epic soups of the world does take time to make but it's so worth it! The deeply caramelised onions make an incredible flavour base for the broth. And that cheesy toast is a must! See recipe notes for SLOW COOKER Caramelised Onions.",
+        "photoUrl": "https://www.recipetineats.com/tachyon/2018/11/French-Onion-Soup_1.jpg",
+        "photoUrlCandidates": [
+          "https://www.recipetineats.com/tachyon/2018/11/French-Onion-Soup_1.jpg"
+        ],
+        "sourceUrl": "https://www.recipetineats.com/french-onion-soup/",
+        "regionDetection": {
+          "region": "au",
+          "country": "AU",
+          "confidence": "medium",
+          "reasons": [
+            "Known recipe site (recipetineats.com)",
+            "Uses Australian/UK spelling"
+          ]
+        }
+      },
+      "convertedSteps": [
+        {
+          "stepIndex": 0,
+          "techniqueId": "chop_coarse",
+          "timeSec": 5,
+          "speed": "5",
+          "reverse": false,
+          "ingredientRefs": [
+            1
+          ],
+          "sourceStepIndexes": [
+            0
+          ],
+          "text": "Chop 1.25 kg brown yellow onions, peeled, halved top to bottom and set aside.",
+          "note": "Chop the onions first in the empty bowl and set aside for caramelising later.",
+          "flags": [
+            {
+              "code": "bowl_capacity",
+              "severity": "warning",
+              "message": "Estimated ~2.7 L exceeds the TM7 2.2 L bowl max — cook in two batches or halve the servings"
+            },
+            {
+              "code": "accessory_note",
+              "severity": "info",
+              "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Only prep steps can be reordered; kept this cooking step in its original order."
+            }
+          ],
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        },
+        {
+          "stepIndex": 1,
+          "techniqueId": "caramelise_onions",
+          "timeSec": 3000,
+          "temperature": 120,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            0,
+            1,
+            7
+          ],
+          "sourceStepIndexes": [
+            1,
+            2
+          ],
+          "text": "Melt 100 g unsalted butter, add the chopped onions, and sauté for 50 minutes until soft, semi-transparent, deep golden and sweet, stirring regularly and adding salt.",
+          "note": "Combined the 30 min softening and 20 min caramelising steps at 120 °C, reverse, speed 1.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": []
+        },
+        {
+          "stepIndex": 2,
+          "techniqueId": "simmer",
+          "timeSec": 120,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            2
+          ],
+          "sourceStepIndexes": [
+            3
+          ],
+          "text": "Add 185 ml dry white wine and simmer rapidly for 2 minutes to mostly evaporate, stirring to scrape the bottom of the bowl.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": []
+        },
+        {
+          "stepIndex": 3,
+          "techniqueId": "cook_roux",
+          "timeSec": 60,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": false,
+          "ingredientRefs": [
+            3
+          ],
+          "sourceStepIndexes": [
+            4
+          ],
+          "text": "Sprinkle 21 g plain flour over the onions and cook for 1 minute.",
+          "note": "Cook the flour in the butter and onions to remove raw taste.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": []
+        },
+        {
+          "stepIndex": 4,
+          "techniqueId": "mix_combine",
+          "timeSec": 20,
+          "speed": "3",
+          "reverse": false,
+          "ingredientRefs": [
+            4,
+            6,
+            5
+          ],
+          "sourceStepIndexes": [
+            5
+          ],
+          "text": "Add 1.5 l good quality beef broth, 3 sprigs fresh thyme, and 2 dried bay leaves.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": []
+        },
+        {
+          "stepIndex": 5,
+          "techniqueId": "simmer",
+          "timeSec": 1800,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true,
+          "sourceStepIndexes": [
+            6
+          ],
+          "text": "Cover and simmer gently for 30 minutes.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": []
+        },
+        {
+          "stepIndex": 6,
+          "techniqueId": "manual_offmachine",
+          "ingredientRefs": [
+            7
+          ],
+          "sourceStepIndexes": [
+            7
+          ],
+          "text": "Season to taste with salt and pepper, ladle into bowls, and top with 1 or 2 slices of cheesy toast.",
+          "note": "Season and serve by hand.",
+          "flags": []
+        },
+        {
+          "stepIndex": 7,
+          "techniqueId": "manual_offmachine",
+          "ingredientRefs": [
+            8
+          ],
+          "sourceStepIndexes": [
+            8
+          ],
+          "text": "Preheat grill or broiler to high and toast each side of 6–8 slices French baguette until light golden.",
+          "note": "Toast the bread by hand under the grill or broiler.",
+          "flags": []
+        },
+        {
+          "stepIndex": 8,
+          "techniqueId": "manual_offmachine",
+          "ingredientRefs": [
+            9
+          ],
+          "sourceStepIndexes": [
+            9
+          ],
+          "text": "Top the toasted bread with 100 g gruyere cheese, then grill until melted and some brown spots appear.",
+          "note": "Melt and brown the cheese under the grill by hand.",
+          "flags": []
+        }
+      ],
+      "expected": {
+        "step0": {
+          "text": "Chop 1.25 kg brown yellow onions, peeled, halved top to bottom.",
+          "note": null,
+          "reordered": null
+        },
+        "step1": {
+          "text": "Melt 100 g unsalted butter, add the chopped onions, and sauté for 50 minutes until soft, semi-transparent, deep golden and sweet, stirring regularly and adding salt.",
+          "subSteps": null
+        }
+      }
+    },
+    {
+      "label": "French Bearnaise Sauce (stress-set S13)",
+      "model": "TM7",
+      "recipe": {
+        "id": "S13",
+        "title": "French Bearnaise Sauce",
+        "servings": 4,
+        "ingredients": [
+          {
+            "quantity": 200,
+            "unit": "g",
+            "name": "unsalted butter"
+          },
+          {
+            "quantity": 3,
+            "unit": "",
+            "name": "egg yolks"
+          },
+          {
+            "quantity": 60,
+            "unit": "ml",
+            "name": "white wine vinegar"
+          },
+          {
+            "quantity": 60,
+            "unit": "ml",
+            "name": "dry white wine"
+          },
+          {
+            "quantity": 2,
+            "unit": "",
+            "name": "shallots, finely chopped"
+          },
+          {
+            "quantity": 2,
+            "unit": "tbsp",
+            "name": "fresh tarragon, chopped"
+          }
+        ],
+        "steps": [
+          "Place chopped shallots, half the tarragon, vinegar and wine in a saucepan and boil rapidly for 5 minutes until reduced to 2 tablespoons. Strain.",
+          "Whisk egg yolks with the warm reduction over gentle heat (70-80 C) for 4 minutes until thick and pale.",
+          "Slowly drizzle in melted butter while whisking continuously until emulsified and glossy.",
+          "Stir in remaining chopped tarragon and season with salt and cayenne."
+        ],
+        "tags": [
+          "stress-test"
+        ]
+      },
+      "convertedSteps": [
+        {
+          "stepIndex": 0,
+          "techniqueId": "chop_fine",
+          "ingredientRefs": [
+            4,
+            5
+          ],
+          "sourceStepIndexes": [
+            0
+          ],
+          "text": "Chop 2 shallots and 5 g fresh tarragon and set aside.",
+          "reordered": true,
+          "note": "Chop the shallots and half the tarragon finely for the reduction.",
+          "flags": [
+            {
+              "code": "accessory_note",
+              "severity": "info",
+              "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+            }
+          ],
+          "timeSec": 10,
+          "speed": "7",
+          "reverse": false,
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        },
+        {
+          "stepIndex": 1,
+          "techniqueId": "simmer",
+          "timeSec": 300,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            4,
+            5,
+            2,
+            3
+          ],
+          "sourceStepIndexes": [
+            0
+          ],
+          "text": "Place 10 g chopped shallots, 5 g fresh tarragon, 60 ml white wine vinegar and 60 ml dry white wine in the bowl and boil rapidly for 5 minutes until reduced to 2 tablespoons, then strain.",
+          "note": "Simmer the reduction to concentrate flavors.",
+          "varomaSuggestion": "Steam the egg yolks in the Varoma on top while the bowl cooks",
+          "flags": [],
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        },
+        {
+          "stepIndex": 2,
+          "techniqueId": "cook_delicate",
+          "temperature": 70,
+          "speed": "2",
+          "reverse": false,
+          "timeSec": 240,
+          "ingredientRefs": [
+            1
+          ],
+          "sourceStepIndexes": [
+            1
+          ],
+          "text": "Whisk 3 egg yolks with the warm reduction (70-70°C) for 4 minutes until thick and pale.",
+          "note": "Whisk gently at about 70 °C to thicken without scrambling.",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            }
+          ],
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        },
+        {
+          "stepIndex": 3,
+          "techniqueId": "emulsify",
+          "timeSec": 60,
+          "speed": "4",
+          "reverse": false,
+          "ingredientRefs": [
+            0,
+            5
+          ],
+          "sourceStepIndexes": [
+            2,
+            3
+          ],
+          "text": "Slowly drizzle in 200 g unsalted butter while whisking continuously until emulsified and glossy, then stir in remaining 5 g chopped tarragon and season with salt and cayenne.",
+          "note": "Pour the melted butter slowly through the lid hole while emulsifying; stir in remaining tarragon and season by hand.",
+          "flags": [],
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        }
+      ],
+      "expected": {
+        "step0": {
+          "text": "Chop 2 shallots and 5 g fresh tarragon.",
+          "note": "Chop the shallots and half the tarragon finely for the reduction.",
+          "reordered": null
+        },
+        "step1": {
+          "text": "Place 10 g chopped shallots, 5 g fresh tarragon, 60 ml white wine vinegar and 60 ml dry white wine in the bowl and boil rapidly for 5 minutes until reduced to 2 tablespoons, then strain.",
+          "subSteps": null
+        }
+      }
+    },
+    {
+      "label": "Pumpkin and Sage Risotto (stress-set S26)",
+      "model": "TM7",
+      "recipe": {
+        "id": "S26",
+        "title": "Pumpkin and Sage Risotto",
+        "servings": 4,
+        "ingredients": [
+          {
+            "quantity": 320,
+            "unit": "g",
+            "name": "arborio rice"
+          },
+          {
+            "quantity": 500,
+            "unit": "g",
+            "name": "butternut pumpkin, diced"
+          },
+          {
+            "quantity": 1,
+            "unit": "",
+            "name": "brown onion"
+          },
+          {
+            "quantity": 120,
+            "unit": "ml",
+            "name": "dry white wine"
+          },
+          {
+            "quantity": 1,
+            "unit": "L",
+            "name": "warm vegetable stock"
+          },
+          {
+            "quantity": 60,
+            "unit": "g",
+            "name": "parmesan, grated"
+          },
+          {
+            "quantity": 30,
+            "unit": "g",
+            "name": "butter"
+          }
+        ],
+        "steps": [
+          "Grate parmesan and finely chop onion.",
+          "Sauté onion in 20 g butter for 4 minutes until soft.",
+          "Add arborio rice and diced pumpkin, stir 2 minutes, then add white wine and cook 1 minute.",
+          "Add vegetable stock and cook 16 minutes stirring gently until rice is tender and creamy.",
+          "Fold through remaining butter and parmesan, rest 2 minutes and serve with crispy sage."
+        ],
+        "tags": [
+          "stress-test"
+        ]
+      },
+      "convertedSteps": [
+        {
+          "stepIndex": 0,
+          "techniqueId": "grate",
+          "ingredientRefs": [
+            2,
+            5
+          ],
+          "sourceStepIndexes": [
+            0
+          ],
+          "text": "Grate 60 g parmesan and finely chop 1 brown onion and set aside.",
+          "note": "Grate parmesan and finely chop onion first in the empty bowl; set aside for later use.",
+          "flags": [
+            {
+              "code": "accessory_note",
+              "severity": "info",
+              "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Only prep steps can be reordered; kept this cooking step in its original order."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion chop to 3–5 s (section 9.6)."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion chop speed to 5 (section 9.6)."
+            }
+          ],
+          "timeSec": 10,
+          "speed": "9",
+          "reverse": false,
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        },
+        {
+          "stepIndex": 1,
+          "techniqueId": "saute",
+          "timeSec": 240,
+          "temperature": 120,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            2,
+            6
+          ],
+          "sourceStepIndexes": [
+            1
+          ],
+          "text": "Sauté the finely chopped onion in 20 g butter for 4 minutes until soft.",
+          "varomaSuggestion": "Cook the arborio rice in the simmering basket while the bowl cooks",
+          "flags": [],
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard.",
+          "subSteps": [
+            {
+              "techniqueId": "mix_combine",
+              "timeSec": 20,
+              "speed": "3",
+              "reverse": false,
+              "text": "Add the finely chopped onion to the bowl.",
+              "flags": []
+            }
+          ]
+        },
+        {
+          "stepIndex": 2,
+          "techniqueId": "mix_combine",
+          "timeSec": 180,
+          "speed": "3",
+          "reverse": false,
+          "ingredientRefs": [
+            0,
+            1,
+            3
+          ],
+          "sourceStepIndexes": [
+            2
+          ],
+          "text": "Add 320 g arborio rice and 500 g diced butternut pumpkin, stir for 3 min, then add 120 ml dry white wine and cook for 1 minute.",
+          "note": "Stir gently to combine and cook the rice and pumpkin with wine.",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            }
+          ],
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        },
+        {
+          "stepIndex": 3,
+          "techniqueId": "risotto",
+          "timeSec": 960,
+          "temperature": 100,
+          "speed": "spoon",
+          "reverse": true,
+          "ingredientRefs": [
+            4
+          ],
+          "sourceStepIndexes": [
+            3
+          ],
+          "text": "Add 1 L warm vegetable stock and cook for 16 minutes stirring gently until rice is tender and creamy.",
+          "note": "Cook risotto rice in stock at 100 °C, stirring gently with reverse to keep the grains whole.",
+          "flags": [],
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        },
+        {
+          "stepIndex": 4,
+          "techniqueId": "manual_offmachine",
+          "ingredientRefs": [
+            5,
+            6
+          ],
+          "sourceStepIndexes": [
+            4
+          ],
+          "text": "Fold through remaining 30 g butter and 60 g grated parmesan, rest 2 minutes and serve with crispy sage.",
+          "note": "Fold through butter and parmesan; resting is manual off machine.",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Kept this hands-on step manual_offmachine."
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "step0": {
+          "text": "Grate 60 g parmesan and finely chop 1 brown onion.",
+          "note": null,
+          "reordered": null
+        },
+        "step1": {
+          "text": "Sauté the finely chopped onion in 20 g butter for 4 minutes until soft.",
+          "subSteps": [
+            "Add to the bowl."
+          ]
+        }
+      }
+    },
+    {
+      "label": "Spiced Masala Chai Latte (stress-set S30)",
+      "model": "TM7",
+      "recipe": {
+        "id": "S30",
+        "title": "Spiced Masala Chai Latte",
+        "servings": 2,
+        "ingredients": [
+          {
+            "quantity": 500,
+            "unit": "ml",
+            "name": "whole milk"
+          },
+          {
+            "quantity": 2,
+            "unit": "tbsp",
+            "name": "black tea leaves"
+          },
+          {
+            "quantity": 4,
+            "unit": "",
+            "name": "green cardamom pods"
+          },
+          {
+            "quantity": 1,
+            "unit": "",
+            "name": "cinnamon stick"
+          },
+          {
+            "quantity": 10,
+            "unit": "g",
+            "name": "fresh ginger, sliced"
+          },
+          {
+            "quantity": 2,
+            "unit": "tbsp",
+            "name": "brown sugar"
+          }
+        ],
+        "steps": [
+          "Crush cardamom pods lightly.",
+          "Heat milk, tea leaves, cardamom, cinnamon, ginger and brown sugar at 90 C for 8 minutes until aromatic.",
+          "Strain into mugs and froth the top lightly."
+        ],
+        "tags": [
+          "stress-test"
+        ]
+      },
+      "convertedSteps": [
+        {
+          "stepIndex": 0,
+          "techniqueId": "pulse_chop",
+          "speed": "turbo",
+          "reverse": false,
+          "turboPulseSec": 1,
+          "ingredientRefs": [
+            2
+          ],
+          "sourceStepIndexes": [
+            0
+          ],
+          "text": "Crush 4 green cardamom pods lightly and set aside.",
+          "reordered": true,
+          "note": "Crush cardamom pods first in the empty bowl for later use.",
+          "flags": [
+            {
+              "code": "accessory_note",
+              "severity": "info",
+              "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+            }
+          ],
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        },
+        {
+          "stepIndex": 1,
+          "techniqueId": "simmer",
+          "timeSec": 480,
+          "temperature": 90,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "sourceStepIndexes": [
+            1
+          ],
+          "text": "Add 500 ml whole milk, 40 ml black tea leaves, the crushed cardamom pods, 1 cinnamon stick, 10 g fresh ginger sliced, and 37 g brown sugar to the bowl and heat at 90°C for 8 minutes until aromatic.",
+          "note": "Simmer at 90 °C for 8 minutes with reverse and speed 1 as per recipe.",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            }
+          ],
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        },
+        {
+          "stepIndex": 2,
+          "techniqueId": "manual_offmachine",
+          "sourceStepIndexes": [
+            2
+          ],
+          "text": "Strain into mugs and froth the top lightly by hand.",
+          "note": "Straining and frothing are done outside the Thermomix.",
+          "flags": []
+        }
+      ],
+      "expected": {
+        "step0": {
+          "text": "Crush 4 green cardamom pods lightly.",
+          "note": null,
+          "reordered": null
+        },
+        "step1": {
+          "text": "Add 500 ml whole milk, 40 ml black tea leaves, the crushed cardamom pods, 1 cinnamon stick, 10 g fresh ginger sliced, and 37 g brown sugar to the bowl and heat at 90°C for 8 minutes until aromatic.",
+          "subSteps": null
+        }
+      }
+    },
+    {
+      "label": "Chicken Parmigiana (stress-set S36)",
+      "model": "TM7",
+      "recipe": {
+        "id": "S36",
+        "title": "Chicken Parmigiana with Napoli Sauce",
+        "servings": 4,
+        "ingredients": [
+          {
+            "quantity": 4,
+            "unit": "",
+            "name": "chicken schnitzels"
+          },
+          {
+            "quantity": 400,
+            "unit": "g",
+            "name": "crushed tomatoes"
+          },
+          {
+            "quantity": 1,
+            "unit": "",
+            "name": "onion"
+          },
+          {
+            "quantity": 2,
+            "unit": "clove",
+            "name": "garlic"
+          },
+          {
+            "quantity": 150,
+            "unit": "g",
+            "name": "mozzarella, grated"
+          },
+          {
+            "quantity": 100,
+            "unit": "g",
+            "name": "breadcrumbs"
+          }
+        ],
+        "steps": [
+          "Grate mozzarella and chop onion and garlic.",
+          "Sauté onion and garlic in 1 tbsp olive oil for 4 minutes.",
+          "Add crushed tomatoes and 1 tsp dried oregano and simmer 15 minutes for Napoli sauce.",
+          "Pan-fry crumbed chicken schnitzels in oil for 3 minutes per side until golden.",
+          "Top schnitzels with Napoli sauce and mozzarella and grill under a hot broiler for 5 minutes until bubbling."
+        ],
+        "tags": [
+          "stress-test"
+        ]
+      },
+      "convertedSteps": [
+        {
+          "stepIndex": 0,
+          "techniqueId": "grate",
+          "timeSec": 10,
+          "speed": "9",
+          "reverse": false,
+          "ingredientRefs": [
+            4,
+            2,
+            3
+          ],
+          "sourceStepIndexes": [
+            0
+          ],
+          "text": "Grate 150 g mozzarella, chop 1 onion and 2 cloves garlic, and set aside.",
+          "reordered": true,
+          "note": "Prep the mozzarella, onion and garlic first in the empty bowl.",
+          "flags": [
+            {
+              "code": "accessory_note",
+              "severity": "info",
+              "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+            }
+          ],
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        },
+        {
+          "stepIndex": 1,
+          "techniqueId": "saute",
+          "timeSec": 240,
+          "temperature": 120,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            2,
+            3
+          ],
+          "sourceStepIndexes": [
+            1
+          ],
+          "text": "Add 1 tbsp olive oil, sauté the chopped onion and garlic for 4 minutes.",
+          "cleaningNote": "No need to clean the bowl.",
+          "varomaSuggestion": "Steam the chicken schnitzels in the Varoma on top while the bowl cooks",
+          "flags": []
+        },
+        {
+          "stepIndex": 2,
+          "techniqueId": "simmer",
+          "timeSec": 900,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            1
+          ],
+          "sourceStepIndexes": [
+            2
+          ],
+          "text": "Add 400 g crushed tomatoes and 1 tsp dried oregano, then simmer for 15 minutes to make Napoli sauce.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": [],
+          "varomaSuggestion": "Steam the chicken schnitzels in the Varoma on top while the bowl cooks"
+        },
+        {
+          "stepIndex": 3,
+          "techniqueId": "manual_offmachine",
+          "ingredientRefs": [
+            0,
+            5
+          ],
+          "sourceStepIndexes": [
+            3
+          ],
+          "text": "Pan-fry crumbed chicken schnitzels in oil for 3 minutes per side until golden.",
+          "note": "Pan-fry the crumbed chicken schnitzels by hand; the Thermomix does not fry or grill.",
+          "flags": []
+        },
+        {
+          "stepIndex": 4,
+          "techniqueId": "manual_offmachine",
+          "ingredientRefs": [
+            0,
+            4,
+            1
+          ],
+          "sourceStepIndexes": [
+            4
+          ],
+          "text": "Top schnitzels with Napoli sauce and 150 g grated mozzarella, then grill under a hot broiler for 5 minutes until bubbling.",
+          "note": "Grill under a hot broiler by hand; the Thermomix does not grill or brown in the oven.",
+          "flags": []
+        }
+      ],
+      "expected": {
+        "step0": {
+          "text": "Grate 150 g mozzarella, chop 1 onion and 2 cloves garlic.",
+          "note": null,
+          "reordered": null
+        },
+        "step1": {
+          "text": "Add 1 tbsp olive oil and sauté for 4 minutes.",
+          "subSteps": null
+        }
+      }
+    },
+    {
+      "label": "Party-Size Minestrone Soup (stress-set S37)",
+      "model": "TM7",
+      "recipe": {
+        "id": "S37",
+        "title": "Party-Size Minestrone Soup Triple Batch",
+        "servings": 16,
+        "ingredients": [
+          {
+            "quantity": 3,
+            "unit": "",
+            "name": "onions"
+          },
+          {
+            "quantity": 4,
+            "unit": "",
+            "name": "carrots"
+          },
+          {
+            "quantity": 4,
+            "unit": "",
+            "name": "celery stalks"
+          },
+          {
+            "quantity": 1.2,
+            "unit": "kg",
+            "name": "canned diced tomatoes"
+          },
+          {
+            "quantity": 2.5,
+            "unit": "L",
+            "name": "vegetable stock"
+          },
+          {
+            "quantity": 800,
+            "unit": "g",
+            "name": "cannellini beans"
+          },
+          {
+            "quantity": 300,
+            "unit": "g",
+            "name": "ditalini pasta"
+          },
+          {
+            "quantity": 400,
+            "unit": "g",
+            "name": "zucchini"
+          }
+        ],
+        "steps": [
+          "Chop onions, carrots, celery and zucchini.",
+          "Sauté onions, carrots and celery in 60 ml olive oil for 10 minutes.",
+          "Add 1.2 kg diced tomatoes, 2.5 L vegetable stock and cannellini beans. Bring to the boil and simmer 25 minutes.",
+          "Add zucchini and pasta and simmer another 10 minutes until pasta is al dente.",
+          "Ladle into bowls and serve with parmesan."
+        ],
+        "tags": [
+          "stress-test"
+        ]
+      },
+      "convertedSteps": [
+        {
+          "stepIndex": 0,
+          "techniqueId": "pulse_chop",
+          "ingredientRefs": [
+            0,
+            1,
+            2,
+            7
+          ],
+          "sourceStepIndexes": [
+            0
+          ],
+          "text": "Chop 3 onions, 4 carrots, 4 celery stalks and 400 g zucchini and set aside.",
+          "reordered": true,
+          "note": "Chop large quantity of vegetables coarsely with short Turbo pulses; reduce time to 2 s to avoid overchopping and because of bowl capacity warning.",
+          "flags": [
+            {
+              "code": "bowl_capacity",
+              "severity": "warning",
+              "message": "Estimated ~4.9 L exceeds the TM7 2.2 L bowl max — cook in 3 batches or reduce the servings"
+            },
+            {
+              "code": "accessory_note",
+              "severity": "info",
+              "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+            }
+          ],
+          "speed": "turbo",
+          "reverse": false,
+          "turboPulseSec": 1,
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        },
+        {
+          "stepIndex": 1,
+          "techniqueId": "saute",
+          "timeSec": 600,
+          "temperature": 120,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            0,
+            1,
+            2
+          ],
+          "sourceStepIndexes": [
+            1
+          ],
+          "text": "Add 60 ml olive oil and sauté 3 onions, 4 carrots and 4 celery stalks for 10 minutes.",
+          "flags": [],
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        },
+        {
+          "stepIndex": 2,
+          "techniqueId": "simmer",
+          "ingredientRefs": [
+            3,
+            4,
+            5
+          ],
+          "sourceStepIndexes": [
+            2
+          ],
+          "text": "Add 1.2 kg canned diced tomatoes, 2.5 L vegetable stock and 800 g cannellini beans, bring to the boil and simmer for 25 minutes.",
+          "note": "Bringing the pot to a boil is a simmer step at 100 °C, reverse, speed 1.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Bringing the pot to a boil is a simmer step at 100 °C, reverse, speed 1."
+            }
+          ],
+          "timeSec": 1500,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true
+        },
+        {
+          "stepIndex": 3,
+          "techniqueId": "simmer",
+          "timeSec": 600,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            7,
+            6
+          ],
+          "sourceStepIndexes": [
+            3
+          ],
+          "text": "Add the chopped 400 g zucchini and 300 g ditalini pasta and simmer for 10 minutes until pasta is al dente.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": []
+        },
+        {
+          "stepIndex": 4,
+          "techniqueId": "manual_offmachine",
+          "sourceStepIndexes": [
+            4
+          ],
+          "text": "Ladle the soup into bowls and serve with parmesan by hand.",
+          "note": "Serving and garnishing are done by hand.",
+          "flags": []
+        }
+      ],
+      "expected": {
+        "step0": {
+          "text": "Chop 3 onions, 4 carrots, 4 celery stalks and 400 g zucchini.",
+          "note": "Chop large quantity of vegetables coarsely with short Turbo pulses; reduce time to 2 s to avoid overchopping and because of bowl capacity warning.",
+          "reordered": null
+        },
+        "step1": {
+          "text": "Add 60 ml olive oil and sauté, for 10 minutes.",
+          "subSteps": null
+        }
+      }
+    }
+  ]
+}

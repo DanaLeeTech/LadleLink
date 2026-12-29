@@ -526,6 +526,8 @@ const SET_ASIDE_NOTE_REASON_RE =
   /\b(?:for\s+later(?:\s+use)?|later\s+use|set\s+(?:(?:them|it|this|these)\s+)?aside|reserve[ds]?\b|transfer(?:red)?\s+(?:[^.;]{0,60}?\s+)?(?:to|into)\s+(?:a\s+)?(?:bowl|plate|dish|container|jug)|empty\s+bowl|emptied\s+bowl|bowl\s+(?:is|was)\s+(?:empty|free|clean)|chopped\s+first|prepared?\s+first)\b/i;
 const PREP_ACTION_RE =
   /\b(?:chop(?:ped|ping)?|dic(?:e|ed|ing)|minc(?:e|ed|ing)|slic(?:e|ed|ing)|grat(?:e|ed|ing)|crush(?:ed|ing)?|peel(?:ed|ing)?|pound(?:ed|ing)?|grind(?:ing)?|ground|blitz(?:ed|ing)?|puls(?:e|ed|ing)|shred(?:ded|ding)?|zest(?:ed|ing)?|cut(?:ting)?|tear(?:ing)?|smash(?:ed|ing)?|halv(?:e|ed|ing)|quart(?:er|ered|ering)|mash(?:ed|ing)?|press(?:ed|ing)?|prep(?:are|ared|aring)?)\b/i;
+const AROMATIC_INGREDIENT_RE =
+  /\b(?:garlic|onions?|shallots?|leeks?|spring\s+onions?|scallions?|ginger|chillies?|chillis?|chiles?|fennel|lemongrass)\b/i;
 const MIXING_TARGET_TECHNIQUES = new Set([
   "mix_combine",
   "mix_batter",
@@ -1420,22 +1422,47 @@ export function findSameBowlSetAsideRepair(
       }
       return false;
     });
-    const allUsedStraightAway = activePrepIngredients.every((ingredient) => {
-      const mentions = ingredientMentionPositions(targetText, ingredient);
-      if (!mentions.length) {
-        return !steps.slice(nextIndex + 1).some((later) => {
-          const laterText = [
-            later.text ?? "",
-            ...(later.subSteps ?? []).map((sub) => sub.text ?? ""),
-          ].join(" ");
-          return ingredientMentionPositions(laterText, ingredient).length > 0;
-        });
-      }
-      return !mentions.some((index) => mentionIsDeferred(targetText, index));
+    // A deferred mention in the next bowl step (e.g. garlic added after the
+    // onions soften) makes the set-aside genuine. A straight-away mention in
+    // the step text itself wins over a duplicate sub-step mention.
+    const mainTargetText = target.text ?? "";
+    const deferredInTarget = activePrepIngredients.some((ingredient) => {
+      const positions = ingredientMentionPositions(targetText, ingredient);
+      if (!positions.some((index) => mentionIsDeferred(targetText, index))) return false;
+      const mainPositions = ingredientMentionPositions(mainTargetText, ingredient);
+      return !mainPositions.some((index) => !mentionIsDeferred(mainTargetText, index));
     });
-    // Only strip a set-aside when the next bowl step uses every chopped item
-    // straight away and nothing is added back later after other cooking.
-    if (!allUsedStraightAway) continue;
+    if (deferredInTarget) continue;
+    // An aromatic set aside for a separate later cooking step is genuine too.
+    const laterText = steps
+      .slice(nextIndex + 1)
+      .map((later) =>
+        [later.text ?? "", ...(later.subSteps ?? []).map((sub) => sub.text ?? "")].join(" ")
+      )
+      .join(" ");
+    const deferredAromaticLater = activePrepIngredients.some(
+      (ingredient) =>
+        ingredientMentionPositions(targetText, ingredient).length === 0 &&
+        AROMATIC_INGREDIENT_RE.test(ingredient.name) &&
+        ingredientMentionPositions(laterText, ingredient).length > 0
+    );
+    if (deferredAromaticLater) continue;
+    // Only strip a set-aside when the next bowl step uses at least one of the
+    // prepped items straight away (or already names it through ingredientRefs
+    // after an earlier same-bowl rewrite removed the names from the text).
+    const usedStraightAway = activePrepIngredients.some((ingredient) => {
+      if (
+        ingredientMentionPositions(targetText, ingredient).some(
+          (index) => !mentionIsDeferred(targetText, index)
+        )
+      ) {
+        return true;
+      }
+      if (ingredientMentionPositions(targetText, ingredient).length > 0) return false;
+      const ref = recipe.ingredients.indexOf(ingredient);
+      return ref >= 0 && info[nextIndex]!.refs.includes(ref);
+    });
+    if (!usedStraightAway) continue;
     const targetInfo = info[nextIndex]!;
     const targetRefs = new Set(targetInfo.refs);
     recipe.ingredients.forEach((ingredient, ref) => {
@@ -1478,16 +1505,8 @@ export function repairSameBowlSetAside(
     const rewrittenText = mixingTarget
       ? (target.text ?? "")
       : rewriteTargetWithoutChoppedIngredients(target.text ?? "", choppedIngredients);
-    if (
-      !mixingTarget &&
-      rewrittenText === (target.text ?? "") &&
-      choppedIngredients.some(
-        (ingredient) => ingredientMentionPositions(target.text ?? "", ingredient).length > 0
-      )
-    ) {
-      // The rewrite could not safely drop the chopped names; keep both steps as authored.
-      continue;
-    }
+    // If the rewrite cannot safely drop the chopped names, still strip the needless
+    // set-aside from the prep step and leave the target text unchanged.
     const nextPrep: ThermomixStepSetting = {
       ...prep,
       text: strippedPrep,
@@ -1536,6 +1555,263 @@ export function repairSameBowlSetAside(
     steps[plan.nextIndex] = nextTarget;
   }
   return { steps, flags };
+}
+
+// ---------------------------------------------------------------------------
+// Split a combined chop when one aromatic is added later after the other cooks
+// ---------------------------------------------------------------------------
+
+const SPLIT_PREP_VERB_SOURCE =
+  "chop|dice|mince|slice|grate|crush|peel|pulse|blitz|pulveri[sz]e|grind|mill";
+const SPLIT_PREP_VERB_RE = new RegExp(`\\b(?:${SPLIT_PREP_VERB_SOURCE})\\b`, "iu");
+const SPLIT_PREP_VERB_START_RE = new RegExp(
+  `^(?:(?:finely|coarsely|roughly|thinly|freshly|lightly|peeled|trimmed|washed)\\s+)*(?:${SPLIT_PREP_VERB_SOURCE})\\b`,
+  "iu"
+);
+const SPLIT_PREP_BOUNDARY_RE = new RegExp(
+  `(?:[.!?]\\s+)|(?:[,;]\\s*(?:(?:and\\s+)?then\\s+|and\\s+)?(?=(?:(?:finely|coarsely|roughly|thinly|freshly|lightly|peeled|trimmed|washed)\\s+)*(?:${SPLIT_PREP_VERB_SOURCE})\\b))|(?:\\s+(?:(?:and\\s+)?then|and)\\s+(?=(?:(?:finely|coarsely|roughly|thinly|freshly|lightly|peeled|trimmed|washed)\\s+)*(?:${SPLIT_PREP_VERB_SOURCE})\\b))`,
+  "giu"
+);
+const SPLIT_TOKEN_IGNORE = new Set([
+  "and",
+  "then",
+  "set",
+  "aside",
+  "reserve",
+  "reserved",
+  "transfer",
+  "to",
+  "a",
+  "an",
+  "the",
+  "bowl",
+  "plate",
+  "dish",
+  "container",
+  "jug",
+]);
+
+function cleanSplitPrepPart(raw: string): string | null {
+  let text = raw.trim().replace(/^[,;:.\s]+/u, "");
+  text = text.replace(/^(?:and|then)\s+/iu, "").trim();
+  const withoutSetAside = stripSetAsideWording(text);
+  if (!withoutSetAside) return null;
+  text = withoutSetAside
+    .replace(/\s+(?:and|then|,|;)\s*$/iu, "")
+    .replace(/[\s,;:]+$/u, "")
+    .trim();
+  if (!text) return null;
+  if (/^(?:and|then|or|but|also|so|with|to|of|for|in|on|at|by)\b/iu.test(text)) return null;
+  if (/\b(?:and|then|or|but|with|to|of|for|in|on|at|by)\s*[.!?]?$/iu.test(text)) return null;
+  if (/\s{2,}/u.test(text)) return null;
+  if (/[ \t]+[,.;:!?]/u.test(text)) return null;
+  if (/(?:,,|[,;:]{2,}|,\s*[.!?])/u.test(text)) return null;
+  if (/\b(?:and|then|or)\s+(?:and|then|or)\b/iu.test(text)) return null;
+  if (!SPLIT_PREP_VERB_RE.test(text)) return null;
+  if (!SPLIT_PREP_VERB_START_RE.test(text)) return null;
+  text = text.charAt(0).toUpperCase() + text.slice(1);
+  if (!/[.!?]$/u.test(text)) text += ".";
+  return text;
+}
+
+function splitPrepTextForAromatic(
+  prepText: string,
+  deferredIngredient: Ingredient,
+  otherIngredient: Ingredient
+): { deferredText: string; otherText: string } | null {
+  const deferredPositions = ingredientMentionPositions(prepText, deferredIngredient);
+  const otherPositions = ingredientMentionPositions(prepText, otherIngredient);
+  if (deferredPositions.length !== 1 || otherPositions.length !== 1) return null;
+  const deferredPos = deferredPositions[0]!;
+  const otherPos = otherPositions[0]!;
+  if (deferredPos === otherPos) return null;
+  const firstPos = Math.min(deferredPos, otherPos);
+  const secondPos = Math.max(deferredPos, otherPos);
+  const firstIsDeferred = deferredPos < otherPos;
+  let split: { left: string; right: string } | null = null;
+  SPLIT_PREP_BOUNDARY_RE.lastIndex = 0;
+  for (const match of prepText.matchAll(SPLIT_PREP_BOUNDARY_RE)) {
+    const boundaryIndex = match.index ?? 0;
+    const splitIndex = boundaryIndex + match[0].length;
+    if (boundaryIndex <= firstPos || splitIndex > secondPos) continue;
+    const left = prepText.slice(0, boundaryIndex);
+    const right = prepText.slice(splitIndex);
+    if (!left.trim() || !right.trim()) continue;
+    const leftHasFirst =
+      ingredientMentionPositions(left, firstIsDeferred ? deferredIngredient : otherIngredient)
+        .length > 0;
+    const rightHasSecond =
+      ingredientMentionPositions(right, firstIsDeferred ? otherIngredient : deferredIngredient)
+        .length > 0;
+    if (!leftHasFirst || !rightHasSecond) continue;
+    const cleanLeft = cleanSplitPrepPart(left);
+    const cleanRight = cleanSplitPrepPart(right);
+    if (!cleanLeft || !cleanRight) continue;
+    split = { left: cleanLeft, right: cleanRight };
+    break;
+  }
+  if (!split) return null;
+  let deferredText = firstIsDeferred ? split.left : split.right;
+  const otherText = firstIsDeferred ? split.right : split.left;
+  // Each part must mention only its own ingredient, never the other one.
+  if (
+    ingredientMentionPositions(deferredText, deferredIngredient).length === 0 ||
+    ingredientMentionPositions(deferredText, otherIngredient).length > 0
+  ) {
+    return null;
+  }
+  if (
+    ingredientMentionPositions(otherText, otherIngredient).length === 0 ||
+    ingredientMentionPositions(otherText, deferredIngredient).length > 0
+  ) {
+    return null;
+  }
+  if (SET_ASIDE_STEP_RE.test(otherText)) return null;
+  deferredText = ensureSetAsideText(deferredText);
+  if (!isCleanSetAsideStrippedPrep(deferredText, deferredText)) return null;
+  // Every word and quantity from the original prep must survive the split,
+  // apart from the set-aside wording and joining words.
+  const combined = `${deferredText} ${otherText}`;
+  const combinedCounts = new Map<string, number>();
+  for (const token of rewriteWordTokens(combined)) {
+    combinedCounts.set(token, (combinedCounts.get(token) ?? 0) + 1);
+  }
+  const originalCounts = new Map<string, number>();
+  for (const token of rewriteWordTokens(prepText)) {
+    originalCounts.set(token, (originalCounts.get(token) ?? 0) + 1);
+  }
+  for (const [token, count] of originalCounts) {
+    if (SPLIT_TOKEN_IGNORE.has(token)) continue;
+    if ((combinedCounts.get(token) ?? 0) < count) return null;
+  }
+  return { deferredText, otherText };
+}
+
+/** Split a combined chop when the aromatic is added later, after the other ingredient cooks. */
+export function splitDeferredAromaticPrepSteps(
+  recipe: Pick<RecipeLike, "steps" | "ingredients">,
+  inputSteps: ThermomixStepSetting[]
+): ThermomixStepSetting[] {
+  const out: ThermomixStepSetting[] = [];
+  for (let index = 0; index < inputSteps.length; index += 1) {
+    const prep = inputSteps[index]!;
+    const prepText = prep.text ?? "";
+    const target = inputSteps[index + 1];
+    if (
+      !target ||
+      isManualStep(prep) ||
+      !isBowlPrepStep(prep, prepText) ||
+      prep.subSteps?.length ||
+      prep.temperature !== undefined ||
+      prep.mode !== undefined ||
+      prep.accessory !== undefined ||
+      isManualStep(target) ||
+      !isSameBowlUseTarget(target, target.text ?? "")
+    ) {
+      out.push(prep);
+      continue;
+    }
+    const prepRefs = new Set<number>();
+    for (const ref of prep.ingredientRefs ?? []) {
+      if (Number.isInteger(ref) && ref >= 0 && ref < recipe.ingredients.length) prepRefs.add(ref);
+    }
+    recipe.ingredients.forEach((ingredient, ref) => {
+      if (ingredientMentionPositions(prepText, ingredient).length > 0) prepRefs.add(ref);
+    });
+    if (prepRefs.size !== 2) {
+      out.push(prep);
+      continue;
+    }
+    const prepIngredients = [...prepRefs]
+      .sort((a, b) => a - b)
+      .map((ref) => recipe.ingredients[ref]!);
+    if (
+      prepIngredients.some(
+        (ingredient) => ingredientMentionPositions(prepText, ingredient).length === 0
+      )
+    ) {
+      out.push(prep);
+      continue;
+    }
+    const usableSubStepTexts = (target.subSteps ?? [])
+      .map((sub) => sub.text ?? "")
+      .filter((subText) => !/\b(?:chop|dice|mince|slice|grate)\b/i.test(subText));
+    const targetText = [target.text ?? "", ...usableSubStepTexts].join(" ").trim();
+    const mentions = prepIngredients.map((ingredient) => {
+      const positions = ingredientMentionPositions(targetText, ingredient);
+      const deferred = positions.filter((pos) => mentionIsDeferred(targetText, pos));
+      return { ingredient, positions, deferred };
+    });
+    if (mentions.some((item) => item.positions.length === 0)) {
+      out.push(prep);
+      continue;
+    }
+    const deferredItems = mentions.filter(
+      (item) =>
+        AROMATIC_INGREDIENT_RE.test(item.ingredient.name) &&
+        item.deferred.length > 0 &&
+        item.deferred.length === item.positions.length
+    );
+    if (deferredItems.length !== 1) {
+      out.push(prep);
+      continue;
+    }
+    const deferredItem = deferredItems[0]!;
+    const otherItem = mentions.find((item) => item !== deferredItem)!;
+    if (
+      !otherItem ||
+      otherItem.deferred.length > 0 ||
+      Math.min(...deferredItem.positions) <= Math.max(...otherItem.positions)
+    ) {
+      out.push(prep);
+      continue;
+    }
+    const splitText = splitPrepTextForAromatic(
+      prepText,
+      deferredItem.ingredient,
+      otherItem.ingredient
+    );
+    if (!splitText) {
+      out.push(prep);
+      continue;
+    }
+    const deferredRef = recipe.ingredients.indexOf(deferredItem.ingredient);
+    const otherRef = recipe.ingredients.indexOf(otherItem.ingredient);
+    if (deferredRef < 0 || otherRef < 0) {
+      out.push(prep);
+      continue;
+    }
+    const sourceStepIndexes = prep.sourceStepIndexes ?? [prep.stepIndex];
+    const originalTechnique = String(prep.techniqueId ?? "");
+    const flagMessage = `Split the combined chop so ${deferredItem.ingredient.name} is chopped first and set aside.`;
+    const deferredStep: ThermomixStepSetting = {
+      stepIndex: prep.stepIndex,
+      text: splitText.deferredText,
+      sourceStepIndexes: [...sourceStepIndexes],
+      ...(prep.reordered ? { reordered: true } : {}),
+      techniqueId: "chop_fine",
+      timeSec: 3,
+      speed: "7",
+      reverse: false,
+      ingredientRefs: [deferredRef],
+      ...(prep.cleaningNote ? { cleaningNote: prep.cleaningNote } : {}),
+      flags: [...(prep.flags ?? [])],
+    };
+    const otherStep: ThermomixStepSetting = {
+      stepIndex: prep.stepIndex,
+      text: splitText.otherText,
+      sourceStepIndexes: [...sourceStepIndexes],
+      techniqueId: DRY_PREP_TECHNIQUES.has(originalTechnique) ? originalTechnique : "chop_fine",
+      timeSec: 3,
+      speed: "5",
+      reverse: false,
+      ingredientRefs: [otherRef],
+      ...(prep.cleaningNote ? { cleaningNote: prep.cleaningNote } : {}),
+      flags: [...(prep.flags ?? [])],
+    };
+    out.push(addInfoFlag(deferredStep, flagMessage), addInfoFlag(otherStep, flagMessage));
+  }
+  return renumberSteps(out);
 }
 
 // ---------------------------------------------------------------------------
@@ -4160,6 +4436,7 @@ export function applyDeterministicRepairs(
   }
   const sameBowl = repairSameBowlSetAside(recipe, steps);
   steps = sameBowl.steps;
+  steps = splitDeferredAromaticPrepSteps(recipe, steps);
   steps = steps.map((step) => {
     if (!step.text) return step;
     const prepLike =
