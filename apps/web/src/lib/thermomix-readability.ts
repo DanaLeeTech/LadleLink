@@ -257,10 +257,66 @@ export function isSetAsideStep(
   return SET_ASIDE_RE.test(readabilityStepText(step, recipeSteps));
 }
 
+type ReadabilityStep = Pick<
+  ThermomixStepSetting,
+  "stepIndex" | "sourceStepIndexes" | "text" | "reordered" | "techniqueId"
+>;
+
+const MANUAL_READABILITY_TECHNIQUES = new Set<string | null>([null, "manual_offmachine"]);
+const EXCLUDED_SAME_BOWL_TECHNIQUES = new Set([
+  "steam_varoma",
+  "steam_basket",
+  "cook_rice_basket",
+  "kettle",
+]);
+const READABILITY_PREP_TECHNIQUE = /^(?:chop|dice|mince|slice|grate)/i;
+const READABILITY_PREP_TEXT =
+  /\b(?:chop|chopped|dice|diced|mince|minced|slice|sliced|grate|grated)\b/i;
+const INTERMEDIATE_BOWL_USE =
+  /\b(?:bowl|transfer(?:red)?|empty|emptied|rinse[ds]?|wash(?:ed)?|set\s+(?:(?:them|it)\s+)?aside|reserve[ds]?|garnish|serv(?:e|ing)|plating|marinat\w*|chill\w*|cool\w*|refrigerat\w*|freez\w*)\b/i;
+
+function isManualReadabilityStep(step: ReadabilityStep): boolean {
+  return (
+    "techniqueId" in step &&
+    (MANUAL_READABILITY_TECHNIQUES.has(step.techniqueId) ||
+      MANUAL_READABILITY_TECHNIQUES.has(String(step.techniqueId)))
+  );
+}
+
+/** True for a chopped/prepared set-aside step that the next bowl step uses straight away. */
+function isSameBowlImmediateUse(
+  steps: ReadabilityStep[],
+  texts: string[],
+  fromIndex: number,
+  toIndex: number
+): boolean {
+  const source = steps[fromIndex]!;
+  const sourceTech = String(source.techniqueId ?? "");
+  const isPrep =
+    source.reordered === true ||
+    READABILITY_PREP_TECHNIQUE.test(sourceTech) ||
+    READABILITY_PREP_TEXT.test(texts[fromIndex]!);
+  if (!isPrep) return false;
+  let nextBowlIndex = -1;
+  for (let index = fromIndex + 1; index < steps.length; index += 1) {
+    const candidate = steps[index]!;
+    if (isManualReadabilityStep(candidate)) {
+      if (INTERMEDIATE_BOWL_USE.test(texts[index]!)) return false;
+      continue;
+    }
+    nextBowlIndex = index;
+    break;
+  }
+  if (nextBowlIndex !== toIndex) return false;
+  const target = steps[toIndex]!;
+  const targetTech = String(target.techniqueId ?? "");
+  if (EXCLUDED_SAME_BOWL_TECHNIQUES.has(targetTech)) return false;
+  if (/\b(?:varoma|simmering\s+basket|steamer)\b/i.test(texts[toIndex]!)) return false;
+  return true;
+}
+
 export function computeSetAsideLinks(
-  steps: Array<
-    Pick<ThermomixStepSetting, "stepIndex" | "sourceStepIndexes" | "text" | "reordered">
-  >,
+  steps: ReadabilityStep[],
   recipeSteps: string[] = []
 ): ThermomixSetAsideLink[] {
   const texts = steps.map((step) => readabilityStepText(step, recipeSteps));
@@ -272,6 +328,7 @@ export function computeSetAsideLinks(
     let matched = false;
     for (let fromIndex = 0; fromIndex < toIndex; fromIndex += 1) {
       if (!setAside[fromIndex]) continue;
+      if (isSameBowlImmediateUse(steps, texts, fromIndex, toIndex)) continue;
       const earlierTokens = stepTokens[fromIndex]!;
       const shared = [...earlierTokens].find(
         (token) => token.length >= 3 && laterTokens.has(token) && !STOP_WORDS.has(token)
@@ -289,6 +346,7 @@ export function computeSetAsideLinks(
     if (!matched && BACK_REFERENCE_RE.test(texts[toIndex]!)) {
       for (let fromIndex = toIndex - 1; fromIndex >= 0; fromIndex -= 1) {
         if (!setAside[fromIndex]) continue;
+        if (isSameBowlImmediateUse(steps, texts, fromIndex, toIndex)) continue;
         links.push({
           fromIndex,
           toIndex,

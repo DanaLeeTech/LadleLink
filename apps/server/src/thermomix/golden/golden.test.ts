@@ -17,8 +17,8 @@ const cases = loadGoldenCases();
 const expected = loadGoldenExpected();
 
 describe("Thermomix golden set", () => {
-  it("has 120 hand-checkable recipes covering the required cases", () => {
-    assert.equal(cases.recipes.length, 120);
+  it("has 123 hand-checkable recipes covering the required cases", () => {
+    assert.equal(cases.recipes.length, 123);
     const covers = cases.recipes.map((entry) => entry.covers).join(" | ");
     for (const phrase of [
       "chopped onion base + sauté",
@@ -141,6 +141,9 @@ describe("Thermomix golden set", () => {
       "B24b S01 Thai green curry split simmer step keeps the green beans clause and the 12 minute simmer time",
       "B24b genuine duplicate non-reordered converted step with the same instruction is still dropped",
       "B26 Broccoli Cheese Soup occupied-bowl dry prep moves to the empty bowl",
+      "B27 Tomato Soup chop then same-bowl saute keeps chopped onions and garlic in the bowl, adds oil and never sets aside",
+      "B27 chopped onion set aside stays when a different bowl step (grate cheese and empty the bowl) comes before it is used",
+      "B27 moved prep set aside stays when the bowl is needed in between before the chopped food is used",
     ]) {
       assert.match(covers, new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
     }
@@ -271,6 +274,72 @@ describe("Thermomix golden set", () => {
         true,
         `${model} reviewer change recorded`
       );
+    }
+  });
+
+  it("removes set aside that the reviewer reintroduces for the same-bowl Tomato Soup chop", async () => {
+    const entry = cases.recipes.find((item) => item.id === "b27-tomato-soup-same-bowl-chop");
+    assert.ok(entry);
+    for (const model of THERMOMIX_MODELS) {
+      let call = 0;
+      const fetchImpl = (async () => {
+        call += 1;
+        const payload =
+          call === 1
+            ? { steps: goldenAiSteps(entry, model) }
+            : {
+                corrections: [
+                  {
+                    stepIndex: 0,
+                    techniqueId: null,
+                    timeSec: null,
+                    temperature: null,
+                    speed: null,
+                    reverse: null,
+                    mode: null,
+                    accessory: null,
+                    note: "Chop the garlic and onions and set aside.",
+                    subSteps: null,
+                    reason: "Restored set-aside wording.",
+                  },
+                ],
+              };
+        return new Response(
+          JSON.stringify({ choices: [{ message: { content: JSON.stringify(payload) } }] }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }) as unknown as typeof fetch;
+      const result = await convertRecipe({
+        recipe: entry.recipe,
+        model,
+        settings: goldenSettings({
+          reviewer: {
+            enabled: true,
+            provider: "openai",
+            model: "gpt-4.1-mini",
+            baseUrl: "",
+            useMainKey: true,
+          },
+        }),
+        apiKey: "golden-mock-key",
+        fetchImpl,
+      });
+      const allText = result.steps
+        .flatMap((step) => [
+          step.text ?? "",
+          step.note ?? "",
+          ...(step.subSteps ?? []).map((sub) => sub.text ?? ""),
+        ])
+        .join(" ");
+      assert.doesNotMatch(allText, /set aside/i, `${model} no set aside`);
+      assert.doesNotMatch(result.steps[0]!.text ?? "", /set aside/i, `${model} prep text`);
+      assert.equal(result.steps[0]!.reordered, undefined, `${model} not reordered`);
+      assert.doesNotMatch(
+        result.steps[1]!.text ?? "",
+        /chopped onions|chopped garlic|50 g garlic|300 g onions/i,
+        `${model} sauté does not re-add chopped food`
+      );
+      assert.match(result.steps[1]!.text ?? "", /oil/i, `${model} oil stays`);
     }
   });
 });

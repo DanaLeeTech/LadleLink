@@ -4,7 +4,11 @@ import type { Ingredient, ThermomixStepSetting } from "@ladlelink/types";
 import { defaultThermomixAccessories, thermomixSourceStepIndexes } from "@ladlelink/types";
 import {
   applyDeterministicRepairs,
+  findSameBowlSetAsideRepair,
   repairDoughFermentationOutside,
+  repairSameBowlSetAside,
+  rewriteTargetWithoutChoppedIngredients,
+  stripSetAsideWording,
   toManualDoughProof,
   tidyStartPrepText,
   restoreManualPrepSteps,
@@ -1614,5 +1618,204 @@ describe("WAN-51 dough proofing outside the Thermomix", () => {
       twice.map((s) => [s.text, s.techniqueId, s.mode]),
       once.map((s) => [s.text, s.techniqueId, s.mode])
     );
+  });
+});
+
+describe("keep chopped food in the bowl for the next bowl step", () => {
+  const recipe: TestRecipe = {
+    title: "Tomato soup",
+    servings: 4,
+    ingredients: [
+      ing(50, "g", "garlic"),
+      ing(300, "g", "onions"),
+      ing(1, "tbsp", "oil"),
+      ing(50, "g", "tomato paste"),
+    ],
+    steps: [
+      "Prepare the vegetables. Peel and finely chop the garlic, and dice the onions.",
+      "Soften the onion and garlic. Heat the oil and add the onions and garlic.",
+      "Add the tomato paste and stir.",
+    ],
+  };
+  const prepStep = (text: string, extra: Partial<ThermomixStepSetting> = {}) =>
+    step(0, text, {
+      techniqueId: "chop_fine",
+      timeSec: 3,
+      speed: "7",
+      reverse: false,
+      sourceStepIndexes: [0],
+      ingredientRefs: [0, 1],
+      ...extra,
+    });
+  const sauteStep = (text: string, extra: Partial<ThermomixStepSetting> = {}) =>
+    step(1, text, {
+      techniqueId: "saute",
+      timeSec: 120,
+      temperature: 120,
+      speed: "1",
+      reverse: true,
+      sourceStepIndexes: [1],
+      ingredientRefs: [2, 0, 1, 3],
+      ...extra,
+    });
+
+  it("removes set aside, clears the false reordered flag and adds oil without re-adding the onions", () => {
+    const steps = [
+      prepStep("Peel and finely chop 50 g garlic, and dice 300 g onions, then set aside.", {
+        reordered: true,
+      }),
+      sauteStep("Heat 15–30 ml oil, add the chopped onions and 50 g garlic, and sauté for 2 min.", {
+        subSteps: [
+          {
+            techniqueId: "mix_combine",
+            timeSec: 120,
+            speed: "1",
+            reverse: true,
+            text: "Add 52 ml tomato paste and stir in during the last 2 minutes of sautéing.",
+            flags: [],
+          },
+        ],
+      }),
+    ];
+    assert.deepEqual(findSameBowlSetAsideRepair(recipe, steps), {
+      prepIndex: 0,
+      nextIndex: 1,
+      sharedRefs: [0, 1],
+    });
+    const { steps: out } = repairSameBowlSetAside(recipe, steps);
+    assert.equal(out[0]!.text, "Peel and finely chop 50 g garlic, and dice 300 g onions.");
+    assert.equal(out[0]!.reordered, undefined);
+    assert.equal(out[1]!.text, "Add 15–30 ml oil and sauté for 2 min.");
+    assert.equal(out[1]!.timeSec, 120);
+    assert.equal(out[1]!.temperature, 120);
+    assert.equal(out[1]!.speed, "1");
+    assert.equal(out[1]!.reverse, true);
+    assert.deepEqual(out[1]!.sourceStepIndexes, [1]);
+    assert.equal(out[1]!.subSteps?.length, 1);
+    assert.match(out[1]!.subSteps![0]!.text ?? "", /tomato paste/);
+  });
+
+  it("handles reserve, transfer-to-a-bowl, dice/mince wording and sub-step use", () => {
+    for (const wording of [
+      "Dice 300 g onions and reserve.",
+      "Mince 50 g garlic and transfer to a bowl.",
+      "Chop 50 g garlic and 300 g onions. Set aside.",
+    ]) {
+      const steps = [
+        prepStep(wording, { reordered: true }),
+        sauteStep("Heat 15–30 ml oil, add the chopped onions and garlic, and sauté 2 min."),
+      ];
+      const { steps: out } = repairSameBowlSetAside(recipe, steps);
+      assert.doesNotMatch(out[0]!.text ?? "", /set aside|reserve|transfer/i);
+      assert.equal(out[0]!.reordered, undefined);
+      assert.doesNotMatch(out[1]!.text ?? "", /chopped onions|chopped garlic|300 g|50 g/i);
+      assert.match(out[1]!.text ?? "", /oil/);
+    }
+    const subUse = [
+      prepStep("Chop the onions and set aside."),
+      sauteStep("Heat the oil.", {
+        subSteps: [
+          {
+            techniqueId: "saute",
+            timeSec: 60,
+            speed: "1",
+            text: "Add the chopped onions and stir for 1 minute.",
+            flags: [],
+          },
+        ],
+      }),
+    ];
+    const repaired = repairSameBowlSetAside(recipe, subUse).steps;
+    assert.doesNotMatch(repaired[0]!.text ?? "", /set aside/i);
+    assert.doesNotMatch(repaired[1]!.subSteps![0]!.text ?? "", /onions/i);
+    assert.match(repaired[1]!.subSteps![0]!.text ?? "", /stir for 1 minute/i);
+  });
+
+  it("keeps set aside for genuine reasons, manual prep, later use and an occupied bowl in between", () => {
+    const manual = [
+      prepStep("Chop the onions and set aside.", { techniqueId: "manual_offmachine" }),
+      sauteStep("Heat 15–30 ml oil and sauté the onions for 2 min."),
+    ];
+    assert.equal(findSameBowlSetAsideRepair(recipe, manual), null);
+
+    const garnish = [
+      prepStep("Chop the onions and set aside for garnish.", { ingredientRefs: [1] }),
+      sauteStep("Heat 15–30 ml oil and sauté the garlic for 2 min.", { ingredientRefs: [2, 0] }),
+    ];
+    assert.equal(findSameBowlSetAsideRepair(recipe, garnish), null);
+
+    const cooled = [
+      prepStep("Chop the onions and set aside to cool.", { ingredientRefs: [1] }),
+      sauteStep("Heat 15–30 ml oil and sauté the onions for 2 min."),
+    ];
+    assert.equal(findSameBowlSetAsideRepair(recipe, cooled), null);
+
+    const later = [
+      prepStep("Chop the onions and set aside.", { ingredientRefs: [1] }),
+      sauteStep("Heat 15–30 ml oil and sauté the garlic for 2 min.", { ingredientRefs: [2, 0] }),
+      step(2, "Add the chopped onions and simmer for 5 min.", {
+        techniqueId: "simmer",
+        ingredientRefs: [1],
+      }),
+    ];
+    assert.equal(findSameBowlSetAsideRepair(recipe, later), null);
+    const repairedLater = repairSameBowlSetAside(recipe, later).steps;
+    assert.match(repairedLater[0]!.text ?? "", /set aside/i);
+
+    const bowlBetween = [
+      prepStep("Chop the onions and set aside.", { reordered: true, sourceStepIndexes: [2] }),
+      step(1, "Simmer 500 ml stock for 10 min.", {
+        techniqueId: "simmer",
+        sourceStepIndexes: [1],
+        ingredientRefs: [],
+      }),
+      sauteStep("Heat 15–30 ml oil and sauté the onions for 2 min.", {
+        sourceStepIndexes: [2],
+      }),
+    ];
+    assert.equal(findSameBowlSetAsideRepair(recipe, bowlBetween), null);
+    const repairedBetween = repairSameBowlSetAside(recipe, bowlBetween).steps;
+    assert.match(repairedBetween[0]!.text ?? "", /set aside/i);
+    assert.equal(repairedBetween[0]!.reordered, true);
+  });
+
+  it("strips reviewer set-aside notes and ignores transferred or cooled prep", () => {
+    const reviewed = [
+      prepStep("Peel and finely chop 50 g garlic, and dice 300 g onions.", {
+        note: "Chop briefly and set aside.",
+      }),
+      sauteStep("Heat 15–30 ml oil, add the chopped onions and garlic, and sauté for 2 min."),
+    ];
+    const out = repairSameBowlSetAside(recipe, reviewed).steps;
+    assert.doesNotMatch(out[0]!.note ?? "", /set aside/i);
+    assert.doesNotMatch(out[1]!.text ?? "", /chopped onions/i);
+    assert.equal(stripSetAsideWording("Chop the onions, then set aside."), "Chop the onions.");
+    assert.equal(stripSetAsideWording("Chop the onions. Transfer to a bowl."), "Chop the onions.");
+    assert.equal(
+      rewriteTargetWithoutChoppedIngredients("Add 50 g garlic and 300 g onions and stir.", [
+        ing(50, "g", "garlic"),
+        ing(300, "g", "onions"),
+      ]),
+      "Stir."
+    );
+  });
+
+  it("keeps reordered on prep that really moved to the start", () => {
+    const steps = [
+      step(0, "Chop the onions and set aside.", {
+        techniqueId: "chop_fine",
+        sourceStepIndexes: [1],
+        reordered: true,
+        ingredientRefs: [1],
+      }),
+      step(1, "Simmer the stock for 10 min.", {
+        techniqueId: "simmer",
+        sourceStepIndexes: [0],
+        ingredientRefs: [],
+      }),
+    ];
+    const out = repairSameBowlSetAside(recipe, steps).steps;
+    assert.equal(out[0]!.reordered, true);
+    assert.match(out[0]!.text ?? "", /set aside/i);
   });
 });

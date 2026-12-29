@@ -158,7 +158,7 @@ describe("Thermomix conversion prompt", () => {
     assert.match(tm6.user, /Chop onion 3–5 sec\/speed 5/);
     assert.match(tm6.user, /Mash 20 s\/speed 3/);
     assert.match(tm6.user, /Pesto/);
-    assert.equal(PROMPT_VERSION, "2026-12-26.1");
+    assert.equal(PROMPT_VERSION, "2026-12-29.1");
     assert.match(tm6.system, /subSteps/);
     assert.match(tm6.user, /"subSteps"/);
     assert.match(tm6.user, /## Examples/);
@@ -5532,7 +5532,7 @@ describe("Thermomix B22b battery 20 regression fixes", () => {
     });
   }
 
-  it("keeps a moved prep step alongside the cooking step that shares its sourceStepIndexes", async () => {
+  it("keeps a prep step alongside the cooking step that shares its sourceStepIndexes", async () => {
     const sauteRecipe: ConvertibleRecipe = {
       title: "Lasagna",
       servings: 8,
@@ -5554,11 +5554,13 @@ describe("Thermomix B22b battery 20 regression fixes", () => {
     ]);
     assert.equal(saute.steps.length, 2);
     assert.equal(saute.steps[0]!.techniqueId, "chop_fine");
-    assert.equal(saute.steps[0]!.reordered, true);
+    assert.equal(saute.steps[0]!.reordered, undefined);
+    assert.doesNotMatch(saute.steps[0]!.text ?? "", /set aside/i);
     assert.deepEqual(saute.steps[0]!.sourceStepIndexes, [0]);
     assert.equal(saute.steps[1]!.techniqueId, "saute");
     assert.equal(saute.steps[1]!.timeSec, 300);
     assert.deepEqual(saute.steps[1]!.sourceStepIndexes, [0]);
+    assert.doesNotMatch(saute.steps[1]!.text ?? "", /add the chopped onion/i);
 
     const fishRecipe: ConvertibleRecipe = {
       title: "Steamed fish",
@@ -5591,7 +5593,7 @@ describe("Thermomix B22b battery 20 regression fixes", () => {
     assert.equal(fish.steps[1]!.timeSec, 900);
   });
 
-  it("never inherits a 15 minute cooking time into a moved chop prep step", async () => {
+  it("never inherits a 15 minute cooking time into a chop prep step", async () => {
     const onionRecipe: ConvertibleRecipe = {
       title: "Cream of onion soup",
       servings: 6,
@@ -5630,10 +5632,12 @@ describe("Thermomix B22b battery 20 regression fixes", () => {
       ),
     ]);
     assert.equal(result.steps[0]!.techniqueId, "chop_fine");
-    assert.equal(result.steps[0]!.reordered, true);
+    assert.equal(result.steps[0]!.reordered, undefined);
+    assert.doesNotMatch(result.steps[0]!.text ?? "", /set aside/i);
     assert.ok((result.steps[0]!.timeSec ?? 999) <= 15, `prep time ${result.steps[0]!.timeSec}`);
     assert.equal(result.steps[1]!.techniqueId, "saute");
     assert.equal(result.steps[1]!.timeSec, 900);
+    assert.doesNotMatch(result.steps[1]!.text ?? "", /add the chopped onions/i);
   });
 
   it("does not turn a marinated chicken browning step manual", async () => {

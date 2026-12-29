@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "promptVersion": "2026-12-26.1",
+  "promptVersion": "2026-12-29.1",
   "profileVersion": "2026-12-21.1",
   "libraryVersion": "2026-12-26.1",
   "models": {
@@ -18229,8 +18229,7 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Chop the onion and set aside.",
-          "reordered": true,
+          "text": "Chop the onion.",
           "flags": [
             {
               "code": "post_process_fix",
@@ -18258,7 +18257,7 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Heat 30 ml oil, add the chopped onion and sauté for 5 minutes.",
+          "text": "Add 30 ml oil and sauté for 5 minutes.",
           "flags": []
         },
         {
@@ -18292,8 +18291,7 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Chop the onion and set aside.",
-          "reordered": true,
+          "text": "Chop the onion.",
           "flags": [
             {
               "code": "post_process_fix",
@@ -18321,7 +18319,7 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Heat 30 ml oil, add the chopped onion and sauté for 5 minutes.",
+          "text": "Add 30 ml oil and sauté for 5 minutes.",
           "flags": []
         },
         {
@@ -18355,8 +18353,7 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Chop the onion and set aside.",
-          "reordered": true,
+          "text": "Chop the onion.",
           "flags": [
             {
               "code": "post_process_fix",
@@ -18384,7 +18381,7 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Heat 30 ml oil, add the chopped onion and sauté for 5 minutes.",
+          "text": "Add 30 ml oil and sauté for 5 minutes.",
           "flags": []
         },
         {
@@ -18418,8 +18415,7 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Chop the onion and set aside.",
-          "reordered": true,
+          "text": "Chop the onion.",
           "flags": [
             {
               "code": "post_process_fix",
@@ -18447,7 +18443,7 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Heat 30 ml oil, add the chopped onion and sauté for 5 minutes.",
+          "text": "Add 30 ml oil and sauté for 5 minutes.",
           "flags": []
         },
         {
@@ -18722,8 +18718,7 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Chop 4 yellow onions (quartered and thinly sliced) and 4 cloves garlic (diced) and set aside.",
-          "reordered": true,
+          "text": "Chop 4 yellow onions (quartered and thinly sliced) and 4 cloves garlic (diced).",
           "flags": [
             {
               "code": "post_process_fix",
@@ -18747,7 +18742,7 @@
           "sourceStepIndexes": [
             1
           ],
-          "text": "Melt 73 g butter, add the chopped onions and garlic and sauté for about 15 minutes.",
+          "text": "Melt 73 g butter and sauté for about 15 minutes.",
           "flags": [
             {
               "code": "varoma_no_water",
@@ -18771,8 +18766,7 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Chop 4 yellow onions (quartered and thinly sliced) and 4 cloves garlic (diced) and set aside.",
-          "reordered": true,
+          "text": "Chop 4 yellow onions (quartered and thinly sliced) and 4 cloves garlic (diced).",
           "flags": [
             {
               "code": "post_process_fix",
@@ -18796,7 +18790,7 @@
           "sourceStepIndexes": [
             1
           ],
-          "text": "Melt 73 g butter, add the chopped onions and garlic and sauté for about 15 minutes.",
+          "text": "Melt 73 g butter and sauté for about 15 minutes.",
           "flags": []
         }
       ],
@@ -18814,8 +18808,7 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Chop 4 yellow onions (quartered and thinly sliced) and 4 cloves garlic (diced) and set aside.",
-          "reordered": true,
+          "text": "Chop 4 yellow onions (quartered and thinly sliced) and 4 cloves garlic (diced).",
           "flags": [
             {
               "code": "post_process_fix",
@@ -18839,7 +18832,7 @@
           "sourceStepIndexes": [
             1
           ],
-          "text": "Melt 73 g butter, add the chopped onions and garlic and sauté for about 15 minutes.",
+          "text": "Melt 73 g butter and sauté for about 15 minutes.",
           "flags": []
         }
       ],
@@ -18857,8 +18850,7 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Chop 4 yellow onions (quartered and thinly sliced) and 4 cloves garlic (diced) and set aside.",
-          "reordered": true,
+          "text": "Chop 4 yellow onions (quartered and thinly sliced) and 4 cloves garlic (diced).",
           "flags": [
             {
               "code": "post_process_fix",
@@ -18882,7 +18874,7 @@
           "sourceStepIndexes": [
             1
           ],
-          "text": "Melt 73 g butter, add the chopped onions and garlic and sauté for about 15 minutes.",
+          "text": "Melt 73 g butter and sauté for about 15 minutes.",
           "flags": []
         }
       ]
@@ -19683,8 +19675,7 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Chop 907 g broccoli with stalks into florets and stalk pieces and set aside.",
-          "reordered": true,
+          "text": "Chop 907 g broccoli with stalks into florets and stalk pieces.",
           "flags": [
             {
               "code": "bowl_capacity",
@@ -19708,7 +19699,7 @@
           "sourceStepIndexes": [
             1
           ],
-          "text": "Add the chopped broccoli stalk pieces, 1 potato and 1.5 L water to the bowl.",
+          "text": "Add 1 potato and 1.5 L water to the bowl.",
           "flags": [
             {
               "code": "post_process_fix",
@@ -19771,8 +19762,7 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Chop 907 g broccoli with stalks into florets and stalk pieces and set aside.",
-          "reordered": true,
+          "text": "Chop 907 g broccoli with stalks into florets and stalk pieces.",
           "flags": [
             {
               "code": "bowl_capacity",
@@ -19796,7 +19786,7 @@
           "sourceStepIndexes": [
             1
           ],
-          "text": "Add the chopped broccoli stalk pieces, 1 potato and 1.5 L water to the bowl.",
+          "text": "Add 1 potato and 1.5 L water to the bowl.",
           "flags": [
             {
               "code": "post_process_fix",
@@ -19859,8 +19849,7 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Chop 907 g broccoli with stalks into florets and stalk pieces and set aside.",
-          "reordered": true,
+          "text": "Chop 907 g broccoli with stalks into florets and stalk pieces.",
           "flags": [
             {
               "code": "bowl_capacity",
@@ -19884,7 +19873,7 @@
           "sourceStepIndexes": [
             1
           ],
-          "text": "Add the chopped broccoli stalk pieces, 1 potato and 1.5 L water to the bowl.",
+          "text": "Add 1 potato and 1.5 L water to the bowl.",
           "flags": [
             {
               "code": "post_process_fix",
@@ -19947,8 +19936,7 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Chop 907 g broccoli with stalks into florets and stalk pieces and set aside.",
-          "reordered": true,
+          "text": "Chop 907 g broccoli with stalks into florets and stalk pieces.",
           "flags": [
             {
               "code": "bowl_capacity",
@@ -19972,7 +19960,7 @@
           "sourceStepIndexes": [
             1
           ],
-          "text": "Add the chopped broccoli stalk pieces, 1 potato and 1.5 L water to the bowl.",
+          "text": "Add 1 potato and 1.5 L water to the bowl.",
           "flags": [
             {
               "code": "post_process_fix",
@@ -22585,6 +22573,1358 @@
           ],
           "text": "Divide the soup into bowls and garnish with reserved grated cheddar cheese and optional thinly sliced chives or green onions and red pepper flakes.",
           "note": "Garnish and serve by hand.",
+          "flags": []
+        }
+      ]
+    },
+    "b27-tomato-soup-same-bowl-chop": {
+      "TM31": [
+        {
+          "stepIndex": 0,
+          "techniqueId": "chop_fine",
+          "timeSec": 3,
+          "speed": "7",
+          "reverse": false,
+          "ingredientRefs": [
+            0,
+            1
+          ],
+          "sourceStepIndexes": [
+            0
+          ],
+          "text": "Peel and finely chop 50 g garlic, and dice 300 g onions.",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion and garlic/herb chop to 3 s (section 9.6)."
+            }
+          ]
+        },
+        {
+          "stepIndex": 1,
+          "techniqueId": "saute",
+          "timeSec": 120,
+          "temperature": "varoma",
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            2,
+            1,
+            0,
+            3
+          ],
+          "sourceStepIndexes": [
+            1,
+            2
+          ],
+          "text": "Add 15–30 ml oil and sauté for 2 min.",
+          "varomaSuggestion": "Steam the chicken stock in the Varoma on top while the bowl cooks",
+          "flags": [],
+          "subSteps": [
+            {
+              "techniqueId": "mix_combine",
+              "timeSec": 120,
+              "speed": "3",
+              "reverse": false,
+              "text": "Add 52 ml tomato paste and stir in during the last 2 minutes of sautéing.",
+              "flags": []
+            }
+          ]
+        },
+        {
+          "stepIndex": 2,
+          "techniqueId": "mix_combine",
+          "timeSec": 20,
+          "speed": "3",
+          "reverse": false,
+          "ingredientRefs": [
+            4,
+            5,
+            6,
+            7
+          ],
+          "sourceStepIndexes": [
+            3
+          ],
+          "text": "Pour in the tinned tomatoes and 500 ml chicken stock, and stir in 17 g sugar and a little salt.",
+          "flags": []
+        },
+        {
+          "stepIndex": 3,
+          "techniqueId": "simmer",
+          "timeSec": 1500,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            4,
+            5
+          ],
+          "sourceStepIndexes": [
+            4
+          ],
+          "text": "Bring the soup to a gentle boil, then simmer uncovered for 25 min, stirring occasionally.",
+          "note": "Simmer keeps the upper stated range time (25 min).",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Simmer keeps the upper stated range time (25 min)."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            }
+          ]
+        },
+        {
+          "stepIndex": 4,
+          "techniqueId": "blend_smooth",
+          "timeSec": 60,
+          "speed": "8",
+          "reverse": false,
+          "ingredientRefs": [
+            4,
+            5,
+            6
+          ],
+          "sourceStepIndexes": [
+            5
+          ],
+          "text": "Blend 1 min/speed 8, until smooth. Increase the speed gradually to speed 8. Keep the measuring cup on.",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            }
+          ]
+        },
+        {
+          "stepIndex": 5,
+          "techniqueId": "mix_combine",
+          "ingredientRefs": [
+            8,
+            9
+          ],
+          "sourceStepIndexes": [
+            6
+          ],
+          "text": "Stir in 125 ml thickened cream and 53 g Parmesan until combined and warmed through.",
+          "timeSec": 20,
+          "speed": "2",
+          "reverse": true,
+          "temperature": 90,
+          "note": "Stir cream into the hot soup gently at 90 °C, reverse, speed 2.",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Stir cream into the hot soup gently at 90 °C, reverse, speed 2."
+            }
+          ]
+        },
+        {
+          "stepIndex": 6,
+          "techniqueId": "manual_offmachine",
+          "ingredientRefs": [
+            9,
+            8
+          ],
+          "sourceStepIndexes": [
+            7
+          ],
+          "text": "Ladle into bowls and add extra Parmesan (53 g) or a swirl of 125 ml cream, if you like.",
+          "flags": []
+        }
+      ],
+      "TM5": [
+        {
+          "stepIndex": 0,
+          "techniqueId": "chop_fine",
+          "timeSec": 3,
+          "speed": "7",
+          "reverse": false,
+          "ingredientRefs": [
+            0,
+            1
+          ],
+          "sourceStepIndexes": [
+            0
+          ],
+          "text": "Peel and finely chop 50 g garlic, and dice 300 g onions.",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion and garlic/herb chop to 3 s (section 9.6)."
+            }
+          ]
+        },
+        {
+          "stepIndex": 1,
+          "techniqueId": "saute",
+          "timeSec": 120,
+          "temperature": 120,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            2,
+            1,
+            0,
+            3
+          ],
+          "sourceStepIndexes": [
+            1,
+            2
+          ],
+          "text": "Add 15–30 ml oil and sauté for 2 min.",
+          "varomaSuggestion": "Steam the chicken stock in the Varoma on top while the bowl cooks",
+          "flags": [],
+          "subSteps": [
+            {
+              "techniqueId": "mix_combine",
+              "timeSec": 120,
+              "speed": "3",
+              "reverse": false,
+              "text": "Add 52 ml tomato paste and stir in during the last 2 minutes of sautéing.",
+              "flags": []
+            }
+          ]
+        },
+        {
+          "stepIndex": 2,
+          "techniqueId": "mix_combine",
+          "timeSec": 20,
+          "speed": "3",
+          "reverse": false,
+          "ingredientRefs": [
+            4,
+            5,
+            6,
+            7
+          ],
+          "sourceStepIndexes": [
+            3
+          ],
+          "text": "Pour in the tinned tomatoes and 500 ml chicken stock, and stir in 17 g sugar and a little salt.",
+          "flags": []
+        },
+        {
+          "stepIndex": 3,
+          "techniqueId": "simmer",
+          "timeSec": 1500,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            4,
+            5
+          ],
+          "sourceStepIndexes": [
+            4
+          ],
+          "text": "Bring the soup to a gentle boil, then simmer uncovered for 25 min, stirring occasionally.",
+          "note": "Simmer keeps the upper stated range time (25 min).",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Simmer keeps the upper stated range time (25 min)."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            }
+          ]
+        },
+        {
+          "stepIndex": 4,
+          "techniqueId": "blend_smooth",
+          "timeSec": 60,
+          "speed": "8",
+          "reverse": false,
+          "ingredientRefs": [
+            4,
+            5,
+            6
+          ],
+          "sourceStepIndexes": [
+            5
+          ],
+          "text": "Blend 1 min/speed 8, until smooth. Increase the speed gradually to speed 8. Keep the measuring cup on.",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            }
+          ]
+        },
+        {
+          "stepIndex": 5,
+          "techniqueId": "mix_combine",
+          "ingredientRefs": [
+            8,
+            9
+          ],
+          "sourceStepIndexes": [
+            6
+          ],
+          "text": "Stir in 125 ml thickened cream and 53 g Parmesan until combined and warmed through.",
+          "timeSec": 20,
+          "speed": "2",
+          "reverse": true,
+          "temperature": 90,
+          "note": "Stir cream into the hot soup gently at 90 °C, reverse, speed 2.",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Stir cream into the hot soup gently at 90 °C, reverse, speed 2."
+            }
+          ]
+        },
+        {
+          "stepIndex": 6,
+          "techniqueId": "manual_offmachine",
+          "ingredientRefs": [
+            9,
+            8
+          ],
+          "sourceStepIndexes": [
+            7
+          ],
+          "text": "Ladle into bowls and add extra Parmesan (53 g) or a swirl of 125 ml cream, if you like.",
+          "flags": []
+        }
+      ],
+      "TM6": [
+        {
+          "stepIndex": 0,
+          "techniqueId": "chop_fine",
+          "timeSec": 3,
+          "speed": "7",
+          "reverse": false,
+          "ingredientRefs": [
+            0,
+            1
+          ],
+          "sourceStepIndexes": [
+            0
+          ],
+          "text": "Peel and finely chop 50 g garlic, and dice 300 g onions.",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion and garlic/herb chop to 3 s (section 9.6)."
+            }
+          ]
+        },
+        {
+          "stepIndex": 1,
+          "techniqueId": "saute",
+          "timeSec": 120,
+          "temperature": 120,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            2,
+            1,
+            0,
+            3
+          ],
+          "sourceStepIndexes": [
+            1,
+            2
+          ],
+          "text": "Add 15–30 ml oil and sauté for 2 min.",
+          "varomaSuggestion": "Steam the chicken stock in the Varoma on top while the bowl cooks",
+          "flags": [],
+          "subSteps": [
+            {
+              "techniqueId": "mix_combine",
+              "timeSec": 120,
+              "speed": "3",
+              "reverse": false,
+              "text": "Add 52 ml tomato paste and stir in during the last 2 minutes of sautéing.",
+              "flags": []
+            }
+          ]
+        },
+        {
+          "stepIndex": 2,
+          "techniqueId": "mix_combine",
+          "timeSec": 20,
+          "speed": "3",
+          "reverse": false,
+          "ingredientRefs": [
+            4,
+            5,
+            6,
+            7
+          ],
+          "sourceStepIndexes": [
+            3
+          ],
+          "text": "Pour in the tinned tomatoes and 500 ml chicken stock, and stir in 17 g sugar and a little salt.",
+          "flags": []
+        },
+        {
+          "stepIndex": 3,
+          "techniqueId": "simmer",
+          "timeSec": 1500,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            4,
+            5
+          ],
+          "sourceStepIndexes": [
+            4
+          ],
+          "text": "Bring the soup to a gentle boil, then simmer uncovered for 25 min, stirring occasionally.",
+          "note": "Simmer keeps the upper stated range time (25 min).",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Simmer keeps the upper stated range time (25 min)."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            }
+          ]
+        },
+        {
+          "stepIndex": 4,
+          "techniqueId": "blend_smooth",
+          "timeSec": 30,
+          "speed": "8",
+          "reverse": false,
+          "mode": "blend",
+          "ingredientRefs": [
+            4,
+            5,
+            6
+          ],
+          "sourceStepIndexes": [
+            5
+          ],
+          "text": "Blend 30 sec/speed 8, until smooth. Increase the speed gradually to speed 8. Keep the measuring cup on.",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            }
+          ]
+        },
+        {
+          "stepIndex": 5,
+          "techniqueId": "mix_combine",
+          "ingredientRefs": [
+            8,
+            9
+          ],
+          "sourceStepIndexes": [
+            6
+          ],
+          "text": "Stir in 125 ml thickened cream and 53 g Parmesan until combined and warmed through.",
+          "timeSec": 20,
+          "speed": "2",
+          "reverse": true,
+          "temperature": 90,
+          "note": "Stir cream into the hot soup gently at 90 °C, reverse, speed 2.",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Stir cream into the hot soup gently at 90 °C, reverse, speed 2."
+            }
+          ]
+        },
+        {
+          "stepIndex": 6,
+          "techniqueId": "manual_offmachine",
+          "ingredientRefs": [
+            9,
+            8
+          ],
+          "sourceStepIndexes": [
+            7
+          ],
+          "text": "Ladle into bowls and add extra Parmesan (53 g) or a swirl of 125 ml cream, if you like.",
+          "flags": []
+        }
+      ],
+      "TM7": [
+        {
+          "stepIndex": 0,
+          "techniqueId": "chop_fine",
+          "timeSec": 3,
+          "speed": "7",
+          "reverse": false,
+          "ingredientRefs": [
+            0,
+            1
+          ],
+          "sourceStepIndexes": [
+            0
+          ],
+          "text": "Peel and finely chop 50 g garlic, and dice 300 g onions.",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion and garlic/herb chop to 3 s (section 9.6)."
+            }
+          ]
+        },
+        {
+          "stepIndex": 1,
+          "techniqueId": "saute",
+          "timeSec": 120,
+          "temperature": 120,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            2,
+            1,
+            0,
+            3
+          ],
+          "sourceStepIndexes": [
+            1,
+            2
+          ],
+          "text": "Add 15–30 ml oil and sauté for 2 min.",
+          "varomaSuggestion": "Steam the chicken stock in the Varoma on top while the bowl cooks",
+          "flags": [],
+          "subSteps": [
+            {
+              "techniqueId": "mix_combine",
+              "timeSec": 120,
+              "speed": "3",
+              "reverse": false,
+              "text": "Add 52 ml tomato paste and stir in during the last 2 minutes of sautéing.",
+              "flags": []
+            }
+          ]
+        },
+        {
+          "stepIndex": 2,
+          "techniqueId": "mix_combine",
+          "timeSec": 20,
+          "speed": "3",
+          "reverse": false,
+          "ingredientRefs": [
+            4,
+            5,
+            6,
+            7
+          ],
+          "sourceStepIndexes": [
+            3
+          ],
+          "text": "Pour in the tinned tomatoes and 500 ml chicken stock, and stir in 17 g sugar and a little salt.",
+          "flags": []
+        },
+        {
+          "stepIndex": 3,
+          "techniqueId": "simmer",
+          "timeSec": 1500,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            4,
+            5
+          ],
+          "sourceStepIndexes": [
+            4
+          ],
+          "text": "Bring the soup to a gentle boil, then simmer uncovered for 25 min, stirring occasionally.",
+          "note": "Simmer keeps the upper stated range time (25 min).",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Simmer keeps the upper stated range time (25 min)."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            }
+          ]
+        },
+        {
+          "stepIndex": 4,
+          "techniqueId": "blend_smooth",
+          "timeSec": 30,
+          "speed": "8",
+          "reverse": false,
+          "mode": "blend",
+          "ingredientRefs": [
+            4,
+            5,
+            6
+          ],
+          "sourceStepIndexes": [
+            5
+          ],
+          "text": "Blend 30 sec/speed 8, until smooth. Increase the speed gradually to speed 8. Keep the measuring cup on.",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            }
+          ]
+        },
+        {
+          "stepIndex": 5,
+          "techniqueId": "mix_combine",
+          "ingredientRefs": [
+            8,
+            9
+          ],
+          "sourceStepIndexes": [
+            6
+          ],
+          "text": "Stir in 125 ml thickened cream and 53 g Parmesan until combined and warmed through.",
+          "timeSec": 20,
+          "speed": "2",
+          "reverse": true,
+          "temperature": 90,
+          "note": "Stir cream into the hot soup gently at 90 °C, reverse, speed 2.",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Stir cream into the hot soup gently at 90 °C, reverse, speed 2."
+            }
+          ]
+        },
+        {
+          "stepIndex": 6,
+          "techniqueId": "manual_offmachine",
+          "ingredientRefs": [
+            9,
+            8
+          ],
+          "sourceStepIndexes": [
+            7
+          ],
+          "text": "Ladle into bowls and add extra Parmesan (53 g) or a swirl of 125 ml cream, if you like.",
+          "flags": []
+        }
+      ]
+    },
+    "b27-set-aside-different-bowl-step": {
+      "TM31": [
+        {
+          "stepIndex": 0,
+          "techniqueId": "chop_fine",
+          "timeSec": 5,
+          "speed": "5",
+          "reverse": false,
+          "ingredientRefs": [
+            0
+          ],
+          "sourceStepIndexes": [
+            0
+          ],
+          "text": "Chop the onions and set aside.",
+          "reordered": true,
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion chop to 3–5 s (section 9.6)."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion chop speed to 5 (section 9.6)."
+            }
+          ]
+        },
+        {
+          "stepIndex": 1,
+          "techniqueId": "grate",
+          "timeSec": 10,
+          "speed": "9",
+          "reverse": false,
+          "ingredientRefs": [
+            1
+          ],
+          "sourceStepIndexes": [
+            1
+          ],
+          "text": "Grate 100 g cheddar cheese.",
+          "flags": []
+        },
+        {
+          "stepIndex": 2,
+          "techniqueId": "manual_offmachine",
+          "ingredientRefs": [
+            1
+          ],
+          "sourceStepIndexes": [
+            2
+          ],
+          "text": "Transfer the grated cheese to a small bowl and empty the bowl.",
+          "flags": []
+        },
+        {
+          "stepIndex": 3,
+          "techniqueId": "saute",
+          "timeSec": 300,
+          "temperature": "varoma",
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            2,
+            0
+          ],
+          "sourceStepIndexes": [
+            3
+          ],
+          "text": "Heat 30 g butter, add the chopped onions and sauté for 5 minutes.",
+          "flags": []
+        },
+        {
+          "stepIndex": 4,
+          "techniqueId": "simmer",
+          "timeSec": 600,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            3
+          ],
+          "sourceStepIndexes": [
+            4
+          ],
+          "text": "Pour in 1 l stock and simmer for 10 minutes.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": []
+        },
+        {
+          "stepIndex": 5,
+          "techniqueId": "manual_offmachine",
+          "ingredientRefs": [
+            1
+          ],
+          "sourceStepIndexes": [
+            5
+          ],
+          "text": "Serve topped with the grated cheddar cheese.",
+          "flags": []
+        }
+      ],
+      "TM5": [
+        {
+          "stepIndex": 0,
+          "techniqueId": "chop_fine",
+          "timeSec": 5,
+          "speed": "5",
+          "reverse": false,
+          "ingredientRefs": [
+            0
+          ],
+          "sourceStepIndexes": [
+            0
+          ],
+          "text": "Chop the onions and set aside.",
+          "reordered": true,
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion chop to 3–5 s (section 9.6)."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion chop speed to 5 (section 9.6)."
+            }
+          ]
+        },
+        {
+          "stepIndex": 1,
+          "techniqueId": "grate",
+          "timeSec": 10,
+          "speed": "9",
+          "reverse": false,
+          "ingredientRefs": [
+            1
+          ],
+          "sourceStepIndexes": [
+            1
+          ],
+          "text": "Grate 100 g cheddar cheese.",
+          "flags": []
+        },
+        {
+          "stepIndex": 2,
+          "techniqueId": "manual_offmachine",
+          "ingredientRefs": [
+            1
+          ],
+          "sourceStepIndexes": [
+            2
+          ],
+          "text": "Transfer the grated cheese to a small bowl and empty the bowl.",
+          "flags": []
+        },
+        {
+          "stepIndex": 3,
+          "techniqueId": "saute",
+          "timeSec": 300,
+          "temperature": 120,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            2,
+            0
+          ],
+          "sourceStepIndexes": [
+            3
+          ],
+          "text": "Heat 30 g butter, add the chopped onions and sauté for 5 minutes.",
+          "flags": []
+        },
+        {
+          "stepIndex": 4,
+          "techniqueId": "simmer",
+          "timeSec": 600,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            3
+          ],
+          "sourceStepIndexes": [
+            4
+          ],
+          "text": "Pour in 1 l stock and simmer for 10 minutes.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": []
+        },
+        {
+          "stepIndex": 5,
+          "techniqueId": "manual_offmachine",
+          "ingredientRefs": [
+            1
+          ],
+          "sourceStepIndexes": [
+            5
+          ],
+          "text": "Serve topped with the grated cheddar cheese.",
+          "flags": []
+        }
+      ],
+      "TM6": [
+        {
+          "stepIndex": 0,
+          "techniqueId": "chop_fine",
+          "timeSec": 5,
+          "speed": "5",
+          "reverse": false,
+          "ingredientRefs": [
+            0
+          ],
+          "sourceStepIndexes": [
+            0
+          ],
+          "text": "Chop the onions and set aside.",
+          "reordered": true,
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion chop to 3–5 s (section 9.6)."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion chop speed to 5 (section 9.6)."
+            }
+          ]
+        },
+        {
+          "stepIndex": 1,
+          "techniqueId": "grate",
+          "timeSec": 10,
+          "speed": "9",
+          "reverse": false,
+          "ingredientRefs": [
+            1
+          ],
+          "sourceStepIndexes": [
+            1
+          ],
+          "text": "Grate 100 g cheddar cheese.",
+          "flags": []
+        },
+        {
+          "stepIndex": 2,
+          "techniqueId": "manual_offmachine",
+          "ingredientRefs": [
+            1
+          ],
+          "sourceStepIndexes": [
+            2
+          ],
+          "text": "Transfer the grated cheese to a small bowl and empty the bowl.",
+          "flags": []
+        },
+        {
+          "stepIndex": 3,
+          "techniqueId": "saute",
+          "timeSec": 300,
+          "temperature": 120,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            2,
+            0
+          ],
+          "sourceStepIndexes": [
+            3
+          ],
+          "text": "Heat 30 g butter, add the chopped onions and sauté for 5 minutes.",
+          "flags": []
+        },
+        {
+          "stepIndex": 4,
+          "techniqueId": "simmer",
+          "timeSec": 600,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            3
+          ],
+          "sourceStepIndexes": [
+            4
+          ],
+          "text": "Pour in 1 l stock and simmer for 10 minutes.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": []
+        },
+        {
+          "stepIndex": 5,
+          "techniqueId": "manual_offmachine",
+          "ingredientRefs": [
+            1
+          ],
+          "sourceStepIndexes": [
+            5
+          ],
+          "text": "Serve topped with the grated cheddar cheese.",
+          "flags": []
+        }
+      ],
+      "TM7": [
+        {
+          "stepIndex": 0,
+          "techniqueId": "chop_fine",
+          "timeSec": 5,
+          "speed": "5",
+          "reverse": false,
+          "ingredientRefs": [
+            0
+          ],
+          "sourceStepIndexes": [
+            0
+          ],
+          "text": "Chop the onions and set aside.",
+          "reordered": true,
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion chop to 3–5 s (section 9.6)."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion chop speed to 5 (section 9.6)."
+            }
+          ]
+        },
+        {
+          "stepIndex": 1,
+          "techniqueId": "grate",
+          "timeSec": 10,
+          "speed": "9",
+          "reverse": false,
+          "ingredientRefs": [
+            1
+          ],
+          "sourceStepIndexes": [
+            1
+          ],
+          "text": "Grate 100 g cheddar cheese.",
+          "flags": []
+        },
+        {
+          "stepIndex": 2,
+          "techniqueId": "manual_offmachine",
+          "ingredientRefs": [
+            1
+          ],
+          "sourceStepIndexes": [
+            2
+          ],
+          "text": "Transfer the grated cheese to a small bowl and empty the bowl.",
+          "flags": []
+        },
+        {
+          "stepIndex": 3,
+          "techniqueId": "saute",
+          "timeSec": 300,
+          "temperature": 120,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            2,
+            0
+          ],
+          "sourceStepIndexes": [
+            3
+          ],
+          "text": "Heat 30 g butter, add the chopped onions and sauté for 5 minutes.",
+          "flags": []
+        },
+        {
+          "stepIndex": 4,
+          "techniqueId": "simmer",
+          "timeSec": 600,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            3
+          ],
+          "sourceStepIndexes": [
+            4
+          ],
+          "text": "Pour in 1 l stock and simmer for 10 minutes.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": []
+        },
+        {
+          "stepIndex": 5,
+          "techniqueId": "manual_offmachine",
+          "ingredientRefs": [
+            1
+          ],
+          "sourceStepIndexes": [
+            5
+          ],
+          "text": "Serve topped with the grated cheddar cheese.",
+          "flags": []
+        }
+      ]
+    },
+    "b27-set-aside-bowl-needed-in-between": {
+      "TM31": [
+        {
+          "stepIndex": 0,
+          "techniqueId": "chop_fine",
+          "timeSec": 5,
+          "speed": "5",
+          "reverse": false,
+          "ingredientRefs": [
+            0
+          ],
+          "sourceStepIndexes": [
+            1
+          ],
+          "text": "Chop the onions and set aside.",
+          "reordered": true,
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion chop to 3–5 s (section 9.6)."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion chop speed to 5 (section 9.6)."
+            }
+          ]
+        },
+        {
+          "stepIndex": 1,
+          "techniqueId": "simmer",
+          "timeSec": 600,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            1
+          ],
+          "sourceStepIndexes": [
+            0
+          ],
+          "text": "Pour in 1 l stock and simmer for 10 minutes.",
+          "flags": []
+        },
+        {
+          "stepIndex": 2,
+          "techniqueId": "saute",
+          "timeSec": 300,
+          "temperature": "varoma",
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            2,
+            0
+          ],
+          "sourceStepIndexes": [
+            2
+          ],
+          "text": "Heat 30 g butter, add the chopped onions and sauté for 5 minutes.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": []
+        },
+        {
+          "stepIndex": 3,
+          "techniqueId": "manual_offmachine",
+          "sourceStepIndexes": [
+            3
+          ],
+          "text": "Serve.",
+          "flags": []
+        }
+      ],
+      "TM5": [
+        {
+          "stepIndex": 0,
+          "techniqueId": "chop_fine",
+          "timeSec": 5,
+          "speed": "5",
+          "reverse": false,
+          "ingredientRefs": [
+            0
+          ],
+          "sourceStepIndexes": [
+            1
+          ],
+          "text": "Chop the onions and set aside.",
+          "reordered": true,
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion chop to 3–5 s (section 9.6)."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion chop speed to 5 (section 9.6)."
+            }
+          ]
+        },
+        {
+          "stepIndex": 1,
+          "techniqueId": "simmer",
+          "timeSec": 600,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            1
+          ],
+          "sourceStepIndexes": [
+            0
+          ],
+          "text": "Pour in 1 l stock and simmer for 10 minutes.",
+          "flags": []
+        },
+        {
+          "stepIndex": 2,
+          "techniqueId": "saute",
+          "timeSec": 300,
+          "temperature": 120,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            2,
+            0
+          ],
+          "sourceStepIndexes": [
+            2
+          ],
+          "text": "Heat 30 g butter, add the chopped onions and sauté for 5 minutes.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": []
+        },
+        {
+          "stepIndex": 3,
+          "techniqueId": "manual_offmachine",
+          "sourceStepIndexes": [
+            3
+          ],
+          "text": "Serve.",
+          "flags": []
+        }
+      ],
+      "TM6": [
+        {
+          "stepIndex": 0,
+          "techniqueId": "chop_fine",
+          "timeSec": 5,
+          "speed": "5",
+          "reverse": false,
+          "ingredientRefs": [
+            0
+          ],
+          "sourceStepIndexes": [
+            1
+          ],
+          "text": "Chop the onions and set aside.",
+          "reordered": true,
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion chop to 3–5 s (section 9.6)."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion chop speed to 5 (section 9.6)."
+            }
+          ]
+        },
+        {
+          "stepIndex": 1,
+          "techniqueId": "simmer",
+          "timeSec": 600,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            1
+          ],
+          "sourceStepIndexes": [
+            0
+          ],
+          "text": "Pour in 1 l stock and simmer for 10 minutes.",
+          "flags": []
+        },
+        {
+          "stepIndex": 2,
+          "techniqueId": "saute",
+          "timeSec": 300,
+          "temperature": 120,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            2,
+            0
+          ],
+          "sourceStepIndexes": [
+            2
+          ],
+          "text": "Heat 30 g butter, add the chopped onions and sauté for 5 minutes.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": []
+        },
+        {
+          "stepIndex": 3,
+          "techniqueId": "manual_offmachine",
+          "sourceStepIndexes": [
+            3
+          ],
+          "text": "Serve.",
+          "flags": []
+        }
+      ],
+      "TM7": [
+        {
+          "stepIndex": 0,
+          "techniqueId": "chop_fine",
+          "timeSec": 5,
+          "speed": "5",
+          "reverse": false,
+          "ingredientRefs": [
+            0
+          ],
+          "sourceStepIndexes": [
+            1
+          ],
+          "text": "Chop the onions and set aside.",
+          "reordered": true,
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion chop to 3–5 s (section 9.6)."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion chop speed to 5 (section 9.6)."
+            }
+          ]
+        },
+        {
+          "stepIndex": 1,
+          "techniqueId": "simmer",
+          "timeSec": 600,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            1
+          ],
+          "sourceStepIndexes": [
+            0
+          ],
+          "text": "Pour in 1 l stock and simmer for 10 minutes.",
+          "flags": []
+        },
+        {
+          "stepIndex": 2,
+          "techniqueId": "saute",
+          "timeSec": 300,
+          "temperature": 120,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            2,
+            0
+          ],
+          "sourceStepIndexes": [
+            2
+          ],
+          "text": "Heat 30 g butter, add the chopped onions and sauté for 5 minutes.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": []
+        },
+        {
+          "stepIndex": 3,
+          "techniqueId": "manual_offmachine",
+          "sourceStepIndexes": [
+            3
+          ],
+          "text": "Serve.",
           "flags": []
         }
       ]

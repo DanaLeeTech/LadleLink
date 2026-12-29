@@ -515,6 +515,384 @@ export function repairOccupiedBowlDryPrep(
 }
 
 // ---------------------------------------------------------------------------
+// Keep chopped food in the bowl when the next bowl step uses it straight away
+// ---------------------------------------------------------------------------
+
+const SET_ASIDE_STEP_RE =
+  /\b(?:set\s+(?:(?:them|it|this|these)\s+)?aside|reserve[ds]?|transfer(?:red)?\s+(?:[^.;]{0,60}?\s+)?(?:to|into)\s+(?:a\s+)?(?:bowl|plate|dish|container|jug))\b/i;
+const GENUINE_SET_ASIDE_REASON_RE =
+  /\b(?:for\s+(?:the\s+)?(?:garnish|topping|serving|finishing|later|another\s+(?:meal|day))|to\s+(?:serve|garnish|finish|top|cool)|reserved?\s+for|keep\s+(?:some\s+)?aside\s+for|leave\s+(?:it\s+|them\s+)?to\s+cool|allow\s+to\s+cool|cool\s+(?:completely|before)|marinat\w*|refrigerat\w*|chill\w*|freez\w*|fridge)\b/i;
+const SAME_BOWL_EXCLUDED_TARGETS = new Set([
+  "steam_varoma",
+  "steam_basket",
+  "cook_rice_basket",
+  "kettle",
+]);
+
+function isManualStep(step: ThermomixStepSetting): boolean {
+  return step.techniqueId === null || step.techniqueId === "manual_offmachine";
+}
+
+function isBowlPrepStep(step: ThermomixStepSetting, text: string): boolean {
+  if (isManualStep(step)) return false;
+  const tech = String(step.techniqueId ?? "");
+  if (DRY_PREP_TECHNIQUES.has(tech) || /^(?:chop|dice|mince|slice|grate)/i.test(tech)) {
+    return true;
+  }
+  return /(?:^|[.;,]\s*)(?:(?:peel|trim|wash)\s+(?:and\s+)?)?(?:(?:finely|coarsely|roughly|thinly)\s+)?(?:chop|dice|mince|slice|grate)\b/i.test(
+    text
+  );
+}
+
+function isSameBowlUseTarget(step: ThermomixStepSetting, text: string): boolean {
+  if (isManualStep(step)) return false;
+  const tech = String(step.techniqueId ?? "");
+  if (!tech || SAME_BOWL_EXCLUDED_TARGETS.has(tech)) return false;
+  if (DRY_PREP_TECHNIQUES.has(tech) || /^(?:chop|dice|mince|slice|grate)/i.test(tech)) return false;
+  if (step.accessory === "varoma" || step.accessory === "simmering_basket") return false;
+  if (/\b(?:varoma|simmering\s+basket|steamer)\b/i.test(text)) return false;
+  return true;
+}
+
+function sourceStartIndex(step: ThermomixStepSetting): number {
+  const indexes = thermomixSourceStepIndexes(step);
+  return indexes.length ? Math.min(...indexes) : step.stepIndex;
+}
+
+function wasActuallyMoved(steps: ThermomixStepSetting[], index: number): boolean {
+  const source = sourceStartIndex(steps[index]!);
+  return steps.some((other, otherIndex) => otherIndex > index && sourceStartIndex(other) < source);
+}
+
+function setAsideClauseStripped(clause: string): string | null {
+  const match = SET_ASIDE_STEP_RE.exec(clause);
+  if (!match) return clause;
+  const prefix = clause
+    .slice(0, match.index)
+    .replace(/[\s,]+(?:and|then)?\s*$/i, "")
+    .replace(/[\s,]+$/g, "")
+    .trim();
+  if (!prefix || /^(?:and|then)$/i.test(prefix)) return null;
+  return prefix;
+}
+
+export function stripSetAsideWording(text: string): string {
+  const sentences = text
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+  const keptSentences: string[] = [];
+  for (const raw of sentences) {
+    const ending = /[.!?]$/.test(raw) ? raw.slice(-1) : "";
+    const body = ending ? raw.slice(0, -1) : raw;
+    const clauses = body.split(/,\s*/);
+    const keptClauses: string[] = [];
+    for (const clause of clauses) {
+      const stripped = setAsideClauseStripped(clause);
+      if (!stripped) continue;
+      const cleaned = stripped.trim();
+      if (cleaned) keptClauses.push(cleaned);
+    }
+    if (!keptClauses.length) continue;
+    let sentence = keptClauses.join(", ").trim();
+    sentence = sentence.replace(/,\s*,/g, ", ").replace(/\s+,/g, ",");
+    sentence = sentence
+      .replace(/[\s,]+(?:and|then)$/i, "")
+      .replace(/[\s,]+$/g, "")
+      .trim();
+    if (!sentence) continue;
+    if (ending && !/[.!?]$/.test(sentence)) sentence += ending;
+    keptSentences.push(sentence);
+  }
+  return keptSentences.join(" ").replace(/\s+/g, " ").trim();
+}
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function ingredientHeadPattern(ingredient: Ingredient): string | null {
+  const name = ingredient.name
+    .replace(/\([^)]*\)/g, " ")
+    .split(/\b(?:with|in|and|or)\b/i)[0]!
+    .trim();
+  const tokens = ingredientTokens({ ...ingredient, name });
+  if (!tokens.length) return null;
+  const head = tokens[tokens.length - 1]!;
+  if (head.endsWith("y")) {
+    return `(?:${escapeRegex(head.slice(0, -1))}(?:y|ies))`;
+  }
+  return `${escapeRegex(head)}(?:s|es)?`;
+}
+
+function choppedIngredientPatterns(ingredients: Ingredient[]): RegExp[] {
+  const patterns: RegExp[] = [];
+  for (const ingredient of ingredients) {
+    const head = ingredientHeadPattern(ingredient);
+    if (!head) continue;
+    patterns.push(
+      new RegExp(
+        `\\b(?:(?:about|approx\\.?|approximately)\\s+)?(?:\\d+(?:[.,/]\\d+)?(?:\\s*(?:-|–|to)\\s*\\d+(?:[.,/]\\d+)?)?\\s*(?:g|kg|mg|ml|l|tbsp|tsp|cups?|cloves?|cans?|tins?|pieces?|sprigs?|bunches?)?\\s+)?(?:of\\s+)?(?:(?:the|your)\\s+)?(?:(?:finely|coarsely|roughly|thinly|freshly|peeled)\\s+)*(?:(?:chopped|diced|minced|sliced|grated|crushed)\\s+)*(?:the\\s+)?${head}\\b(?:\\s+(?:stalks?|stalk\\s+pieces?|pieces?|florets?|cloves?|slices?|chunks?|cubes?|leaves?|wedges?))*(?:\\s+(?:chopped|diced|minced|sliced|grated))?`,
+        "gi"
+      )
+    );
+  }
+  return patterns;
+}
+
+const TARGET_ACTION_VERB =
+  /^(?:saut|simmer|cook|heat|melt|fry|brown|stir|mix|blend|pour|cover|bring|reduce|season|serve|garnish|remove|continue|let|leave|add|whisk|beat|knead)\w*\b/i;
+
+export function rewriteTargetWithoutChoppedIngredients(
+  text: string,
+  ingredients: Ingredient[]
+): string {
+  if (!text.trim() || !ingredients.length) return text;
+  const patterns = choppedIngredientPatterns(ingredients);
+  if (!patterns.length) return text;
+  const sentences = text
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+  const keptSentences: string[] = [];
+  let changed = false;
+  for (const raw of sentences) {
+    const ending = /[.!?]+$/.exec(raw)?.[0] ?? "";
+    const body = ending ? raw.slice(0, -ending.length) : raw;
+    const clauses = body.split(/,\s*/);
+    const kept: string[] = [];
+    let pendingVerb = "";
+    for (let clause of clauses) {
+      const originalClause = clause;
+      for (const pattern of patterns) clause = clause.replace(pattern, "§");
+      if (!clause.includes("§")) {
+        let clean = clause.trim().replace(/^(?:and|then)\s+/i, "");
+        if (pendingVerb && clean) {
+          if (TARGET_ACTION_VERB.test(clean)) {
+            pendingVerb = "";
+          } else {
+            clean = `${pendingVerb} ${clean}`;
+            pendingVerb = "";
+          }
+        }
+        if (clean) kept.push(clean);
+        continue;
+      }
+      changed = true;
+      const leadingAdd =
+        /^\s*(?:(?:and|then)\s+)?(add|put|place|stir\s+in|mix\s+in|combine|tip\s+in|transfer)\b/i.exec(
+          originalClause
+        );
+      clause = clause.replace(
+        /^\s*(?:(?:and|then)\s+)?(?:add|adds|adding|put|place|stir\s+in|mix\s+in|combine|tip\s+in|transfer)\b[^§]*?§(?:[\s\S]*?§)*(?=\s*(?:,|\b(?:and|then)\b|\b(?:saut|simmer|cook|heat|melt|fry|brown|stir|mix|blend|pour|cover|bring|reduce|season|serve|garnish|remove|continue|let|leave)\w*\b|[.;]|$))/i,
+        ""
+      );
+      clause = clause.replace(
+        /\b(?:the\s+|your\s+|a\s+)?§(?:\s*(?:,|and|&|\+)\s*(?:the\s+|your\s+)?§)*\s*(?:and\s+|,\s*)?/gi,
+        ""
+      );
+      clause = clause.replace(/\s*(?:,|and)\s*§(?:\s*(?:,|and)\s*§)*/gi, "");
+      clause = clause.replace(/§/g, "");
+      clause = clause
+        .replace(/^\s*(?:and|then|,)\s*/i, "")
+        .replace(/\s+(?:and|then|,)\s*$/i, "")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+      if (
+        !clause.replace(/[^a-z]/gi, "") ||
+        /^(?:add|adds|adding|put|place|stir\s+in|mix\s+in|combine|tip\s+in)(?:\s+(?:the|a|an|them|it))?$/i.test(
+          clause
+        )
+      ) {
+        if (leadingAdd) pendingVerb = leadingAdd[1]!.replace(/^\w/, (c) => c.toUpperCase());
+        continue;
+      }
+      if (pendingVerb && !TARGET_ACTION_VERB.test(clause)) {
+        clause = `${pendingVerb} ${clause}`;
+        pendingVerb = "";
+      }
+      kept.push(clause);
+    }
+    if (!kept.length) continue;
+    let sentence = kept[0]!.replace(/^(?:and|then)\s+/i, "");
+    for (let index = 1; index < kept.length; index += 1) {
+      const nextClause = kept[index]!.replace(/^(?:and|then)\s+/i, "");
+      if (TARGET_ACTION_VERB.test(nextClause)) sentence = `${sentence} and ${nextClause}`;
+      else sentence = `${sentence}, ${nextClause}`;
+    }
+    sentence = sentence
+      .replace(/\s+,/g, ",")
+      .replace(/,\s*and\s+/gi, " and ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (ending) sentence += ending;
+    sentence = sentence.charAt(0).toUpperCase() + sentence.slice(1);
+    keptSentences.push(sentence);
+  }
+  let result = keptSentences.join(" ").replace(/\s+/g, " ").trim();
+  if (changed) {
+    result = result.replace(/^Heat\b([^,.;]*\b(?:oil|butter|fat|ghee)\b)/i, "Add$1");
+  }
+  return result || text;
+}
+
+function stripSetAsideFromNote(note: string | undefined): string | undefined {
+  if (!note) return note;
+  const stripped = stripSetAsideWording(note).trim();
+  return stripped || undefined;
+}
+
+function stripSetAsideFromSubSteps(
+  subSteps: ThermomixSubStepSetting[] | undefined
+): ThermomixSubStepSetting[] | undefined {
+  if (!subSteps) return subSteps;
+  return subSteps.map((sub) => {
+    if (!sub.text) return sub;
+    const stripped = stripSetAsideWording(sub.text);
+    if (!stripped) {
+      const next = { ...sub };
+      delete next.text;
+      return next;
+    }
+    return stripped === sub.text ? sub : { ...sub, text: stripped };
+  });
+}
+
+export interface SameBowlSetAsideRepair {
+  prepIndex: number;
+  nextIndex: number;
+  sharedRefs: number[];
+}
+
+/** Find the first chop/set-aside step whose chopped food the next bowl step uses. */
+export function findSameBowlSetAsideRepair(
+  recipe: Pick<RecipeLike, "steps" | "ingredients">,
+  steps: ThermomixStepSetting[]
+): SameBowlSetAsideRepair | null {
+  const info = modelBowlStates(recipe, steps);
+  for (let prepIndex = 0; prepIndex < steps.length - 1; prepIndex += 1) {
+    const prep = steps[prepIndex]!;
+    const prepText = prep.text ?? "";
+    if (!isBowlPrepStep(prep, prepText)) continue;
+    const prepAllText = [
+      prepText,
+      prep.note ?? "",
+      ...(prep.subSteps ?? []).map((sub) => sub.text ?? ""),
+    ].join(" ");
+    if (!SET_ASIDE_STEP_RE.test(prepAllText)) continue;
+    if (GENUINE_SET_ASIDE_REASON_RE.test(prepAllText)) continue;
+    const prepInfo = info[prepIndex]!;
+    const prepIngredients = prepInfo.refs
+      .map((ref) => recipe.ingredients[ref])
+      .filter((item): item is Ingredient => Boolean(item));
+    if (!prepIngredients.length) continue;
+    let nextIndex = -1;
+    for (let index = prepIndex + 1; index < steps.length; index += 1) {
+      const candidate = steps[index]!;
+      const candidateText = candidate.text ?? "";
+      if (isManualStep(candidate)) {
+        if (stepEmptiesBowl(candidate, candidateText)) break;
+        if (
+          /\b(?:bowl|transfer(?:red)?|reserve[ds]?|set\s+(?:(?:them|it)\s+)?aside|garnish|serv(?:e|ing)|plating|plate|marinat\w*|chill\w*|cool\w*|refrigerat\w*|freez\w*)\b/i.test(
+            candidateText
+          )
+        ) {
+          break;
+        }
+        if (
+          prepIngredients.some((ingredient) => textMentionsIngredient(candidateText, ingredient))
+        ) {
+          break;
+        }
+        continue;
+      }
+      nextIndex = index;
+      break;
+    }
+    if (nextIndex < 0) continue;
+    const target = steps[nextIndex]!;
+    const usableSubStepTexts = (target.subSteps ?? [])
+      .map((sub) => sub.text ?? "")
+      .filter((subText) => !/\b(?:chop|dice|mince|slice|grate)\b/i.test(subText));
+    const targetText = [target.text ?? "", ...usableSubStepTexts].join(" ").trim();
+    if (GENUINE_SET_ASIDE_REASON_RE.test(targetText)) continue;
+    if (!isSameBowlUseTarget(target, targetText)) continue;
+    const targetInfo = info[nextIndex]!;
+    const targetRefs = new Set(targetInfo.refs);
+    recipe.ingredients.forEach((ingredient, ref) => {
+      if (textMentionsIngredient(targetText, ingredient)) targetRefs.add(ref);
+    });
+    const sharedRefs = prepInfo.refs.filter((ref) => targetRefs.has(ref));
+    if (!sharedRefs.length) continue;
+    return { prepIndex, nextIndex, sharedRefs };
+  }
+  return null;
+}
+
+/** Clear reordered on prep steps that stayed in place and keep immediate same-bowl chopped food in the bowl. */
+export function repairSameBowlSetAside(
+  recipe: Pick<RecipeLike, "steps" | "ingredients">,
+  inputSteps: ThermomixStepSetting[]
+): { steps: ThermomixStepSetting[]; flags: ThermomixFlag[] } {
+  const steps: ThermomixStepSetting[] = inputSteps.map((step) => ({
+    ...step,
+    flags: [...(step.flags ?? [])],
+    ...(step.subSteps
+      ? { subSteps: step.subSteps.map((sub) => ({ ...sub, flags: [...(sub.flags ?? [])] })) }
+      : {}),
+  }));
+  const flags: ThermomixFlag[] = [];
+  for (let pass = 0; pass < 8; pass += 1) {
+    const plan = findSameBowlSetAsideRepair(recipe, steps);
+    if (!plan) break;
+    const prep = steps[plan.prepIndex]!;
+    const target = steps[plan.nextIndex]!;
+    const strippedPrep = stripSetAsideWording(prep.text ?? "");
+    if (!strippedPrep) break;
+    const choppedIngredients = plan.sharedRefs
+      .map((ref) => recipe.ingredients[ref])
+      .filter((item): item is Ingredient => Boolean(item));
+    const nextPrep: ThermomixStepSetting = {
+      ...prep,
+      text: strippedPrep,
+      subSteps: stripSetAsideFromSubSteps(prep.subSteps),
+    };
+    if (prep.reordered === true && !wasActuallyMoved(steps, plan.prepIndex)) {
+      delete nextPrep.reordered;
+    }
+    const note = stripSetAsideFromNote(prep.note);
+    if (note) nextPrep.note = note;
+    else delete nextPrep.note;
+    const rewrittenText = rewriteTargetWithoutChoppedIngredients(
+      target.text ?? "",
+      choppedIngredients
+    );
+    const nextTarget: ThermomixStepSetting = {
+      ...target,
+      ...(rewrittenText !== (target.text ?? "") ? { text: rewrittenText } : {}),
+      subSteps: target.subSteps?.map((sub) => {
+        if (!sub.text) return sub;
+        const rewritten = rewriteTargetWithoutChoppedIngredients(sub.text, choppedIngredients);
+        const noSetAside = stripSetAsideWording(rewritten);
+        if (!noSetAside) {
+          const next = { ...sub };
+          delete next.text;
+          return next;
+        }
+        return noSetAside === sub.text ? sub : { ...sub, text: noSetAside };
+      }),
+    };
+    const targetNote = stripSetAsideFromNote(target.note);
+    if (targetNote) nextTarget.note = targetNote;
+    else delete nextTarget.note;
+    if (nextTarget.subSteps === undefined) delete nextTarget.subSteps;
+    steps[plan.prepIndex] = nextPrep;
+    steps[plan.nextIndex] = nextTarget;
+  }
+  return { steps, flags };
+}
+
+// ---------------------------------------------------------------------------
 // Item 7: Thermomix-native step text, consistent with settings
 // ---------------------------------------------------------------------------
 
@@ -2924,6 +3302,8 @@ export function applyDeterministicRepairs(
       }
     }
   }
+  const sameBowl = repairSameBowlSetAside(recipe, steps);
+  steps = sameBowl.steps;
   steps = steps.map((step) => {
     if (!step.text) return step;
     const prepLike =

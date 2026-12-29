@@ -2294,7 +2294,7 @@ textarea::placeholder {
   gap: 0.05rem;
   min-width: 3.4rem;
   padding: 0.3rem 0.65rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-border);
   border-radius: 0.55rem;
   background: var(--pill-bg);
   color: var(--pill-ink);

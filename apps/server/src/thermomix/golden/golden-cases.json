@@ -7216,6 +7216,442 @@
           "note": "Garnish and serve by hand."
         }
       ]
+    },
+    {
+      "id": "b27-tomato-soup-same-bowl-chop",
+      "covers": "B27 Tomato Soup chop then same-bowl saute keeps chopped onions and garlic in the bowl, adds oil and never sets aside",
+      "recipe": {
+        "title": "Tomato Soup",
+        "servings": 4,
+        "ingredients": [
+          {
+            "quantity": 50,
+            "unit": "g",
+            "name": "garlic"
+          },
+          {
+            "quantity": 300,
+            "unit": "g",
+            "name": "onions"
+          },
+          {
+            "quantity": 1,
+            "unit": "tbsp",
+            "name": "oil"
+          },
+          {
+            "quantity": 50,
+            "unit": "g",
+            "name": "tomato paste"
+          },
+          {
+            "quantity": 2,
+            "unit": "can",
+            "name": "tinned tomatoes"
+          },
+          {
+            "quantity": 2,
+            "unit": "cup",
+            "name": "chicken stock"
+          },
+          {
+            "quantity": 1,
+            "unit": "tbsp",
+            "name": "sugar"
+          },
+          {
+            "quantity": 0,
+            "unit": "to_taste",
+            "name": "salt"
+          },
+          {
+            "quantity": 0.5,
+            "unit": "cup",
+            "name": "thickened cream"
+          },
+          {
+            "quantity": 0.333,
+            "unit": "cup",
+            "name": "finely grated Parmesan"
+          }
+        ],
+        "steps": [
+          "Prepare the vegetables. Peel and finely chop the garlic, and dice the onions.",
+          "Soften the onion and garlic. Heat the oil in a large saucepan over medium heat. Add the onions and cook for 6\u20138 minutes, stirring now and then, until soft and translucent. Add the garlic and cook for about 1 minute, taking care not to let it brown.",
+          "Cook the tomato paste. Stir in the tomato paste and cook for 1\u20132 minutes.",
+          "Add the tomatoes and stock. Pour in the tinned tomatoes and chicken stock. Stir in the sugar and a little salt.",
+          "Simmer. Bring the soup to a gentle boil, then reduce the heat and simmer uncovered for 20\u201325 minutes, stirring occasionally.",
+          "Blend until smooth. Take the saucepan off the heat and blend with a stick blender until smooth.",
+          "Finish with cream and Parmesan. Return the soup to low heat. Stir in the thickened cream and Parmesan until combined and warmed through.",
+          "Serve. Ladle into bowls and add extra Parmesan or a swirl of cream, if you like."
+        ]
+      },
+      "aiSteps": [
+        {
+          "stepIndex": 0,
+          "text": "Peel and finely chop 50 g garlic, and dice 300 g onions, then set aside.",
+          "sourceStepIndexes": [
+            0
+          ],
+          "reordered": true,
+          "techniqueId": "chop_fine",
+          "timeSec": 3,
+          "ingredientRefs": [
+            0,
+            1
+          ],
+          "note": ""
+        },
+        {
+          "stepIndex": 1,
+          "text": "Heat 15\u201330 ml oil, add the chopped onions and 50 g garlic, and saut\u00e9 for 2 min.",
+          "sourceStepIndexes": [
+            1,
+            2
+          ],
+          "reordered": false,
+          "techniqueId": "saute",
+          "timeSec": 120,
+          "temperature": 120,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            2,
+            1,
+            0,
+            3
+          ],
+          "note": "",
+          "subSteps": [
+            {
+              "techniqueId": "mix_combine",
+              "text": "Add 52 ml tomato paste and stir in during the last 2 minutes of saut\u00e9ing.",
+              "timeSec": 120,
+              "note": ""
+            }
+          ]
+        },
+        {
+          "stepIndex": 2,
+          "text": "Pour in the tinned tomatoes and chicken stock, and stir in the sugar and a little salt.",
+          "sourceStepIndexes": [
+            3
+          ],
+          "reordered": false,
+          "techniqueId": "mix_combine",
+          "timeSec": 20,
+          "speed": "3",
+          "reverse": false,
+          "ingredientRefs": [
+            4,
+            5,
+            6,
+            7
+          ],
+          "note": ""
+        },
+        {
+          "stepIndex": 3,
+          "text": "Bring the soup to a gentle boil, then simmer uncovered for 20\u201325 minutes, stirring occasionally.",
+          "sourceStepIndexes": [
+            4
+          ],
+          "reordered": false,
+          "techniqueId": "simmer",
+          "timeSec": 1350,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            4,
+            5
+          ],
+          "note": ""
+        },
+        {
+          "stepIndex": 4,
+          "text": "Blend until smooth.",
+          "sourceStepIndexes": [
+            5
+          ],
+          "reordered": false,
+          "techniqueId": "blend_smooth",
+          "timeSec": 30,
+          "speed": "8",
+          "reverse": false,
+          "mode": "blend",
+          "ingredientRefs": [
+            4,
+            5,
+            6
+          ],
+          "note": ""
+        },
+        {
+          "stepIndex": 5,
+          "text": "Stir in the thickened cream and Parmesan until combined and warmed through.",
+          "sourceStepIndexes": [
+            6
+          ],
+          "reordered": false,
+          "techniqueId": "mix_combine",
+          "timeSec": 20,
+          "temperature": 90,
+          "speed": "2",
+          "reverse": true,
+          "ingredientRefs": [
+            8,
+            9
+          ],
+          "note": ""
+        },
+        {
+          "stepIndex": 6,
+          "text": "Ladle into bowls and add extra Parmesan or a swirl of cream, if you like.",
+          "sourceStepIndexes": [
+            7
+          ],
+          "reordered": false,
+          "techniqueId": "manual_offmachine",
+          "timeSec": null,
+          "ingredientRefs": [
+            9,
+            8
+          ],
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "b27-set-aside-different-bowl-step",
+      "covers": "B27 chopped onion set aside stays when a different bowl step (grate cheese and empty the bowl) comes before it is used",
+      "recipe": {
+        "title": "Cheesy onion soup",
+        "servings": 4,
+        "ingredients": [
+          {
+            "quantity": 2,
+            "unit": "",
+            "name": "onions"
+          },
+          {
+            "quantity": 100,
+            "unit": "g",
+            "name": "cheddar cheese"
+          },
+          {
+            "quantity": 30,
+            "unit": "g",
+            "name": "butter"
+          },
+          {
+            "quantity": 1,
+            "unit": "l",
+            "name": "stock"
+          }
+        ],
+        "steps": [
+          "Chop the onions.",
+          "Grate the cheddar cheese.",
+          "Transfer the grated cheese to a small bowl and empty the mixing bowl.",
+          "Melt the butter and saut\u00e9 the onions for 5 minutes.",
+          "Pour in the stock and simmer for 10 minutes.",
+          "Serve topped with the grated cheese."
+        ]
+      },
+      "aiSteps": [
+        {
+          "stepIndex": 0,
+          "text": "Chop the onions and set aside.",
+          "sourceStepIndexes": [
+            0
+          ],
+          "reordered": true,
+          "techniqueId": "chop_fine",
+          "timeSec": 5,
+          "speed": "5",
+          "reverse": false,
+          "ingredientRefs": [
+            0
+          ],
+          "note": ""
+        },
+        {
+          "stepIndex": 1,
+          "text": "Grate the cheddar cheese.",
+          "sourceStepIndexes": [
+            1
+          ],
+          "reordered": false,
+          "techniqueId": "grate",
+          "timeSec": 10,
+          "speed": "5",
+          "reverse": false,
+          "ingredientRefs": [
+            1
+          ],
+          "note": ""
+        },
+        {
+          "stepIndex": 2,
+          "text": "Transfer the grated cheese to a small bowl and empty the bowl.",
+          "sourceStepIndexes": [
+            2
+          ],
+          "reordered": false,
+          "techniqueId": "manual_offmachine",
+          "timeSec": null,
+          "ingredientRefs": [
+            1
+          ],
+          "note": ""
+        },
+        {
+          "stepIndex": 3,
+          "text": "Heat 30 g butter, add the chopped onions and saut\u00e9 for 5 minutes.",
+          "sourceStepIndexes": [
+            3
+          ],
+          "reordered": false,
+          "techniqueId": "saute",
+          "timeSec": 300,
+          "temperature": 120,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            2,
+            0
+          ],
+          "note": ""
+        },
+        {
+          "stepIndex": 4,
+          "text": "Pour in the stock and simmer for 10 minutes.",
+          "sourceStepIndexes": [
+            4
+          ],
+          "reordered": false,
+          "techniqueId": "simmer",
+          "timeSec": 600,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            3
+          ],
+          "note": ""
+        },
+        {
+          "stepIndex": 5,
+          "text": "Serve topped with the grated cheddar cheese.",
+          "sourceStepIndexes": [
+            5
+          ],
+          "reordered": false,
+          "techniqueId": "manual_offmachine",
+          "timeSec": null,
+          "ingredientRefs": [
+            1
+          ],
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "b27-set-aside-bowl-needed-in-between",
+      "covers": "B27 moved prep set aside stays when the bowl is needed in between before the chopped food is used",
+      "recipe": {
+        "title": "Onion and stock supper",
+        "servings": 4,
+        "ingredients": [
+          {
+            "quantity": 2,
+            "unit": "",
+            "name": "onions"
+          },
+          {
+            "quantity": 1,
+            "unit": "l",
+            "name": "stock"
+          },
+          {
+            "quantity": 30,
+            "unit": "g",
+            "name": "butter"
+          }
+        ],
+        "steps": [
+          "Pour the stock into the bowl and simmer for 10 minutes.",
+          "Chop the onions.",
+          "Melt the butter and saut\u00e9 the onions for 5 minutes.",
+          "Serve."
+        ]
+      },
+      "aiSteps": [
+        {
+          "stepIndex": 0,
+          "text": "Chop the onions and set aside.",
+          "sourceStepIndexes": [
+            1
+          ],
+          "reordered": true,
+          "techniqueId": "chop_fine",
+          "timeSec": 3,
+          "speed": "5",
+          "reverse": false,
+          "ingredientRefs": [
+            0
+          ],
+          "note": ""
+        },
+        {
+          "stepIndex": 1,
+          "text": "Pour in the stock and simmer for 10 minutes.",
+          "sourceStepIndexes": [
+            0
+          ],
+          "reordered": false,
+          "techniqueId": "simmer",
+          "timeSec": 600,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            1
+          ],
+          "note": ""
+        },
+        {
+          "stepIndex": 2,
+          "text": "Heat 30 g butter, add the chopped onions and saut\u00e9 for 5 minutes.",
+          "sourceStepIndexes": [
+            2
+          ],
+          "reordered": false,
+          "techniqueId": "saute",
+          "timeSec": 300,
+          "temperature": 120,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            2,
+            0
+          ],
+          "note": ""
+        },
+        {
+          "stepIndex": 3,
+          "text": "Serve.",
+          "sourceStepIndexes": [
+            3
+          ],
+          "reordered": false,
+          "techniqueId": "manual_offmachine",
+          "timeSec": null,
+          "ingredientRefs": [],
+          "note": ""
+        }
+      ]
     }
   ]
 }

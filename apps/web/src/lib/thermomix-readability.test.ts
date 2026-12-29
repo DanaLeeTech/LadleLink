@@ -63,6 +63,52 @@ describe("thermomix readability helpers", () => {
     assert.deepEqual(cues[1], { neededIn: [], fromSteps: [] });
   });
 
+  it("does not link a set-aside chop step to the next bowl step that uses it straight away", () => {
+    const sameBowl = computeSetAsideLinks([
+      step({
+        stepIndex: 0,
+        techniqueId: "chop_fine",
+        text: "Peel and finely chop 50 g garlic, and dice 300 g onions, then set aside.",
+        reordered: true,
+      }),
+      step({
+        stepIndex: 1,
+        techniqueId: "saute",
+        text: "Heat 15–30 ml oil, add the chopped onions and 50 g garlic, and sauté for 2 min.",
+      }),
+    ]);
+    assert.deepEqual(sameBowl, []);
+
+    const manualBetween = computeSetAsideLinks([
+      step({
+        stepIndex: 0,
+        techniqueId: "chop_fine",
+        text: "Chop the onion and set aside.",
+        reordered: true,
+      }),
+      step({
+        stepIndex: 1,
+        techniqueId: "manual_offmachine",
+        text: "Peel the garlic.",
+      }),
+      step({ stepIndex: 2, techniqueId: "saute", text: "Add the chopped onion and sauté." }),
+    ]);
+    assert.deepEqual(manualBetween, []);
+
+    const differentBowlFirst = computeSetAsideLinks([
+      step({
+        stepIndex: 0,
+        techniqueId: "chop_fine",
+        text: "Chop the onion and set aside.",
+        reordered: true,
+      }),
+      step({ stepIndex: 1, techniqueId: "grate", text: "Grate the cheese." }),
+      step({ stepIndex: 2, techniqueId: "saute", text: "Add the chopped onion and sauté." }),
+    ]);
+    assert.equal(differentBowlFirst.length, 1);
+    assert.equal(differentBowlFirst[0]!.toStep, 3);
+  });
+
   it("links reserved/prepped references and ignores unrelated set-aside steps", () => {
     const fallback = computeSetAsideLinks([
       step({ stepIndex: 0, text: "Cook the custard and set aside." }),
