@@ -5476,6 +5476,21 @@ describe("Thermomix metric ingredient amounts in steps (B22)", () => {
       "Add the onions and cook."
     );
   });
+
+  it("does not duplicate a metric amount followed by a parenthetical unit before the ingredient", () => {
+    const flour = { quantity: 1, unit: "tbsp", name: "Extra Flour" };
+    const text =
+      "Sprinkle the work surface with 7.5 g (1/2 tbsp) flour and place one dough ball on top.";
+    assert.equal(applyIngredientAmountsToStepText(text, [0], [flour]), text);
+    assert.equal(
+      applyIngredientAmountsToStepText(
+        "Sprinkle the work surface with 0.5 tbsp (7.5 g) flour and place one dough ball on top.",
+        [0],
+        [flour]
+      ),
+      "Sprinkle the work surface with 5 g flour and place one dough ball on top."
+    );
+  });
 });
 
 describe("Thermomix B22b battery 20 regression fixes", () => {

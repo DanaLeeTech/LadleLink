@@ -319,11 +319,18 @@ function mentionPattern(ingredient: Ingredient): RegExp | null {
   return new RegExp(`(?<![\\p{L}\\p{N}])(?:${alternatives.join("|")})(?![\\p{L}\\p{N}])`, "iu");
 }
 
+function isSentenceStop(text: string, index: number): boolean {
+  const char = text[index];
+  if (char === "\n" || char === "!" || char === "?") return true;
+  if (char !== ".") return false;
+  return !(/\d/.test(text[index - 1] ?? "") && /\d/.test(text[index + 1] ?? ""));
+}
+
 function sentenceBounds(text: string, start: number, end: number): { start: number; end: number } {
   let left = start;
-  while (left > 0 && !/[.!?\n]/.test(text[left - 1]!)) left -= 1;
+  while (left > 0 && !isSentenceStop(text, left - 1)) left -= 1;
   let right = end;
-  while (right < text.length && !/[.!?\n]/.test(text[right]!)) right += 1;
+  while (right < text.length && !isSentenceStop(text, right)) right += 1;
   return { start: left, end: Math.min(text.length, right + 1) };
 }
 
@@ -398,8 +405,15 @@ function amountForMention(
     if (!beforeOrAfter) continue;
     const gap =
       beforeOrAfter === "before" ? text.slice(end, mentionStart) : text.slice(mentionEnd, start);
+    let replaceEnd = end;
     if (beforeOrAfter === "before") {
-      if (!BRIDGE_BEFORE.test(gap) || gap.length > 60) continue;
+      const parentheticalAmount = /^\s*\([^()]{1,40}\)/u.exec(gap);
+      const effectiveGap =
+        parentheticalAmount && /(?:\d|[½¼¾⅓⅔⅛⅜⅝⅞])[^)]*[a-z]/iu.test(parentheticalAmount[0])
+          ? gap.slice(parentheticalAmount[0].length)
+          : gap;
+      if (!BRIDGE_BEFORE.test(effectiveGap) || effectiveGap.length > 60) continue;
+      if (effectiveGap !== gap) replaceEnd = end + parentheticalAmount![0].length;
     } else if (!BRIDGE_AFTER.test(gap) || gap.length > 20) {
       continue;
     }
@@ -408,7 +422,7 @@ function amountForMention(
       bestDistance = distance;
       best = {
         start,
-        end,
+        end: replaceEnd,
         quantity,
         ...(quantityMax !== undefined ? { quantityMax } : {}),
         unit: match[3]!,

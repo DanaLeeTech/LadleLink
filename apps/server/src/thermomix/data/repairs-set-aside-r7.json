@@ -1,0 +1,1346 @@
+{
+  "schemaVersion": 1,
+  "tomatoRecipe": {
+    "title": "[QA-TEMP] wan68 Tomato Soup",
+    "servings": 4.0,
+    "ingredients": [
+      {
+        "quantity": 50,
+        "unit": "g",
+        "name": "garlic",
+        "conversionKey": "garlic",
+        "notes": "about 1-2 bulbs; adjust to taste, peeled and finely chopped * *"
+      },
+      {
+        "quantity": 300,
+        "unit": "g",
+        "name": "onions",
+        "conversionKey": "onion",
+        "notes": "peeled and diced"
+      },
+      {
+        "quantity": 1,
+        "unit": "tbsp",
+        "name": "oil",
+        "conversionKey": "oil",
+        "quantityMax": 2
+      },
+      {
+        "quantity": 50,
+        "unit": "g",
+        "name": "tomato paste",
+        "conversionKey": "tomato"
+      },
+      {
+        "quantity": 2,
+        "unit": "can",
+        "name": "tinned tomatoes",
+        "conversionKey": "tomato"
+      },
+      {
+        "quantity": 2,
+        "unit": "cup",
+        "name": "chicken stock",
+        "conversionKey": "chicken"
+      },
+      {
+        "quantity": 1,
+        "unit": "tbsp",
+        "name": "sugar",
+        "conversionKey": "sugar"
+      },
+      {
+        "quantity": 0,
+        "unit": "to_taste",
+        "name": "Salt",
+        "conversionKey": "table salt"
+      },
+      {
+        "quantity": 0.5,
+        "unit": "cup",
+        "name": "thickened cream",
+        "conversionKey": "cream"
+      },
+      {
+        "quantity": 0.3333333333333333,
+        "unit": "cup",
+        "name": "finely grated Parmesan",
+        "conversionKey": "cheese"
+      }
+    ],
+    "steps": [
+      "**Prepare the vegetables.** Peel and finely chop the garlic, and dice the onions.",
+      "**Soften the onion and garlic.** Heat the oil in a large saucepan over medium heat. Add the onions and cook for 6–8 minutes, stirring now and then, until soft and translucent. Add the garlic and cook for about 1 minute, taking care not to let it brown.",
+      "**Cook the tomato paste.** Stir in the tomato paste and cook for 1–2 minutes.",
+      "**Add the tomatoes and stock.** Pour in the tinned tomatoes and chicken stock. Stir in the sugar and a little salt.",
+      "**Simmer.** Bring the soup to a gentle boil, then reduce the heat and simmer uncovered for 20–25 minutes, stirring occasionally.",
+      "**Blend until smooth.** Take the saucepan off the heat and blend with a stick blender until smooth. If using a countertop blender, blend in batches and vent the lid carefully—the soup will be hot.",
+      "**Finish with cream and Parmesan.** Return the soup to low heat. Stir in the thickened cream and Parmesan until combined and warmed through. Taste and adjust the salt. Avoid boiling once the cream has been added.",
+      "**Serve.** Ladle into bowls and add extra Parmesan or a swirl of cream, if you like."
+    ]
+  },
+  "tomatoRuns": {
+    "run1": {
+      "model": "TM7",
+      "steps": [
+        {
+          "stepIndex": 0,
+          "techniqueId": "manual_offmachine",
+          "text": "By hand: Peel the garlic and the onions.",
+          "sourceStepIndexes": [
+            0
+          ],
+          "flags": [
+            {
+              "code": "accessory_note",
+              "severity": "info",
+              "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Kept manual-only prep as a by-hand step before the Thermomix step."
+            }
+          ]
+        },
+        {
+          "stepIndex": 1,
+          "text": "Finely chop 50 g garlic and set aside.",
+          "sourceStepIndexes": [
+            0
+          ],
+          "reordered": true,
+          "techniqueId": "chop_fine",
+          "timeSec": 3,
+          "speed": "7",
+          "reverse": false,
+          "ingredientRefs": [
+            0
+          ],
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion and garlic/herb chop to 3 s (section 9.6)."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Split the combined chop so garlic is chopped first and set aside."
+            }
+          ],
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        },
+        {
+          "stepIndex": 2,
+          "text": "Dice 300 g onions.",
+          "sourceStepIndexes": [
+            0
+          ],
+          "techniqueId": "chop_coarse",
+          "ingredientRefs": [
+            1
+          ],
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard.",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion and garlic/herb chop to 3 s (section 9.6)."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Split the combined chop so garlic is chopped first and set aside."
+            }
+          ],
+          "timeSec": 3,
+          "speed": "7",
+          "reverse": false
+        },
+        {
+          "stepIndex": 3,
+          "techniqueId": "saute",
+          "timeSec": 480,
+          "temperature": 120,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            1,
+            0,
+            2
+          ],
+          "sourceStepIndexes": [
+            1
+          ],
+          "text": "Heat 20–40 ml oil, add the diced onions (300 g) and sauté for 8 minutes until soft and translucent, then add the finely chopped garlic and cook for 1 minute without browning.",
+          "note": "Sauté keeps the stated range time (8 min).",
+          "varomaSuggestion": "Steam the chicken stock in the Varoma on top while the bowl cooks",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Sauté keeps the stated range time (8 min)."
+            }
+          ],
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        },
+        {
+          "stepIndex": 4,
+          "techniqueId": "saute",
+          "timeSec": 120,
+          "temperature": 120,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            3
+          ],
+          "sourceStepIndexes": [
+            2
+          ],
+          "text": "Stir in 50 g tomato paste and cook for 2 minutes.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": []
+        },
+        {
+          "stepIndex": 5,
+          "techniqueId": "simmer",
+          "timeSec": 1500,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            4,
+            5,
+            6,
+            7
+          ],
+          "sourceStepIndexes": [
+            3,
+            4
+          ],
+          "text": "Add 2 cans tinned tomatoes, 500 ml chicken stock, 17 g sugar and a little salt, then bring to a gentle boil and simmer uncovered for 25 minutes, stirring occasionally.",
+          "note": "Combined adding liquids and simmering steps.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": []
+        },
+        {
+          "stepIndex": 6,
+          "techniqueId": "blend_smooth",
+          "timeSec": 30,
+          "speed": "8",
+          "reverse": false,
+          "mode": "blend",
+          "sourceStepIndexes": [
+            5
+          ],
+          "text": "Blend the soup 30 sec/speed 8, until smooth. Increase the speed gradually to speed 8. Place the simmering basket on the lid instead of the measuring cup.",
+          "note": "Blend about 30 seconds gradually increasing to speed 8, keeping the lid cap on.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            }
+          ]
+        },
+        {
+          "stepIndex": 7,
+          "techniqueId": "mix_combine",
+          "ingredientRefs": [
+            8,
+            9
+          ],
+          "sourceStepIndexes": [
+            6
+          ],
+          "text": "Stir in 125 ml thickened cream and 53 g finely grated Parmesan until combined and warmed through without boiling.",
+          "note": "Stir cream into the hot soup gently at 90 °C, reverse, speed 2.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Stir cream into the hot soup gently at 90 °C, reverse, speed 2."
+            }
+          ],
+          "timeSec": 20,
+          "speed": "2",
+          "reverse": true,
+          "temperature": 90
+        },
+        {
+          "stepIndex": 8,
+          "techniqueId": "manual_offmachine",
+          "sourceStepIndexes": [
+            7
+          ],
+          "text": "Serve the soup by ladling into bowls and adding extra Parmesan or a swirl of cream if desired.",
+          "note": "Serve by hand; garnishing is manual.",
+          "flags": []
+        }
+      ]
+    },
+    "run2": {
+      "model": "TM7",
+      "steps": [
+        {
+          "stepIndex": 0,
+          "techniqueId": "manual_offmachine",
+          "text": "By hand: Peel the garlic and the onions.",
+          "sourceStepIndexes": [
+            0
+          ],
+          "flags": [
+            {
+              "code": "accessory_note",
+              "severity": "info",
+              "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Kept manual-only prep as a by-hand step before the Thermomix step."
+            }
+          ]
+        },
+        {
+          "stepIndex": 1,
+          "techniqueId": "chop_coarse",
+          "ingredientRefs": [
+            0,
+            1
+          ],
+          "sourceStepIndexes": [
+            0
+          ],
+          "text": "Chop 50 g garlic finely and 300 g onions into dice and set aside.",
+          "reordered": true,
+          "note": "Chop garlic finely and onions coarsely as per typical settings; 3 s too short for onions dice.",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion and garlic/herb chop to 3 s (section 9.6)."
+            }
+          ],
+          "timeSec": 3,
+          "speed": "7",
+          "reverse": false,
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        },
+        {
+          "stepIndex": 2,
+          "techniqueId": "saute",
+          "timeSec": 480,
+          "temperature": 120,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            1,
+            2,
+            0
+          ],
+          "sourceStepIndexes": [
+            1
+          ],
+          "text": "Heat 20–40 ml oil, add the diced onions (300 g) and sauté for 8 minutes until soft and translucent, then add the finely chopped garlic and cook for 1 minute without browning.",
+          "note": "Sauté keeps the stated range time (8 min).",
+          "varomaSuggestion": "Steam the chicken stock in the Varoma on top while the bowl cooks",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Sauté keeps the stated range time (8 min)."
+            }
+          ],
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        },
+        {
+          "stepIndex": 3,
+          "techniqueId": "saute",
+          "timeSec": 120,
+          "temperature": 120,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            3
+          ],
+          "sourceStepIndexes": [
+            2
+          ],
+          "text": "Stir in 50 g tomato paste and cook for 2 minutes.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": []
+        },
+        {
+          "stepIndex": 4,
+          "techniqueId": "simmer",
+          "ingredientRefs": [
+            4,
+            5,
+            6,
+            7
+          ],
+          "sourceStepIndexes": [
+            3,
+            4
+          ],
+          "text": "Add 2 cans tinned tomatoes, 500 ml chicken stock, 17 g sugar and a little salt, bring to the boil and simmer uncovered for 25 min, stirring occasionally.",
+          "note": "Bringing the pot to a boil is a simmer step at 100 °C, reverse, speed 1.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Bringing the pot to a boil is a simmer step at 100 °C, reverse, speed 1."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Simmer keeps the upper stated range time (25 min)."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            }
+          ],
+          "timeSec": 1500,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true
+        },
+        {
+          "stepIndex": 5,
+          "techniqueId": "blend_smooth",
+          "timeSec": 30,
+          "speed": "8",
+          "reverse": false,
+          "mode": "blend",
+          "sourceStepIndexes": [
+            5
+          ],
+          "text": "Blend the soup 30 sec/speed 8, until smooth, gradually increasing speed to 8 and keeping the lid cap on. Place the simmering basket on the lid instead of the measuring cup.",
+          "note": "Blend the hot soup smoothly in the bowl.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            }
+          ]
+        },
+        {
+          "stepIndex": 6,
+          "techniqueId": "mix_combine",
+          "ingredientRefs": [
+            8,
+            9
+          ],
+          "sourceStepIndexes": [
+            6
+          ],
+          "text": "Stir in 125 ml thickened cream and 53 g finely grated Parmesan until combined and warmed through without boiling.",
+          "note": "Stir cream into the hot soup gently at 90 °C, reverse, speed 2.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Stir cream into the hot soup gently at 90 °C, reverse, speed 2."
+            }
+          ],
+          "timeSec": 20,
+          "speed": "2",
+          "reverse": true,
+          "temperature": 90
+        },
+        {
+          "stepIndex": 7,
+          "techniqueId": "manual_offmachine",
+          "sourceStepIndexes": [
+            7
+          ],
+          "text": "Serve the soup by ladling into bowls and optionally adding extra Parmesan or a swirl of cream.",
+          "note": "Serve by hand; garnish as desired.",
+          "flags": []
+        }
+      ]
+    },
+    "run3": {
+      "model": "TM7",
+      "steps": [
+        {
+          "stepIndex": 0,
+          "techniqueId": "manual_offmachine",
+          "text": "By hand: Peel the garlic and the onions.",
+          "sourceStepIndexes": [
+            0
+          ],
+          "flags": [
+            {
+              "code": "accessory_note",
+              "severity": "info",
+              "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Kept manual-only prep as a by-hand step before the Thermomix step."
+            }
+          ]
+        },
+        {
+          "stepIndex": 1,
+          "techniqueId": "chop_fine",
+          "timeSec": 3,
+          "speed": "7",
+          "reverse": false,
+          "ingredientRefs": [
+            0,
+            1
+          ],
+          "sourceStepIndexes": [
+            0
+          ],
+          "text": "Chop 50 g garlic finely and 300 g onions into dice and set aside.",
+          "reordered": true,
+          "note": "Prepare the garlic and onions first in the empty bowl.",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted onion and garlic/herb chop to 3 s (section 9.6)."
+            }
+          ],
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        },
+        {
+          "stepIndex": 2,
+          "techniqueId": "saute",
+          "timeSec": 480,
+          "temperature": 120,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            1,
+            0,
+            2
+          ],
+          "sourceStepIndexes": [
+            1
+          ],
+          "text": "Heat 20–40 ml oil, add the diced onions (300 g) and sauté for 8 minutes until soft and translucent, then add the finely chopped garlic and cook for 1 minute without browning.",
+          "note": "Sauté keeps the stated range time (8 min).",
+          "varomaSuggestion": "Steam the chicken stock in the Varoma on top while the bowl cooks",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Sauté keeps the stated range time (8 min)."
+            }
+          ],
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        },
+        {
+          "stepIndex": 3,
+          "techniqueId": "saute",
+          "timeSec": 120,
+          "temperature": 120,
+          "speed": "1",
+          "reverse": true,
+          "ingredientRefs": [
+            3
+          ],
+          "sourceStepIndexes": [
+            2
+          ],
+          "text": "Stir in 50 g tomato paste and cook for 2 minutes.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": []
+        },
+        {
+          "stepIndex": 4,
+          "techniqueId": "simmer",
+          "ingredientRefs": [
+            4,
+            5,
+            6,
+            7
+          ],
+          "sourceStepIndexes": [
+            3,
+            4
+          ],
+          "text": "Add 2 cans tinned tomatoes, 500 ml chicken stock, 17 g sugar and a little salt, then bring to the boil and simmer for 25 min, stirring occasionally.",
+          "note": "Bringing the pot to a boil is a simmer step at 100 °C, reverse, speed 1.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Bringing the pot to a boil is a simmer step at 100 °C, reverse, speed 1."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Simmer keeps the upper stated range time (25 min)."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            }
+          ],
+          "timeSec": 1500,
+          "temperature": 100,
+          "speed": "1",
+          "reverse": true
+        },
+        {
+          "stepIndex": 5,
+          "techniqueId": "blend_smooth",
+          "timeSec": 30,
+          "speed": "8",
+          "reverse": false,
+          "mode": "blend",
+          "sourceStepIndexes": [
+            5
+          ],
+          "text": "Blend the soup until smooth, gradually increasing to speed 8, keeping the measuring cup on.",
+          "note": "Blend the hot soup smooth with gradual speed increase.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": []
+        },
+        {
+          "stepIndex": 6,
+          "techniqueId": "simmer",
+          "ingredientRefs": [
+            8,
+            9
+          ],
+          "sourceStepIndexes": [
+            6
+          ],
+          "text": "Stir in 125 ml thickened cream and 53 g finely grated Parmesan, and warm through without boiling.",
+          "note": "Reheating cream gently: about 2–3 minutes at 90 °C, reverse, speed 2.",
+          "cleaningNote": "No need to clean the bowl",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Reheating cream gently: about 2–3 minutes at 90 °C, reverse, speed 2."
+            }
+          ],
+          "timeSec": 150,
+          "temperature": 90,
+          "speed": "2",
+          "reverse": true
+        },
+        {
+          "stepIndex": 7,
+          "techniqueId": "manual_offmachine",
+          "sourceStepIndexes": [
+            7
+          ],
+          "text": "Serve the soup by ladling into bowls and adding extra Parmesan or a swirl of cream if desired.",
+          "note": "Serve by hand; garnishing is manual.",
+          "flags": []
+        }
+      ]
+    }
+  },
+  "garlicRecipe": {
+    "title": "Garlic butter",
+    "servings": 2,
+    "ingredients": [
+      {
+        "quantity": 2,
+        "unit": "clove",
+        "name": "garlic"
+      },
+      {
+        "quantity": 100,
+        "unit": "g",
+        "name": "butter",
+        "notes": "softened"
+      }
+    ],
+    "steps": [
+      "Chop garlic finely.",
+      "Mix garlic into softened butter until combined."
+    ]
+  },
+  "garlicRuns": {
+    "run1": {
+      "model": "TM7",
+      "steps": [
+        {
+          "stepIndex": 0,
+          "techniqueId": "chop_fine",
+          "timeSec": 3,
+          "speed": "7",
+          "reverse": false,
+          "ingredientRefs": [
+            0
+          ],
+          "sourceStepIndexes": [
+            0
+          ],
+          "text": "Chop 2 cloves garlic finely.",
+          "flags": [
+            {
+              "code": "accessory_note",
+              "severity": "info",
+              "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted garlic chop to 3 s (section 9.6)."
+            }
+          ],
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        },
+        {
+          "stepIndex": 1,
+          "techniqueId": "mix_combine",
+          "timeSec": 20,
+          "speed": "3",
+          "reverse": false,
+          "ingredientRefs": [
+            0,
+            1
+          ],
+          "sourceStepIndexes": [
+            1
+          ],
+          "text": "Mix the chopped garlic into 100 g softened butter until combined.",
+          "flags": [],
+          "cleaningNote": "No need to clean the bowl"
+        }
+      ]
+    },
+    "run2": {
+      "model": "TM7",
+      "steps": [
+        {
+          "stepIndex": 0,
+          "techniqueId": "chop_fine",
+          "timeSec": 3,
+          "speed": "7",
+          "reverse": false,
+          "ingredientRefs": [
+            0
+          ],
+          "sourceStepIndexes": [
+            0
+          ],
+          "text": "Chop 2 cloves garlic finely.",
+          "flags": [
+            {
+              "code": "accessory_note",
+              "severity": "info",
+              "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Adjusted garlic chop to 3 s (section 9.6)."
+            }
+          ],
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        },
+        {
+          "stepIndex": 1,
+          "techniqueId": "mix_combine",
+          "timeSec": 20,
+          "speed": "3",
+          "reverse": false,
+          "ingredientRefs": [
+            0,
+            1
+          ],
+          "sourceStepIndexes": [
+            1
+          ],
+          "text": "Mix the chopped garlic into 100 g softened butter until combined.",
+          "flags": [],
+          "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+        }
+      ]
+    }
+  },
+  "n24Recipe": {
+    "title": "Shepherd's Pie",
+    "servings": 6,
+    "ingredients": [
+      {
+        "quantity": 800,
+        "unit": "g",
+        "name": "potatoes",
+        "notes": "peeled"
+      },
+      {
+        "quantity": 500,
+        "unit": "g",
+        "name": "lamb mince"
+      },
+      {
+        "quantity": 1,
+        "unit": "",
+        "name": "onion",
+        "notes": "chopped"
+      },
+      {
+        "quantity": 2,
+        "unit": "",
+        "name": "carrots",
+        "notes": "diced"
+      },
+      {
+        "quantity": 300,
+        "unit": "ml",
+        "name": "beef stock"
+      },
+      {
+        "quantity": 80,
+        "unit": "g",
+        "name": "cheddar cheese"
+      }
+    ],
+    "steps": [
+      "Boil potatoes in a large pot until tender, about 20 minutes. Drain and mash.",
+      "Meanwhile, brown lamb mince with onion and carrots in a frying pan. Add stock and simmer 20 minutes.",
+      "Grate the cheddar cheese for the topping.",
+      "Spoon mince into a dish, top with mash and grated cheese, bake at 200°C for 25 minutes."
+    ]
+  },
+  "n24Battery31": {
+    "model": "TM7",
+    "steps": [
+      {
+        "stepIndex": 0,
+        "techniqueId": "grate",
+        "timeSec": 10,
+        "speed": "9",
+        "reverse": false,
+        "ingredientRefs": [
+          5
+        ],
+        "sourceStepIndexes": [
+          2
+        ],
+        "text": "Grate 80 g cheddar cheese and set aside.",
+        "reordered": true,
+        "note": "Grate the cheese first in the empty bowl for later use.",
+        "flags": [
+          {
+            "code": "accessory_note",
+            "severity": "info",
+            "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+          }
+        ],
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+      },
+      {
+        "stepIndex": 1,
+        "techniqueId": "simmer",
+        "timeSec": 1200,
+        "temperature": 100,
+        "speed": "1",
+        "reverse": true,
+        "ingredientRefs": [
+          0
+        ],
+        "sourceStepIndexes": [
+          0
+        ],
+        "text": "Peel and chop 800 g potatoes, then boil in the bowl with 500 ml water for about 20 minutes until tender. Drain and mash the potatoes.",
+        "note": "Simmer potatoes in the bowl with water; mash after draining.",
+        "varomaSuggestion": "Steam the carrots in the Varoma on top while the bowl cooks",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Kept a mash sub-step for mashing the potatoes or vegetables."
+          }
+        ],
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard.",
+        "subSteps": [
+          {
+            "techniqueId": "chop_coarse",
+            "timeSec": 5,
+            "speed": "5",
+            "reverse": false,
+            "text": "Peel and chop the potatoes first.",
+            "flags": []
+          },
+          {
+            "techniqueId": "mash",
+            "timeSec": 20,
+            "speed": "3",
+            "reverse": true,
+            "text": "Mash the potatoes or vegetables gently.",
+            "flags": []
+          }
+        ]
+      },
+      {
+        "stepIndex": 2,
+        "techniqueId": "manual_offmachine",
+        "ingredientRefs": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "sourceStepIndexes": [
+          1
+        ],
+        "text": "Brown 500 g lamb mince with 1 onion and 2 carrots, then add 300 ml beef stock and simmer for 20 minutes.",
+        "note": "Pan-frying in parallel stays off the Thermomix.",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Kept a parallel pan-frying step manual_offmachine."
+          },
+          {
+            "code": "technique_suggestion",
+            "severity": "info",
+            "message": "This step looks like Simmer or stew (simmer) could be done in the Thermomix; review the technique."
+          }
+        ]
+      },
+      {
+        "stepIndex": 3,
+        "techniqueId": "manual_offmachine",
+        "ingredientRefs": [
+          1,
+          0,
+          5
+        ],
+        "sourceStepIndexes": [
+          3
+        ],
+        "text": "Spoon the cooked.",
+        "note": "Bake in the oven; the Thermomix does not bake.",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Removed occupied-bowl dry prep wording; kept the prep instruction on the set-aside prep step."
+          }
+        ]
+      }
+    ],
+    "fullInputSteps": [
+      {
+        "stepIndex": 0,
+        "techniqueId": "grate",
+        "timeSec": 10,
+        "speed": "9",
+        "reverse": false,
+        "ingredientRefs": [
+          5
+        ],
+        "sourceStepIndexes": [
+          2
+        ],
+        "text": "Grate 80 g cheddar cheese and set aside.",
+        "reordered": true,
+        "note": "Grate the cheese first in the empty bowl for later use.",
+        "flags": [
+          {
+            "code": "accessory_note",
+            "severity": "info",
+            "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+          }
+        ],
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+      },
+      {
+        "stepIndex": 1,
+        "techniqueId": "simmer",
+        "timeSec": 1200,
+        "temperature": 100,
+        "speed": "1",
+        "reverse": true,
+        "ingredientRefs": [
+          0
+        ],
+        "sourceStepIndexes": [
+          0
+        ],
+        "text": "Peel and chop 800 g potatoes, then boil in the bowl with 500 ml water for about 20 minutes until tender. Drain and mash the potatoes.",
+        "note": "Simmer potatoes in the bowl with water; mash after draining.",
+        "varomaSuggestion": "Steam the carrots in the Varoma on top while the bowl cooks",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Kept a mash sub-step for mashing the potatoes or vegetables."
+          }
+        ],
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard.",
+        "subSteps": [
+          {
+            "techniqueId": "chop_coarse",
+            "timeSec": 5,
+            "speed": "5",
+            "reverse": false,
+            "text": "Peel and chop the potatoes first.",
+            "flags": []
+          },
+          {
+            "techniqueId": "mash",
+            "timeSec": 20,
+            "speed": "3",
+            "reverse": true,
+            "text": "Mash the potatoes or vegetables gently.",
+            "flags": []
+          }
+        ]
+      },
+      {
+        "stepIndex": 2,
+        "techniqueId": "manual_offmachine",
+        "ingredientRefs": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "sourceStepIndexes": [
+          1
+        ],
+        "text": "Brown 500 g lamb mince with 1 onion and 2 carrots, then add 300 ml beef stock and simmer for 20 minutes.",
+        "note": "Pan-frying in parallel stays off the Thermomix.",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Kept a parallel pan-frying step manual_offmachine."
+          },
+          {
+            "code": "technique_suggestion",
+            "severity": "info",
+            "message": "This step looks like Simmer or stew (simmer) could be done in the Thermomix; review the technique."
+          }
+        ]
+      },
+      {
+        "stepIndex": 3,
+        "techniqueId": "manual_offmachine",
+        "ingredientRefs": [
+          1,
+          0,
+          5
+        ],
+        "sourceStepIndexes": [
+          3
+        ],
+        "text": "Spoon the cooked mince into a dish, top with the mash and grated cheese, bake at 200°C for 25 minutes.",
+        "note": "Bake in the oven; the Thermomix does not bake.",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Removed occupied-bowl dry prep wording; kept the prep instruction on the set-aside prep step."
+          }
+        ]
+      }
+    ]
+  },
+  "n24Rerun1": {
+    "model": "TM7",
+    "steps": [
+      {
+        "stepIndex": 0,
+        "techniqueId": "grate",
+        "timeSec": 10,
+        "speed": "9",
+        "reverse": false,
+        "ingredientRefs": [
+          5
+        ],
+        "sourceStepIndexes": [
+          2
+        ],
+        "text": "Grate 80 g cheddar cheese for the topping and set aside.",
+        "reordered": true,
+        "note": "Grate cheese now for topping.",
+        "flags": [
+          {
+            "code": "accessory_note",
+            "severity": "info",
+            "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Kept this post-cooking prep step in its original order: it cannot move before the step that cooks or roasts the same ingredient."
+          }
+        ],
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+      },
+      {
+        "stepIndex": 1,
+        "techniqueId": "simmer",
+        "timeSec": 1200,
+        "temperature": 100,
+        "speed": "1",
+        "reverse": true,
+        "ingredientRefs": [
+          0
+        ],
+        "sourceStepIndexes": [
+          0
+        ],
+        "text": "Peel and chop 800 g potatoes, then boil in the bowl with 500 ml water for about 20 minutes until tender.",
+        "note": "Simmer potatoes in the bowl at 100 °C, reverse, speed 1.",
+        "varomaSuggestion": "Steam the carrots in the Varoma on top while the bowl cooks",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Kept a mash sub-step for mashing the potatoes or vegetables."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Reordered converted steps back into the original recipe order; only prep steps may move to the start."
+          }
+        ],
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard.",
+        "subSteps": [
+          {
+            "techniqueId": "mash",
+            "timeSec": 20,
+            "speed": "3",
+            "reverse": true,
+            "text": "Mash the potatoes or vegetables gently.",
+            "flags": []
+          }
+        ]
+      },
+      {
+        "stepIndex": 2,
+        "techniqueId": "manual_offmachine",
+        "ingredientRefs": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "sourceStepIndexes": [
+          1
+        ],
+        "text": "Brown 500 g lamb mince with the chopped onion and carrots, then add 300 ml beef stock and simmer for 20 minutes.",
+        "note": "Pan-frying in parallel stays off the Thermomix.",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Kept a parallel pan-frying step manual_offmachine."
+          },
+          {
+            "code": "technique_suggestion",
+            "severity": "info",
+            "message": "This step looks like Simmer or stew (simmer) could be done in the Thermomix; review the technique."
+          }
+        ]
+      },
+      {
+        "stepIndex": 3,
+        "techniqueId": "chop_coarse",
+        "timeSec": 5,
+        "speed": "5",
+        "reverse": false,
+        "ingredientRefs": [
+          2,
+          3
+        ],
+        "sourceStepIndexes": [
+          2
+        ],
+        "text": "Empty the bowl into a clean bowl and rinse the mixing bowl. Peel and.",
+        "note": "Grate cheese later; chop onion and carrots now for cooking.",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Inserted an empty-and-rinse step before this prep because the ingredient depends on an earlier cooked stage."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Removed occupied-bowl dry prep wording; kept the prep instruction on the set-aside prep step."
+          }
+        ],
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+      },
+      {
+        "stepIndex": 4,
+        "techniqueId": "manual_offmachine",
+        "ingredientRefs": [
+          0,
+          1,
+          5
+        ],
+        "sourceStepIndexes": [
+          3
+        ],
+        "text": "Mash the boiled 800 g potatoes, then spoon 500 g mince into a dish, top with the mash and grated cheese, and bake at 200°C for 25 minutes.",
+        "note": "Mash potatoes by hand or in the Thermomix; baking is done outside the Thermomix.",
+        "flags": []
+      }
+    ],
+    "fullInputSteps": [
+      {
+        "stepIndex": 0,
+        "techniqueId": "grate",
+        "timeSec": 10,
+        "speed": "9",
+        "reverse": false,
+        "ingredientRefs": [
+          5
+        ],
+        "sourceStepIndexes": [
+          2
+        ],
+        "text": "Grate 80 g cheddar cheese for the topping and set aside.",
+        "reordered": true,
+        "note": "Grate cheese now for topping.",
+        "flags": [
+          {
+            "code": "accessory_note",
+            "severity": "info",
+            "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Kept this post-cooking prep step in its original order: it cannot move before the step that cooks or roasts the same ingredient."
+          }
+        ],
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+      },
+      {
+        "stepIndex": 1,
+        "techniqueId": "simmer",
+        "timeSec": 1200,
+        "temperature": 100,
+        "speed": "1",
+        "reverse": true,
+        "ingredientRefs": [
+          0
+        ],
+        "sourceStepIndexes": [
+          0
+        ],
+        "text": "Peel and chop 800 g potatoes, then boil in the bowl with 500 ml water for about 20 minutes until tender.",
+        "note": "Simmer potatoes in the bowl at 100 °C, reverse, speed 1.",
+        "varomaSuggestion": "Steam the carrots in the Varoma on top while the bowl cooks",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Kept a mash sub-step for mashing the potatoes or vegetables."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Reordered converted steps back into the original recipe order; only prep steps may move to the start."
+          }
+        ],
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard.",
+        "subSteps": [
+          {
+            "techniqueId": "mash",
+            "timeSec": 20,
+            "speed": "3",
+            "reverse": true,
+            "text": "Mash the potatoes or vegetables gently.",
+            "flags": []
+          }
+        ]
+      },
+      {
+        "stepIndex": 2,
+        "techniqueId": "manual_offmachine",
+        "ingredientRefs": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "sourceStepIndexes": [
+          1
+        ],
+        "text": "Brown 500 g lamb mince with the chopped onion and carrots, then add 300 ml beef stock and simmer for 20 minutes.",
+        "note": "Pan-frying in parallel stays off the Thermomix.",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Kept a parallel pan-frying step manual_offmachine."
+          },
+          {
+            "code": "technique_suggestion",
+            "severity": "info",
+            "message": "This step looks like Simmer or stew (simmer) could be done in the Thermomix; review the technique."
+          }
+        ]
+      },
+      {
+        "stepIndex": 3,
+        "techniqueId": "chop_coarse",
+        "timeSec": 5,
+        "speed": "5",
+        "reverse": false,
+        "ingredientRefs": [
+          2,
+          3
+        ],
+        "sourceStepIndexes": [
+          2
+        ],
+        "text": "Peel and chop 1 onion and 2 carrots for the topping.",
+        "note": "Grate cheese later; chop onion and carrots now for cooking.",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Inserted an empty-and-rinse step before this prep because the ingredient depends on an earlier cooked stage."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Removed occupied-bowl dry prep wording; kept the prep instruction on the set-aside prep step."
+          }
+        ],
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+      },
+      {
+        "stepIndex": 4,
+        "techniqueId": "manual_offmachine",
+        "ingredientRefs": [
+          0,
+          1,
+          5
+        ],
+        "sourceStepIndexes": [
+          3
+        ],
+        "text": "Mash the boiled 800 g potatoes, then spoon 500 g mince into a dish, top with the mash and grated cheese, and bake at 200°C for 25 minutes.",
+        "note": "Mash potatoes by hand or in the Thermomix; baking is done outside the Thermomix.",
+        "flags": []
+      }
+    ]
+  }
+}

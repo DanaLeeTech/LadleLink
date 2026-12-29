@@ -432,6 +432,57 @@ function renumberSteps(steps: ThermomixStepSetting[]): ThermomixStepSetting[] {
   return steps.map((step, index) => ({ ...step, stepIndex: index }));
 }
 
+function isDanglingStepText(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed || /^\W*$/u.test(trimmed)) return true;
+  const body = trimmed.replace(/[.!?]+$/u, "").trim();
+  if (!body) return true;
+  if (/\b(?:and|or|but|the|a|an|add)\s*$/i.test(body)) {
+    return true;
+  }
+  if (/\b(and|or|then)\s+\1\b/i.test(trimmed)) return true;
+  if (
+    /\b(?:the|a|an|your|its|their|some|any)\s+(?:cooked|chopped|sliced|diced|grated|minced|peeled|browned|melted|mashed|softened|boiled|steamed|mixed|combined|whisked|saut[eé]ed|roasted|baked|fried|heated|warmed|drained|rinsed|crushed|ground|beaten|torn|shredded|quartered|halved|cubed|pounded|toasted|caramelis[e]d|caramelized|reduced|thickened|dissolved|divided)\s*$/iu.test(
+      body
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function restoreTruncatedStepText(
+  recipe: Pick<RecipeLike, "steps" | "ingredients">,
+  inputSteps: ThermomixStepSetting[]
+): ThermomixStepSetting[] {
+  return inputSteps.map((step) => {
+    const text = step.text ?? "";
+    if (!isDanglingStepText(text)) return step;
+    const sourceIndexes = thermomixSourceStepIndexes(step);
+    if (!sourceIndexes.length) return step;
+    const refIngredients = (step.ingredientRefs ?? [])
+      .filter((ref) => Number.isInteger(ref) && ref >= 0 && ref < recipe.ingredients.length)
+      .map((ref) => recipe.ingredients[ref]!)
+      .filter(Boolean);
+    for (const sourceIndex of sourceIndexes) {
+      const sourceText = (recipe.steps[sourceIndex] ?? "").trim();
+      if (!sourceText || isDanglingStepText(sourceText)) continue;
+      if (sourceText.length <= text.trim().length) continue;
+      if (
+        refIngredients.length &&
+        !refIngredients.some((ingredient) => textMentionsIngredient(sourceText, ingredient))
+      ) {
+        continue;
+      }
+      return addInfoFlag(
+        { ...step, text: sourceText },
+        "Restored the complete original step text after a truncated repair."
+      );
+    }
+    return step;
+  });
+}
+
 /**
  * Move occupied-bowl dry prep to the start (or clean the bowl first if the
  * ingredient depends on an earlier cooked output), keeping every step and
@@ -1563,9 +1614,15 @@ export function repairSameBowlSetAside(
 
 const SPLIT_PREP_VERB_SOURCE =
   "chop|dice|mince|slice|grate|crush|peel|pulse|blitz|pulveri[sz]e|grind|mill";
+const SPLIT_PREP_MODIFIER_SOURCE =
+  "finely|coarsely|roughly|thinly|freshly|lightly|peeled|trimmed|washed";
 const SPLIT_PREP_VERB_RE = new RegExp(`\\b(?:${SPLIT_PREP_VERB_SOURCE})\\b`, "iu");
 const SPLIT_PREP_VERB_START_RE = new RegExp(
-  `^(?:(?:finely|coarsely|roughly|thinly|freshly|lightly|peeled|trimmed|washed)\\s+)*(?:${SPLIT_PREP_VERB_SOURCE})\\b`,
+  `^(?:(?:${SPLIT_PREP_MODIFIER_SOURCE})\\s+)*(?:${SPLIT_PREP_VERB_SOURCE})\\b`,
+  "iu"
+);
+const SPLIT_SHARED_VERB_PREFIX_RE = new RegExp(
+  `^((?:(?:${SPLIT_PREP_MODIFIER_SOURCE})\\s+)*(?:${SPLIT_PREP_VERB_SOURCE})\\b(?:\\s*,?\\s*(?:and|then)\\s+(?:(?:${SPLIT_PREP_MODIFIER_SOURCE})\\s+)*(?:${SPLIT_PREP_VERB_SOURCE})\\b)*)`,
   "iu"
 );
 const SPLIT_PREP_BOUNDARY_RE = new RegExp(
@@ -1614,6 +1671,33 @@ function cleanSplitPrepPart(raw: string): string | null {
   return text;
 }
 
+function splitSharedVerbPrepText(
+  prepText: string,
+  firstPos: number,
+  secondPos: number
+): { left: string; right: string } | null {
+  if (/\btogether\b/i.test(prepText)) return null;
+  const prefixMatch = SPLIT_SHARED_VERB_PREFIX_RE.exec(prepText);
+  if (!prefixMatch) return null;
+  const prefix = prefixMatch[1]!.trim();
+  if (!prefix || prefixMatch[0].length > firstPos) return null;
+  let split: { left: string; right: string } | null = null;
+  for (const match of prepText.matchAll(/\s+(?:and|then)\s+|,\s*(?:and\s+)?/giu)) {
+    const boundaryIndex = match.index ?? 0;
+    const splitIndex = boundaryIndex + match[0].length;
+    if (boundaryIndex <= firstPos || splitIndex > secondPos) continue;
+    const rightRaw = prepText.slice(splitIndex);
+    if (!rightRaw.trim()) continue;
+    if (SPLIT_PREP_VERB_START_RE.test(rightRaw.trim())) return null;
+    const cleanLeft = cleanSplitPrepPart(prepText.slice(0, boundaryIndex));
+    const cleanRight = cleanSplitPrepPart(`${prefix} ${rightRaw}`);
+    if (!cleanLeft || !cleanRight) continue;
+    split = { left: cleanLeft, right: cleanRight };
+    break;
+  }
+  return split;
+}
+
 function splitPrepTextForAromatic(
   prepText: string,
   deferredIngredient: Ingredient,
@@ -1650,6 +1734,7 @@ function splitPrepTextForAromatic(
     split = { left: cleanLeft, right: cleanRight };
     break;
   }
+  if (!split) split = splitSharedVerbPrepText(prepText, firstPos, secondPos);
   if (!split) return null;
   let deferredText = firstIsDeferred ? split.left : split.right;
   const otherText = firstIsDeferred ? split.right : split.left;
@@ -1685,6 +1770,20 @@ function splitPrepTextForAromatic(
     if ((combinedCounts.get(token) ?? 0) < count) return null;
   }
   return { deferredText, otherText };
+}
+
+function noteForSplitPart(
+  note: string | undefined,
+  ingredient: Ingredient,
+  otherIngredient: Ingredient,
+  includeGeneric: boolean
+): string | undefined {
+  if (!note) return undefined;
+  const own = ingredientMentionPositions(note, ingredient).length > 0;
+  const other = ingredientMentionPositions(note, otherIngredient).length > 0;
+  if (own && !other) return note;
+  if (!own && !other) return includeGeneric ? note : undefined;
+  return undefined;
 }
 
 /** Split a combined chop when the aromatic is added later, after the other ingredient cooks. */
@@ -1795,6 +1894,11 @@ export function splitDeferredAromaticPrepSteps(
       reverse: false,
       ingredientRefs: [deferredRef],
       ...(prep.cleaningNote ? { cleaningNote: prep.cleaningNote } : {}),
+      ...(noteForSplitPart(prep.note, deferredItem.ingredient, otherItem.ingredient, true)
+        ? {
+            note: noteForSplitPart(prep.note, deferredItem.ingredient, otherItem.ingredient, true)!,
+          }
+        : {}),
       flags: [...(prep.flags ?? [])],
     };
     const otherStep: ThermomixStepSetting = {
@@ -1807,6 +1911,16 @@ export function splitDeferredAromaticPrepSteps(
       reverse: false,
       ingredientRefs: [otherRef],
       ...(prep.cleaningNote ? { cleaningNote: prep.cleaningNote } : {}),
+      ...(noteForSplitPart(prep.note, otherItem.ingredient, deferredItem.ingredient, false)
+        ? {
+            note: noteForSplitPart(
+              prep.note,
+              otherItem.ingredient,
+              deferredItem.ingredient,
+              false
+            )!,
+          }
+        : {}),
       flags: [...(prep.flags ?? [])],
     };
     out.push(addInfoFlag(deferredStep, flagMessage), addInfoFlag(otherStep, flagMessage));
@@ -4333,7 +4447,7 @@ export function applyDeterministicRepairs(
       const step = steps[index]!;
       const text = step.text ?? "";
       const clause =
-        /(?:[.;]\s*|[.;]?\s+(?:Meanwhile,?\s+)?)(?:chop|grate|mince|grind|mill|crush|pulveri[sz]e)\s+(?:the\s+)?(?:reserved\s+|remaining\s+)?[^.;]+?(?:while\s+[^.;]+?simmer[^.;]*)?(?=[.;]|$)/i;
+        /([.;]\s+)((?:Meanwhile,?\s+)?(?:chop|grate|mince|grind|mill|crush|pulveri[sz]e)\s+(?:the\s+)?(?:reserved\s+|remaining\s+)?[^.;]+?(?:while\s+[^.;]+?simmer[^.;]*)?)(?=[.;]|$)/i;
       const findPrepIndex = (clauseText: string) => {
         const clauseWords = clauseText
           .toLowerCase()
@@ -4356,28 +4470,14 @@ export function applyDeterministicRepairs(
           .replace(/\s+while\s+[^.;]*simmer[^.;]*/i, "")
           .replace(/[.]?$/, ".");
         const prepText = steps[prepIndex]!.text ?? "";
-        const prepWords = cleaned
-          .toLowerCase()
-          .split(/[^a-z]+/)
-          .filter((word) => word.length >= 4);
-        const descriptorWords = [
-          "small",
-          "finely",
-          "coarsely",
-          "pieces",
-          "thinly",
-          "julienne",
-          "chunks",
-        ];
-        const wantsDescriptor = cleaned
-          .toLowerCase()
-          .match(new RegExp(`\\b(?:${descriptorWords.join("|")})\\b`));
-        const alreadyThere =
-          /\b(?:chop|grate|mince|grind|mill|crush|pulveri[sz]e)\b/i.test(prepText) &&
-          prepWords.some((word) => prepText.toLowerCase().includes(word)) &&
-          (!wantsDescriptor ||
-            descriptorWords.some((word) => prepText.toLowerCase().includes(word)));
-        if (alreadyThere) return;
+        const clauseWords = (cleaned.toLowerCase().match(/[a-z]+/g) ?? []).filter(
+          (word) =>
+            word.length >= 3 &&
+            !["and", "then", "the", "with", "while", "into", "from", "for"].includes(word)
+        );
+        const prepLower = prepText.toLowerCase();
+        const allPresent = clauseWords.every((word) => prepLower.includes(word));
+        if (allPresent) return true;
         steps[prepIndex] = addInfoFlag(
           {
             ...steps[prepIndex]!,
@@ -4385,22 +4485,36 @@ export function applyDeterministicRepairs(
           },
           "Moved dry-prep wording from an occupied bowl step into the earlier set-aside prep step."
         );
+        return true;
       };
       const match = clause.exec(text);
       if (match) {
-        const clauseText = match[0].trim();
+        const boundary = match[1] ?? "";
+        const clauseText = (match[2] ?? "").trim();
         const prepIndex = findPrepIndex(clauseText);
         if (prepIndex >= 0) {
-          appendToPrep(prepIndex, clauseText);
-          steps[index] = addInfoFlag(
-            {
-              ...step,
-              text:
-                text.slice(0, match.index).replace(/\s+$/, "") +
-                text.slice(match.index + match[0].length),
-            },
-            "Removed occupied-bowl dry prep wording; kept the prep instruction on the set-aside prep step."
-          );
+          const prefix = text.slice(0, match.index).trimEnd();
+          const suffixRaw = text.slice(match.index + match[0].length).replace(/^\s+/, "");
+          let remaining: string;
+          if (prefix) {
+            const delimiter = /^[.;]$/.test(boundary.trim()) ? boundary.trim() : ".";
+            const period = /[.!?]$/.test(prefix) ? "" : delimiter;
+            const tail = suffixRaw.replace(/^[.;]\s*/, "").trim();
+            remaining = tail ? `${prefix}${period} ${tail}` : `${prefix}${period}`;
+          } else {
+            remaining = suffixRaw.replace(/^[.;]\s*/, "").trim();
+          }
+          if (
+            remaining &&
+            remaining !== text.trim() &&
+            !isDanglingStepText(remaining) &&
+            appendToPrep(prepIndex, clauseText)
+          ) {
+            steps[index] = addInfoFlag(
+              { ...step, text: remaining },
+              "Removed occupied-bowl dry prep wording; kept the prep instruction on the set-aside prep step."
+            );
+          }
         }
       }
       const current = steps[index]!;
@@ -4680,6 +4794,7 @@ export function applyDeterministicRepairs(
     return next;
   });
   steps = repairDoughFermentationOutside(recipe, steps);
+  steps = restoreTruncatedStepText(recipe, steps);
   const issues = auditPhysicalPlausibility(recipe, model, steps, options.accessories);
   for (const flag of accessoryResult.flags) {
     if (!issues.some((issue) => issue.code === flag.code && issue.message === flag.message)) {

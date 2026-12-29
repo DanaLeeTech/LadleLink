@@ -21872,10 +21872,16 @@
             2,
             3
           ],
-          "text": "Chop 907 g broccoli with stalks into florets and stalk chunks and set aside.",
+          "text": "Chop 907 g broccoli with stalks into florets and stalk chunks and set aside. Chop the reserved broccoli florets into small pieces.",
           "reordered": true,
           "note": "The recipe lists chopping broccoli florets and stalks; prepare them first in the bowl.",
-          "flags": []
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Moved dry-prep wording from an occupied bowl step into the earlier set-aside prep step."
+            }
+          ]
         },
         {
           "stepIndex": 2,
@@ -22061,10 +22067,16 @@
             2,
             3
           ],
-          "text": "Chop 907 g broccoli with stalks into florets and stalk chunks and set aside.",
+          "text": "Chop 907 g broccoli with stalks into florets and stalk chunks and set aside. Chop the reserved broccoli florets into small pieces.",
           "reordered": true,
           "note": "The recipe lists chopping broccoli florets and stalks; prepare them first in the bowl.",
-          "flags": []
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Moved dry-prep wording from an occupied bowl step into the earlier set-aside prep step."
+            }
+          ]
         },
         {
           "stepIndex": 2,
@@ -22250,10 +22262,16 @@
             2,
             3
           ],
-          "text": "Chop 907 g broccoli with stalks into florets and stalk chunks and set aside.",
+          "text": "Chop 907 g broccoli with stalks into florets and stalk chunks and set aside. Chop the reserved broccoli florets into small pieces.",
           "reordered": true,
           "note": "The recipe lists chopping broccoli florets and stalks; prepare them first in the bowl.",
-          "flags": []
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Moved dry-prep wording from an occupied bowl step into the earlier set-aside prep step."
+            }
+          ]
         },
         {
           "stepIndex": 2,
@@ -22440,10 +22458,16 @@
             2,
             3
           ],
-          "text": "Chop 907 g broccoli with stalks into florets and stalk chunks and set aside.",
+          "text": "Chop 907 g broccoli with stalks into florets and stalk chunks and set aside. Chop the reserved broccoli florets into small pieces.",
           "reordered": true,
           "note": "The recipe lists chopping broccoli florets and stalks; prepare them first in the bowl.",
-          "flags": []
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Moved dry-prep wording from an occupied bowl step into the earlier set-aside prep step."
+            }
+          ]
         },
         {
           "stepIndex": 2,

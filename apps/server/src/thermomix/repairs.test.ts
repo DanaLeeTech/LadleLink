@@ -2402,15 +2402,42 @@ describe("split a combined chop when an aromatic is added later", () => {
         ],
       },
       {
-        name: "single shared chop verb cannot be split cleanly",
+        name: "shared chop wording without a prep verb cannot be split cleanly",
         recipe: {
           title: "Tomato soup",
           servings: 4,
           ingredients: [ing(50, "g", "garlic"), ing(300, "g", "onions"), ing(1, "tbsp", "oil")],
-          steps: ["Chop garlic and onions.", "Sauté onions then add garlic."],
+          steps: ["Prepare garlic and onions.", "Sauté onions then add garlic."],
         },
         steps: [
-          step(0, "Chop 50 g garlic and 300 g onions and set aside.", {
+          step(0, "Prepare 50 g garlic and 300 g onions and set aside.", {
+            techniqueId: "chop_fine",
+            sourceStepIndexes: [0],
+            ingredientRefs: [0, 1],
+            timeSec: 3,
+            speed: "7",
+          }),
+          step(
+            1,
+            "Add 15–30 ml oil and sauté the onions for 8 min, then add the garlic and cook for 1 minute.",
+            {
+              techniqueId: "saute",
+              sourceStepIndexes: [1],
+              ingredientRefs: [0, 1, 2],
+            }
+          ),
+        ],
+      },
+      {
+        name: "shared chop verb with 'together' cannot be split cleanly",
+        recipe: {
+          title: "Tomato soup",
+          servings: 4,
+          ingredients: [ing(50, "g", "garlic"), ing(300, "g", "onions"), ing(1, "tbsp", "oil")],
+          steps: ["Chop garlic and onions together.", "Sauté onions then add garlic."],
+        },
+        steps: [
+          step(0, "Chop 50 g garlic and 300 g onions together and set aside.", {
             techniqueId: "chop_fine",
             sourceStepIndexes: [0],
             ingredientRefs: [0, 1],
@@ -2470,6 +2497,221 @@ describe("split a combined chop when an aromatic is added later", () => {
         item.name
       );
     }
+  });
+});
+
+describe("set-aside round 7 shared-verb splits and truncated step repair", () => {
+  const fixturePath = join(
+    dirname(fileURLToPath(import.meta.url)),
+    "data",
+    "repairs-set-aside-r7.json"
+  );
+  const fixtures = JSON.parse(readFileSync(fixturePath, "utf8")) as {
+    tomatoRecipe: TestRecipe;
+    tomatoRuns: Record<string, { model: ThermomixModel; steps: ThermomixStepSetting[] }>;
+    garlicRecipe: TestRecipe;
+    garlicRuns: Record<string, { model: ThermomixModel; steps: ThermomixStepSetting[] }>;
+    n24Recipe: TestRecipe;
+    n24Battery31: {
+      model: ThermomixModel;
+      steps: ThermomixStepSetting[];
+      fullInputSteps: ThermomixStepSetting[];
+    };
+    n24Rerun1: {
+      model: ThermomixModel;
+      steps: ThermomixStepSetting[];
+      fullInputSteps: ThermomixStepSetting[];
+    };
+  };
+
+  for (const run of ["run2", "run3"] as const) {
+    it(`splits the shared-verb combined garlic/onion chop from saved Tomato Soup ${run}`, () => {
+      const saved = fixtures.tomatoRuns[run]!;
+      const out = applyDeterministicRepairs(saved.model, fixtures.tomatoRecipe, saved.steps).steps;
+      assert.equal(out.length, saved.steps.length + 1);
+      assert.equal(out[0]!.text, "By hand: Peel the garlic and the onions.");
+      const garlic = out[1]!;
+      assert.equal(garlic.text, "Chop 50 g garlic finely and set aside.");
+      assert.equal(garlic.techniqueId, "chop_fine");
+      assert.equal(garlic.timeSec, 3);
+      assert.equal(garlic.speed, "7");
+      assert.equal(garlic.reverse, false);
+      assert.equal(garlic.reordered, true);
+      assert.deepEqual(garlic.ingredientRefs, [0]);
+      assert.deepEqual(garlic.sourceStepIndexes, [0]);
+      assert.equal(
+        garlic.cleaningNote,
+        "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+      );
+      assert.ok(
+        garlic.flags?.some((flag) =>
+          flag.message.includes("Split the combined chop so garlic is chopped first")
+        )
+      );
+      const onion = out[2]!;
+      assert.equal(onion.text, "Chop 300 g onions into dice.");
+      assert.equal(
+        onion.techniqueId,
+        saved.steps[1]!.techniqueId === "chop_coarse" ? "chop_coarse" : "chop_fine"
+      );
+      assert.equal(onion.timeSec, 3);
+      assert.equal(onion.speed, "5");
+      assert.equal(onion.reverse, false);
+      assert.equal(onion.reordered, undefined);
+      assert.doesNotMatch(onion.text ?? "", /set aside|reserve/i);
+      assert.deepEqual(onion.ingredientRefs, [1]);
+      assert.deepEqual(onion.sourceStepIndexes, [0]);
+      const saute = out[3]!;
+      assert.equal(saute.techniqueId, "saute");
+      assert.equal(saute.text, saved.steps[2]!.text);
+      assert.match(saute.text ?? "", /add the diced onions \(300 g\) and sauté for 8 minutes/);
+      assert.match(saute.text ?? "", /then add the finely chopped garlic and cook for 1 minute/);
+      assert.deepEqual(saute.sourceStepIndexes, [1]);
+      assert.doesNotMatch(saute.text ?? "", /and add and|and and/i);
+    });
+  }
+
+  it("keeps the already-split Tomato Soup run 1 output unchanged", () => {
+    const saved = fixtures.tomatoRuns.run1!;
+    const out = applyDeterministicRepairs(saved.model, fixtures.tomatoRecipe, saved.steps).steps;
+    assert.deepEqual(out, saved.steps);
+  });
+
+  it("splits reversed shared-verb order with the deferred garlic first", () => {
+    const recipe: TestRecipe = {
+      title: "Tomato soup",
+      servings: 4,
+      ingredients: [ing(50, "g", "garlic"), ing(300, "g", "onions"), ing(1, "tbsp", "oil")],
+      steps: ["Chop onions and garlic.", "Sauté onions then add garlic."],
+    };
+    const input = [
+      step(0, "Chop 300 g onions into dice and 50 g garlic finely and set aside.", {
+        techniqueId: "chop_coarse",
+        reordered: true,
+        sourceStepIndexes: [0],
+        ingredientRefs: [0, 1],
+        timeSec: 3,
+        speed: "7",
+      }),
+      step(
+        1,
+        "Heat 15–30 ml oil, add the onions and sauté for 8 min until soft, then add the garlic and cook for 1 minute.",
+        {
+          techniqueId: "saute",
+          timeSec: 480,
+          temperature: 120,
+          speed: "1",
+          reverse: true,
+          sourceStepIndexes: [1],
+          ingredientRefs: [0, 1, 2],
+        }
+      ),
+    ];
+    const out = splitDeferredAromaticPrepSteps(recipe, input);
+    assert.equal(out.length, 3);
+    assert.equal(out[0]!.text, "Chop 50 g garlic finely and set aside.");
+    assert.equal(out[0]!.techniqueId, "chop_fine");
+    assert.equal(out[0]!.timeSec, 3);
+    assert.equal(out[0]!.speed, "7");
+    assert.equal(out[0]!.reordered, true);
+    assert.deepEqual(out[0]!.ingredientRefs, [0]);
+    assert.equal(out[1]!.text, "Chop 300 g onions into dice.");
+    assert.equal(out[1]!.techniqueId, "chop_coarse");
+    assert.equal(out[1]!.reordered, undefined);
+    assert.doesNotMatch(out[1]!.text ?? "", /set aside/i);
+    assert.deepEqual(out[1]!.ingredientRefs, [1]);
+    assert.equal(out[2]!.text, input[1]!.text);
+  });
+
+  it("keeps garlic butter unchanged through full deterministic repairs", () => {
+    for (const run of ["run1", "run2"] as const) {
+      const saved = fixtures.garlicRuns[run]!;
+      const out = applyDeterministicRepairs(saved.model, fixtures.garlicRecipe, saved.steps).steps;
+      assert.deepEqual(out, saved.steps, run);
+      assert.equal(out[0]!.text, "Chop 2 cloves garlic finely.");
+      assert.equal(
+        out[1]!.text,
+        "Mix the chopped garlic into 100 g softened butter until combined."
+      );
+      assert.doesNotMatch(out[0]!.text ?? "", /set aside/i);
+    }
+  });
+
+  it("preserves the full Spoon mince assembly and baking step from saved N24 battery31 input", () => {
+    const saved = fixtures.n24Battery31;
+    const full = applyDeterministicRepairs(
+      saved.model,
+      fixtures.n24Recipe,
+      saved.fullInputSteps
+    ).steps;
+    const assembly = full.find((item) => /Spoon/i.test(item.text ?? ""));
+    assert.equal(
+      assembly?.text,
+      "Spoon the cooked mince into a dish, top with the mash and grated cheese, bake at 200°C for 25 minutes."
+    );
+    assert.doesNotMatch(assembly?.text ?? "", /^Spoon the cooked\.?$/);
+    assert.match(assembly?.text ?? "", /mince into a dish/i);
+    assert.match(assembly?.text ?? "", /mash and grated cheese/i);
+    assert.match(assembly?.text ?? "", /bake at 200°C for 25 minutes/i);
+    const restored = applyDeterministicRepairs(saved.model, fixtures.n24Recipe, saved.steps).steps;
+    const restoredAssembly = restored.find((item) => /Spoon/i.test(item.text ?? ""));
+    assert.equal(
+      restoredAssembly?.text,
+      "Spoon mince into a dish, top with mash and grated cheese, bake at 200°C for 25 minutes."
+    );
+    assert.ok(
+      restoredAssembly?.flags?.some((flag) =>
+        flag.message.includes("Restored the complete original step text")
+      )
+    );
+  });
+
+  it("keeps the full onion and carrot prep step from saved N24 rerun 1 input", () => {
+    const saved = fixtures.n24Rerun1;
+    const full = applyDeterministicRepairs(
+      saved.model,
+      fixtures.n24Recipe,
+      saved.fullInputSteps
+    ).steps;
+    const prep = full.find((item) => /Peel and chop 1 onion/i.test(item.text ?? ""));
+    assert.equal(
+      prep?.text,
+      "Empty the bowl into a clean bowl and rinse the mixing bowl. Peel and chop 1 onion and 2 carrots for the topping."
+    );
+    assert.doesNotMatch(prep?.text ?? "", /Peel and\.$/);
+    const assembly = full.find((item) => /bake at 200°C/i.test(item.text ?? ""));
+    assert.match(assembly?.text ?? "", /spoon 500 g mince into a dish/i);
+    assert.match(assembly?.text ?? "", /top with the mash and grated cheese/i);
+    assert.match(assembly?.text ?? "", /bake at 200°C for 25 minutes/i);
+  });
+
+  it("does not split aromatic and other ingredients cooked together straight away", () => {
+    const recipe: TestRecipe = {
+      title: "Pumpkin soup",
+      servings: 4,
+      ingredients: [ing(1, "", "onion"), ing(1, "", "leek"), ing(1, "tbsp", "oil")],
+      steps: ["Chop onion and leek.", "Sauté onion and leek in oil."],
+    };
+    const input = [
+      step(0, "Chop 1 onion and 1 leek and set aside.", {
+        techniqueId: "chop_coarse",
+        reordered: true,
+        sourceStepIndexes: [0],
+        ingredientRefs: [0, 1],
+        timeSec: 5,
+        speed: "5",
+      }),
+      step(1, "Heat 20 ml oil, add the chopped onion and leek and sauté for 5 minutes.", {
+        techniqueId: "saute",
+        sourceStepIndexes: [1],
+        ingredientRefs: [0, 1, 2],
+      }),
+    ];
+    const out = splitDeferredAromaticPrepSteps(recipe, input);
+    assert.deepEqual(
+      out.map((item) => item.text),
+      input.map((item) => item.text)
+    );
   });
 });
 
