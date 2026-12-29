@@ -9,13 +9,15 @@
 | `AUTH_TOKEN`       | unset                                 | If set, require `Authorization: Bearer …`                                                     |
 | `FLARESOLVERR_URL` | `http://flaresolverr:8191` in compose | Optional FlareSolverr base URL for blocked-site imports (remove or clear it to skip the step) |
 
-Thermomix is optional and off by default; its AI key and Cookidoo password are entered in Settings
-(stored on the server, never returned in full) rather than environment variables. See
-[Thermomix](thermomix.md).
+Thermomix is optional and off by default; its AI key and Cookidoo password are entered in
+**Settings → Thermomix** (stored on the server, never returned in full) rather than environment
+variables. See [Thermomix](thermomix.md).
 
-The **Settings** page groups **Units and display**, **Thermomix and accessories**,
-**AI provider and models**, Cookidoo, learned techniques, server password, and back up and restore.
-The converter and reviewer share one AI provider, with a separate model for each.
+The **Settings** page has three tabs: **General** (**Units and display**, plus server password and,
+when present, data source or demo data), **Thermomix** (**Thermomix and accessories**,
+**AI provider and models**, **Cookidoo (optional)** and **Learned techniques (advanced)**), and
+**Backup** (**Back up and restore**). The converter and reviewer share one AI provider, with a
+separate model for each.
 
 ## Your data and the demo
 

@@ -10,18 +10,18 @@ LadleLink can convert your recipes into settings for a Thermomix. It turns each 
 
 ## Enable it
 
-1. Open **Settings** and find **Thermomix and accessories**.
+1. Open **Settings → Thermomix → Thermomix and accessories** and tick **Show Thermomix options**.
 2. Tick **Show Thermomix options**.
 3. Pick your **Default Thermomix model** and open **Accessories I own** to mark the accessories you have.
-4. Under **AI provider and models**, choose your AI provider and models, and save your API key. Optionally turn on the reviewer.
-5. Optionally open **Cookidoo (optional)** and fill in your Cookidoo details.
+4. Under **Settings → Thermomix → AI provider and models**, choose your AI provider and models, and save your API key. Optionally turn on the reviewer.
+5. Optionally open **Settings → Thermomix → Cookidoo (optional)** and fill in your Cookidoo details.
 6. Press **Save Thermomix settings**.
 
 Turning **Show Thermomix options** off hides the Thermomix controls everywhere.
 
 ## AI provider and key
 
-Choose one **AI provider** under **Settings → AI provider and models**. The converter and the reviewer share this provider and its Base URL:
+Choose one **AI provider** under **Settings → Thermomix → AI provider and models**. The converter and the reviewer share this provider and its Base URL:
 
 - **OpenAI**
 - **OpenRouter** (the default provider)
@@ -109,7 +109,7 @@ Technique defaults updated from official AU recipes and the consultant guide: on
 
 **Physical-plausibility audit.** The audit and safe repairs flag butterfly fitted for chopping/blending or above speed 4, steaming without water (TM7 Steaming mode also checks at least 500 g water), kneading/Dough mode with heat or a wrong mode, hot blending without gradual speed wording or the measuring cup, simmering-basket chopping, missing reverse on risotto/delicate pieces, sauté with too much liquid, savoury-to-sweet bowl cleaning, serving/garnish steps with machine settings and set-aside ingredients never returned. Unsupported or unsafe cases are flagged, never silently invented.
 
-**Accessories I own.** The collapsible **Accessories I own** list under **Settings → Thermomix and accessories** shows how many accessories are selected and lists every accessory for the selected model: all standard accessories (mixing bowl, mixing knife, lid, measuring cup, TM7 lid cap, spatula, butterfly whisk, simmering basket, Varoma) start ON and optional extras (dough blade / kneading knife, extra mixing bowl TM6/TM7, Cutter, Cutter Plus, Sensor, Spiralizer, TM7 blade cover & peeler) start OFF. Every accessory can be turned off, for example when a part is lost or broken. Standard contents verified from Vorwerk manuals/support (TM31/TM5 manuals, Vorwerk Canada TM6 included list, Vorwerk US TM7 included list and https://thermomixway.ie/whats-included-in-the-thermomix-7/); optional accessories verified from the Vorwerk UK accessories listing (https://vorwerk.co.uk/en-gb/collections/thermomix-accessories and https://vorwerk.co.uk/pages/thermomix%C2%AE-products). Conversion uses only enabled accessories and gives safe fallbacks: no measuring cup → place the simmering basket on the lid as a splash guard; no butterfly → whisk by hand; no simmering basket → stovetop/steamer alternative or by-hand note; no Varoma → stovetop steamer note; no spatula → regular heat-safe spatula; missing bowl/knife/lid → by-hand note and warning. With the dough blade enabled, kneading uses it with swap-to-mixing-knife reminders; for stretch-and-fold sets it stays fitted through the sets and rests and is swapped back once afterwards. With it disabled, the dough blade is not mentioned. The setting is stored in the existing settings JSON with additive migration `008_thermomix_accessories.sql`; the database is copied to `data/backups/recipes-before-008-<stamp>.db` before the migration and existing settings are untouched. Optional first-class status is hidden in the demo as before.
+**Accessories I own.** The collapsible **Accessories I own** list under **Settings → Thermomix → Thermomix and accessories** shows how many accessories are selected and lists every accessory for the selected model: all standard accessories (mixing bowl, mixing knife, lid, measuring cup, TM7 lid cap, spatula, butterfly whisk, simmering basket, Varoma) start ON and optional extras (dough blade / kneading knife, extra mixing bowl TM6/TM7, Cutter, Cutter Plus, Sensor, Spiralizer, TM7 blade cover & peeler) start OFF. Every accessory can be turned off, for example when a part is lost or broken. Standard contents verified from Vorwerk manuals/support (TM31/TM5 manuals, Vorwerk Canada TM6 included list, Vorwerk US TM7 included list and https://thermomixway.ie/whats-included-in-the-thermomix-7/); optional accessories verified from the Vorwerk UK accessories listing (https://vorwerk.co.uk/en-gb/collections/thermomix-accessories and https://vorwerk.co.uk/pages/thermomix%C2%AE-products). Conversion uses only enabled accessories and gives safe fallbacks: no measuring cup → place the simmering basket on the lid as a splash guard; no butterfly → whisk by hand; no simmering basket → stovetop/steamer alternative or by-hand note; no Varoma → stovetop steamer note; no spatula → regular heat-safe spatula; missing bowl/knife/lid → by-hand note and warning. With the dough blade enabled, kneading uses it with swap-to-mixing-knife reminders; for stretch-and-fold sets it stays fitted through the sets and rests and is swapped back once afterwards. With it disabled, the dough blade is not mentioned. The setting is stored in the existing settings JSON with additive migration `008_thermomix_accessories.sql`; the database is copied to `data/backups/recipes-before-008-<stamp>.db` before the migration and existing settings are untouched. Optional first-class status is hidden in the demo as before.
 
 **Golden set.** 120 recipes × 4 models, including the B26 Broccoli Cheese Soup occupied-bowl prep regression case. Intended B26b golden changes are stovetop/native wording rewrites, exact setting-time alignment, hot-blend wording, proofing on TM6/TM7 and TM31/TM5 and the new B26 case.
 
@@ -123,7 +123,7 @@ The Thermomix icon button always opens the **Thermomix options** menu: choose th
 
 You can ask a second model to check each conversion after the main AI conversion. It is **off by default**.
 
-1. In **Settings → AI provider and models**, tick **Review conversions with a second model**.
+1. In **Settings → Thermomix → AI provider and models**, tick **Review conversions with a second model**.
 2. Choose the **Reviewer model**. The reviewer uses the same AI provider and Base URL as the converter.
 3. Choose the key: **Use the main provider's saved key** or **Use its own key**. Its own key is saved separately, write-only, shown only as "Saved" or "Saved (ends in abcd)" with **Replace** and **Remove**, and is never returned to the browser, logged or included in a backup export.
 4. Use **Test reviewer connection** to check it. The result appears inline under the button with the same loading state ("Testing…"), disabled button and `aria-live` as the main test ("Connected — <provider>/<model> replied", "No key saved", "Key rejected (401)", "Model not found", "Network/timeout" or "Provider error").
@@ -144,17 +144,17 @@ The AI never invents settings: LadleLink applies times, temperatures, speeds and
 
 ## Learned techniques
 
-If you change a step's settings during review, you can choose **Remember these settings for "<technique>" on TM6** to save an override, or **Save as new technique…** to add a custom technique with your own label. Overrides and custom techniques are stored on the server, applied to later conversions and listed (with a remove button) under **Learned techniques (advanced)** in Settings.
+If you change a step's settings during review, you can choose **Remember these settings for "<technique>" on TM6** to save an override, or **Save as new technique…** to add a custom technique with your own label. Overrides and custom techniques are stored on the server, applied to later conversions and listed (with a remove button) under **Settings → Thermomix → Learned techniques (advanced)**.
 
 ## Cookidoo (optional)
 
-You can optionally save a Cookidoo login on the server and send a saved Thermomix version to Cookidoo from the Thermomix editor. The server communicates with Cookidoo. Cookidoo push is off by default: open **Settings → Cookidoo (optional)**, tick **Enable Cookidoo (optional)**, and save your email and password. **Test Cookidoo login** saves the settings on screen first, then checks the connection without creating a recipe and shows its result inline under the button with the same loading state.
+You can optionally save a Cookidoo login on the server and send a saved Thermomix version to Cookidoo from the Thermomix editor. The server communicates with Cookidoo. Cookidoo push is off by default: open **Settings → Thermomix → Cookidoo (optional)**, tick **Enable Cookidoo (optional)**, and save your email and password. **Test Cookidoo login** saves the settings on screen first, then checks the connection without creating a recipe and shows its result inline under the button with the same loading state.
 
 > Cookidoo has no public API. This uses Cookidoo's private web interface, which Vorwerk can change at any time and which may stop working without notice. Your Cookidoo login is stored on this LadleLink server. Use at your own risk.
 
-By default, Cookidoo uses the Australian host `https://cookidoo.com.au` with language `en-AU`. You can change **Cookidoo country** and **Cookidoo language** in Settings. If Cookidoo is not enabled, the Cookidoo controls and the **Send to Cookidoo** button are hidden. Failures such as a login timeout, rejected details or a server error show a clear message and leave your recipe and saved conversion untouched.
+By default, Cookidoo uses the Australian host `https://cookidoo.com.au` with language `en-AU`. You can change **Cookidoo country** and **Cookidoo language** in **Settings → Thermomix → Cookidoo (optional)**. If Cookidoo is not enabled, the Cookidoo controls and the **Send to Cookidoo** button are hidden. Failures such as a login timeout, rejected details or a server error show a clear message and leave your recipe and saved conversion untouched.
 
-**Send to Cookidoo** creates the recipe and then saves each part with its own update, because Cookidoo rejects one update that combines unrelated fields: the ingredients in the default units from Settings, with the same conversion and kitchen rounding as the Thermomix steps and the notes kept (section headings become their own ingredient lines, because created recipes have no heading type), the saved Thermomix steps including sub-steps such as a blend, the portions, the device (the Thermomix model of the version being sent), the total time (the sum of the timed Thermomix steps), the recipe notes as tips, and the cover image through Cookidoo's signed image upload. LadleLink does not store a preparation time, so preparation time is left for you to add in Cookidoo. After saving, LadleLink reads the recipe back. If a part fails or was not kept, it reports "Sent to Cookidoo, but <part> failed: <reason>" with the Cookidoo recipe id instead of saying it was sent.
+**Send to Cookidoo** creates the recipe and then saves each part with its own update, because Cookidoo rejects one update that combines unrelated fields: the ingredients in the default units from **Settings → General → Units and display**, with the same conversion and kitchen rounding as the Thermomix steps and the notes kept (section headings become their own ingredient lines, because created recipes have no heading type), the saved Thermomix steps including sub-steps such as a blend, the portions, the device (the Thermomix model of the version being sent), the total time (the sum of the timed Thermomix steps), the recipe notes as tips, and the cover image through Cookidoo's signed image upload. LadleLink does not store a preparation time, so preparation time is left for you to add in Cookidoo. After saving, LadleLink reads the recipe back. If a part fails or was not kept, it reports "Sent to Cookidoo, but <part> failed: <reason>" with the Cookidoo recipe id instead of saying it was sent.
 
 ## Model values to check (UNVERIFIED)
 

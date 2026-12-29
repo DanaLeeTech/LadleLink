@@ -3098,9 +3098,57 @@ html {
 }
 
 /* WAN-51: compact, consistent Settings page */
+.settings-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  max-width: 34rem;
+  margin: 0.75rem 0 0.25rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--control-border);
+}
+.settings-tab {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--control-border);
+  border-bottom-width: 1px;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.settings-tab:hover {
+  background: var(--pill-bg);
+  color: var(--pill-ink);
+}
+.settings-tab[aria-selected="true"] {
+  padding-bottom: calc(0.4rem - 3px);
+  border-color: var(--accent);
+  border-bottom-width: 4px;
+  background: var(--pill-bg);
+  color: var(--accent);
+  font-weight: 800;
+}
+.settings-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  position: relative;
+  z-index: 1;
+}
+.settings-tabpanel[hidden] {
+  display: none;
+}
 .settings-page .settings-grid,
 .settings-page .tm-settings {
   max-width: 34rem;
+  grid-template-columns: minmax(0, 1fr);
 }
 .settings-page .section-label {
   margin: 1.25rem 0 0.4rem;
@@ -3292,5 +3340,10 @@ html {
     padding-right: 0.6rem;
     font-size: 0.92rem;
     white-space: nowrap;
+  }
+}
+@media (max-width: 359px) {
+  .settings-page .tm-save-row {
+    flex-wrap: wrap;
   }
 }
