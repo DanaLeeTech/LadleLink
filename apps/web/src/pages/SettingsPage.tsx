@@ -18,12 +18,7 @@ import { importSummary, parseBackupPayload } from "../data/recipe-validation";
 import type { DataSourceMode, SyncStatus } from "../data/repository";
 import { ThermomixSettingsSection } from "../components/ThermomixSettingsSection";
 import { SettingsTabs, settingsPanelId, settingsTabId } from "../components/SettingsTabs";
-import {
-  SETTINGS_TABS,
-  readRememberedSettingsTab,
-  rememberSettingsTab,
-  resolveSettingsTab,
-} from "../lib/settings-tabs";
+import { SETTINGS_TABS, resolveSettingsTab } from "../lib/settings-tabs";
 
 declare const __DEMO_MODE__: boolean;
 
@@ -43,13 +38,10 @@ export function SettingsPage() {
   const availableIds = useMemo(() => availableTabs.map((tab) => tab.id), [availableTabs]);
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get("tab");
-  const [activeTab, setActiveTab] = useState(() =>
-    resolveSettingsTab(requestedTab, readRememberedSettingsTab(), availableIds)
-  );
+  const [activeTab, setActiveTab] = useState(() => resolveSettingsTab(requestedTab, availableIds));
 
   function selectTab(id: string) {
     setActiveTab(id);
-    rememberSettingsTab(id);
     setSearchParams(
       (previous) => {
         const next = new URLSearchParams(previous);
@@ -61,9 +53,8 @@ export function SettingsPage() {
   }
 
   useEffect(() => {
-    const next = resolveSettingsTab(requestedTab, readRememberedSettingsTab(), availableIds);
+    const next = resolveSettingsTab(requestedTab, availableIds);
     setActiveTab(next);
-    rememberSettingsTab(next);
     if (requestedTab !== next) {
       setSearchParams(
         (previous) => {

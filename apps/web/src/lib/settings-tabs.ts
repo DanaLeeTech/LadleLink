@@ -12,55 +12,17 @@ export const SETTINGS_TABS = [
 
 export type SettingsTabId = (typeof SETTINGS_TABS)[number]["id"];
 
-export const SETTINGS_TAB_STORAGE_KEY = "ladlelink.settings.tab";
-
-type StorageLike = Pick<Storage, "getItem" | "setItem">;
-
-function defaultStorage(): StorageLike | null {
-  try {
-    return typeof window === "undefined" ? null : window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
-export function readRememberedSettingsTab(
-  storage: StorageLike | null = defaultStorage()
-): string | null {
-  if (!storage) return null;
-  try {
-    return storage.getItem(SETTINGS_TAB_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-export function rememberSettingsTab(tab: string, storage: StorageLike | null = defaultStorage()) {
-  if (!storage) return;
-  try {
-    storage.setItem(SETTINGS_TAB_STORAGE_KEY, tab);
-  } catch {
-    // Storage can be blocked; the selected tab still lasts for this visit.
-  }
-}
-
 export function resolveSettingsTab(
   requested: string | null | undefined,
-  remembered: string | null | undefined,
   available: readonly string[]
 ): string {
   const fallback = available[0] ?? "general";
   if (requested && available.includes(requested)) return requested;
-  if (remembered && available.includes(remembered)) return remembered;
   return fallback;
 }
 
-export function resolveSettingsTabFromSearch(
-  search: string,
-  remembered: string | null | undefined,
-  available: readonly string[]
-): string {
-  return resolveSettingsTab(new URLSearchParams(search).get("tab"), remembered, available);
+export function resolveSettingsTabFromSearch(search: string, available: readonly string[]): string {
+  return resolveSettingsTab(new URLSearchParams(search).get("tab"), available);
 }
 
 export function nextSettingsTabId(

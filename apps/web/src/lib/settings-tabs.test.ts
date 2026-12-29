@@ -8,23 +8,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { SettingsTabs } from "../components/SettingsTabs";
 import {
   SETTINGS_TABS,
-  SETTINGS_TAB_STORAGE_KEY,
   nextSettingsTabId,
-  readRememberedSettingsTab,
-  rememberSettingsTab,
   resolveSettingsTab,
   resolveSettingsTabFromSearch,
 } from "./settings-tabs";
-
-function memoryStorage(initial: Record<string, string> = {}) {
-  const values = new Map(Object.entries(initial));
-  return {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => {
-      values.set(key, value);
-    },
-  };
-}
 
 describe("settings tabs", () => {
   it("defines the ordered General, Thermomix and Backup tabs", () => {
@@ -38,36 +25,29 @@ describe("settings tabs", () => {
     );
   });
 
-  it("resolves deep links over the remembered tab and falls back safely", () => {
+  it("resolves deep links and always falls back to General", () => {
     const all = ["general", "thermomix", "backup"];
-    assert.equal(resolveSettingsTab("backup", "general", all), "backup");
-    assert.equal(resolveSettingsTab(null, "thermomix", all), "thermomix");
-    assert.equal(resolveSettingsTab("bogus", "backup", all), "backup");
-    assert.equal(resolveSettingsTab(null, "bogus", all), "general");
-    assert.equal(resolveSettingsTab(null, null, all), "general");
-    assert.equal(resolveSettingsTab("thermomix", "backup", ["general", "backup"]), "backup");
-    assert.equal(resolveSettingsTab("thermomix", null, ["general", "backup"]), "general");
-    assert.equal(resolveSettingsTabFromSearch("?tab=thermomix", "general", all), "thermomix");
-    assert.equal(resolveSettingsTabFromSearch("?tab=nope", "backup", all), "backup");
-    assert.equal(resolveSettingsTabFromSearch("", "backup", all), "backup");
+    assert.equal(resolveSettingsTab("backup", all), "backup");
+    assert.equal(resolveSettingsTab(null, all), "general");
+    assert.equal(resolveSettingsTab("bogus", all), "general");
+    assert.equal(resolveSettingsTab("thermomix", ["general", "backup"]), "general");
+    assert.equal(resolveSettingsTab(null, []), "general");
+    assert.equal(resolveSettingsTabFromSearch("?tab=thermomix", all), "thermomix");
+    assert.equal(resolveSettingsTabFromSearch("?tab=backup", all), "backup");
+    assert.equal(resolveSettingsTabFromSearch("?tab=nope", all), "general");
+    assert.equal(resolveSettingsTabFromSearch("", all), "general");
   });
 
-  it("remembers the selected tab and tolerates blocked storage", () => {
-    const storage = memoryStorage();
-    rememberSettingsTab("thermomix", storage);
-    assert.equal(storage.getItem(SETTINGS_TAB_STORAGE_KEY), "thermomix");
-    assert.equal(readRememberedSettingsTab(storage), "thermomix");
-    const blocked = {
-      getItem: () => {
-        throw new Error("blocked");
-      },
-      setItem: () => {
-        throw new Error("blocked");
-      },
-    };
-    assert.equal(readRememberedSettingsTab(blocked), null);
-    assert.doesNotThrow(() => rememberSettingsTab("backup", blocked));
-    assert.equal(readRememberedSettingsTab(null), null);
+  it("ignores any legacy remembered tab stored in the browser", () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const source = [
+      readFileSync(join(here, "./settings-tabs.ts"), "utf8"),
+      readFileSync(join(here, "../pages/SettingsPage.tsx"), "utf8"),
+      readFileSync(join(here, "../components/SettingsTabs.tsx"), "utf8"),
+    ].join("\n");
+    assert.doesNotMatch(source, /ladlelink\.settings\.tab/);
+    assert.doesNotMatch(source, /readRememberedSettingsTab|rememberSettingsTab/);
+    assert.doesNotMatch(source, /localStorage/);
   });
 
   it("moves with arrow keys wrapping, plus Home and End", () => {
@@ -114,8 +94,7 @@ describe("settings tabs", () => {
     const source = readFileSync(join(here, "../pages/SettingsPage.tsx"), "utf8");
     assert.match(source, /useSearchParams/);
     assert.match(source, /replace: true/);
-    assert.match(source, /readRememberedSettingsTab/);
-    assert.match(source, /rememberSettingsTab\(/);
+    assert.doesNotMatch(source, /readRememberedSettingsTab|rememberSettingsTab/);
     const general = source.slice(
       source.indexOf('settingsPanelId("general")'),
       source.indexOf('settingsPanelId("thermomix")')
