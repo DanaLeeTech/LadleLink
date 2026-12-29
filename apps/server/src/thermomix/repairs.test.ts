@@ -2219,4 +2219,202 @@ describe("set_aside_unused warnings and missing source ingredients", () => {
       0
     );
   });
+
+  it("flags tomato paste kept only in ingredientRefs and a note on the mapped sauté step", () => {
+    const recipe: TestRecipe = {
+      title: "Tomato Soup",
+      servings: 4,
+      ingredients: [
+        ing(50, "g", "garlic"),
+        ing(300, "g", "onions"),
+        ing(1, "tbsp", "olive oil"),
+        ing(50, "g", "tomato paste"),
+        ing(2, "can", "tinned tomatoes"),
+        ing(2, "cup", "chicken stock"),
+        ing(1, "tbsp", "sugar"),
+        ing(0, "to_taste", "salt"),
+        ing(0.5, "cup", "thickened cream"),
+        ing(0.333, "cup", "finely grated Parmesan"),
+      ],
+      steps: [
+        "Prepare the vegetables. Peel and finely chop the garlic, and dice the onions.",
+        "Soften the onion and garlic. Heat the oil in a large saucepan over medium heat. Add the onions and cook for 6–8 minutes. Add the garlic and cook for about 1 minute.",
+        "Cook the tomato paste. Stir in the tomato paste and cook for 1–2 minutes.",
+        "Add the tomatoes and stock. Pour in the tinned tomatoes and chicken stock. Stir in the sugar and a little salt.",
+        "Simmer. Bring the soup to a gentle boil, then reduce the heat and simmer uncovered for 20–25 minutes.",
+        "Blend until smooth. Take the saucepan off the heat and blend with a stick blender until smooth.",
+        "Finish with cream and Parmesan. Return the soup to low heat. Stir in the thickened cream and Parmesan until warmed through.",
+        "Serve. Ladle into bowls and add extra Parmesan or a swirl of cream, if you like.",
+      ],
+    };
+    const steps = [
+      step(0, "Peel and finely chop 50 g garlic, and dice 300 g onions.", {
+        techniqueId: "chop_fine",
+        sourceStepIndexes: [0],
+        ingredientRefs: [0, 1],
+      }),
+      step(1, "Add 20 ml olive oil and sauté for 2 min.", {
+        techniqueId: "saute",
+        sourceStepIndexes: [1, 2],
+        ingredientRefs: [1, 0, 2, 3],
+        note: "Sauté onions and garlic, then add tomato paste and cook for 1–2 minutes.",
+      }),
+      step(2, "Add 2 cans tinned tomatoes, 500 ml chicken stock, 17 g sugar and a little salt.", {
+        techniqueId: "simmer",
+        sourceStepIndexes: [3, 4],
+        ingredientRefs: [4, 5, 6, 7],
+      }),
+      step(3, "Blend the soup until smooth.", {
+        techniqueId: "blend_smooth",
+        sourceStepIndexes: [5],
+      }),
+      step(4, "Stir in 125 ml thickened cream and 53 g finely grated Parmesan.", {
+        techniqueId: "mix_combine",
+        sourceStepIndexes: [6],
+        ingredientRefs: [8, 9],
+      }),
+      step(5, "Ladle into bowls and add extra Parmesan or a swirl of cream.", {
+        techniqueId: "manual_offmachine",
+        sourceStepIndexes: [7],
+      }),
+    ];
+    const missing = auditPhysicalPlausibility(recipe, "TM7", steps).filter(
+      (issue) => issue.code === "ingredient_missing"
+    );
+    const paste = missing.find((issue) => /tomato paste/.test(issue.message));
+    assert.ok(paste);
+    assert.equal(paste.stepIndex, 1);
+    assert.equal(
+      paste.message,
+      "Ingredient “tomato paste” from original step 3 is missing from the converted steps."
+    );
+
+    const withSubStep = steps.map((item) =>
+      item.stepIndex === 2
+        ? {
+            ...item,
+            subSteps: [
+              {
+                techniqueId: "simmer" as const,
+                timeSec: 60,
+                text: "Stir in 50 g tomato paste and cook for 1 minute.",
+                flags: [],
+              },
+            ],
+          }
+        : item
+    );
+    assert.equal(
+      auditPhysicalPlausibility(recipe, "TM7", withSubStep).filter(
+        (issue) => issue.code === "ingredient_missing" && /tomato paste/.test(issue.message)
+      ).length,
+      0
+    );
+  });
+
+  it("matches missing-ingredient names by Unicode-aware head noun and plural forms", () => {
+    const recipe: TestRecipe = {
+      title: "Salsa",
+      servings: 2,
+      ingredients: [
+        ing(2, "", "jalapeños"),
+        ing(3, "", "tomatoes"),
+        ing(2, "", "onions"),
+        ing(1, "cup", "basil leaves"),
+        ing(2, "tbsp", "purée"),
+      ],
+      steps: ["Combine the jalapeños, tomatoes, onions, basil leaves and purée."],
+    };
+    const steps = [
+      step(0, "Combine 2 jalapeno, 3 tomato, 2 onion and basil leaf with 2 tbsp puree.", {
+        techniqueId: "mix_combine",
+        sourceStepIndexes: [0],
+      }),
+    ];
+    const missing = auditPhysicalPlausibility(recipe, "TM7", steps).filter(
+      (issue) => issue.code === "ingredient_missing"
+    );
+    assert.equal(missing.length, 0);
+  });
+
+  it("ignores optional, serving and alternative ingredients when reporting missing ingredients", () => {
+    const recipe: TestRecipe = {
+      title: "Toast",
+      servings: 2,
+      ingredients: [
+        ing(2, "", "bread"),
+        ing(1, "", "parsley to serve"),
+        ing(1, "garnish", "chives"),
+        ing(1, "", "butter or oil"),
+        ing(1, "", "sesame seeds (optional)"),
+      ],
+      steps: [
+        "Toast the bread.",
+        "Brush with butter or oil and scatter with sesame seeds (optional).",
+        "Serve with parsley to serve and chives.",
+      ],
+    };
+    const steps = [
+      step(0, "Toast 2 slices bread.", {
+        techniqueId: "manual_offmachine",
+        sourceStepIndexes: [0],
+      }),
+    ];
+    const missing = auditPhysicalPlausibility(recipe, "TM7", steps).filter(
+      (issue) => issue.code === "ingredient_missing"
+    );
+    assert.equal(missing.length, 0);
+  });
+
+  it("treats ingredients carried through a referred intermediate as present", () => {
+    const cases: Array<{
+      name: string;
+      ingredient: Ingredient;
+      sourceSteps: string[];
+      convertedTexts: string[];
+    }> = [
+      {
+        name: "marinated chicken",
+        ingredient: ing(125, "ml", "plain yoghurt"),
+        sourceSteps: ["Combine the yoghurt and chicken.", "Brown the chicken."],
+        convertedTexts: ["Heat the ghee, add the marinated chicken and brown for 3 minutes."],
+      },
+      {
+        name: "the sauce",
+        ingredient: ing(1, "tbsp", "mustard"),
+        sourceSteps: ["Whisk the mustard into the pan.", "Simmer until thick."],
+        convertedTexts: ["Whisk the pan juices.", "Simmer the sauce until thick."],
+      },
+      {
+        name: "the dough",
+        ingredient: ing(7, "g", "yeast"),
+        sourceSteps: ["Mix the yeast with the water.", "Knead to form a dough."],
+        convertedTexts: ["Mix the water.", "Knead the dough for 5 minutes."],
+      },
+      {
+        name: "the stuffing",
+        ingredient: ing(1, "tsp", "sage"),
+        sourceSteps: ["Stir the sage through the breadcrumbs.", "Spoon into the tray."],
+        convertedTexts: ["Stir the breadcrumbs.", "Spoon the stuffing into the tray."],
+      },
+    ];
+    for (const item of cases) {
+      const recipe: TestRecipe = {
+        title: "Test",
+        servings: 2,
+        ingredients: [item.ingredient],
+        steps: item.sourceSteps,
+      };
+      const steps = item.convertedTexts.map((text, index) =>
+        step(index, text, {
+          techniqueId: "mix_combine",
+          sourceStepIndexes: [index],
+        })
+      );
+      const missing = auditPhysicalPlausibility(recipe, "TM7", steps).filter(
+        (issue) => issue.code === "ingredient_missing"
+      );
+      assert.equal(missing.length, 0, item.name);
+    }
+  });
 });

@@ -18902,11 +18902,6 @@
               "code": "varoma_no_water",
               "severity": "warning",
               "message": "Steaming/Varoma step needs water or liquid in the bowl."
-            },
-            {
-              "code": "ingredient_missing",
-              "severity": "warning",
-              "message": "Ingredient “plain yoghurt” from original step 1 is missing from the converted steps."
             }
           ]
         }
@@ -18928,13 +18923,7 @@
             1
           ],
           "text": "Heat 30 g ghee, add the marinated 680 g chicken pieces (without wiping off marinade) and brown or sear for 3 minutes.",
-          "flags": [
-            {
-              "code": "ingredient_missing",
-              "severity": "warning",
-              "message": "Ingredient “plain yoghurt” from original step 1 is missing from the converted steps."
-            }
-          ]
+          "flags": []
         }
       ],
       "TM6": [
@@ -18954,13 +18943,7 @@
             1
           ],
           "text": "Heat 30 g ghee, add the marinated 680 g chicken pieces (without wiping off marinade) and brown or sear for 3 minutes.",
-          "flags": [
-            {
-              "code": "ingredient_missing",
-              "severity": "warning",
-              "message": "Ingredient “plain yoghurt” from original step 1 is missing from the converted steps."
-            }
-          ]
+          "flags": []
         }
       ],
       "TM7": [
@@ -18980,13 +18963,7 @@
             1
           ],
           "text": "Heat 30 g ghee, add the marinated 680 g chicken pieces (without wiping off marinade) and brown or sear for 3 minutes.",
-          "flags": [
-            {
-              "code": "ingredient_missing",
-              "severity": "warning",
-              "message": "Ingredient “plain yoghurt” from original step 1 is missing from the converted steps."
-            }
-          ]
+          "flags": []
         }
       ]
     },

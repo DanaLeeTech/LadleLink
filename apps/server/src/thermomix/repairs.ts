@@ -2614,6 +2614,117 @@ function doughHydration(ingredients: Ingredient[]): number | null {
 // Item 8: physical-plausibility audit
 // ---------------------------------------------------------------------------
 
+const MISSING_INGREDIENT_DESCRIPTORS = new Set([
+  ...REWRITE_STOP_WORDS,
+  "fillet",
+  "fillets",
+  "thigh",
+  "thighs",
+  "breast",
+  "breasts",
+  "wing",
+  "wings",
+  "drumstick",
+  "drumsticks",
+  "tenderloin",
+  "tenderloins",
+]);
+
+const INGREDIENT_STEM_IRREGULAR: Record<string, string> = {
+  leaves: "leaf",
+  loaves: "loaf",
+  halves: "half",
+  knives: "knife",
+  wives: "wife",
+  lives: "life",
+  calves: "calf",
+  shelves: "shelf",
+  wolves: "wolf",
+  potatoes: "potato",
+  tomatoes: "tomato",
+  mangoes: "mango",
+  chillies: "chilli",
+  chilies: "chili",
+  berries: "berry",
+  anchovies: "anchovy",
+};
+
+function ingredientWordStems(word: string): string[] {
+  const folded = normaliseRewriteWord(word);
+  const stems = new Set<string>([folded]);
+  const irregular = INGREDIENT_STEM_IRREGULAR[folded];
+  if (irregular) stems.add(irregular);
+  if (folded.endsWith("ies") && folded.length > 4) {
+    stems.add(`${folded.slice(0, -3)}y`);
+    stems.add(folded.slice(0, -2));
+    stems.add(folded.slice(0, -1));
+  }
+  if (folded.endsWith("ves") && folded.length > 4) {
+    stems.add(`${folded.slice(0, -3)}f`);
+    stems.add(`${folded.slice(0, -3)}fe`);
+  }
+  if (folded.endsWith("es") && folded.length > 3) {
+    stems.add(folded.slice(0, -2));
+    stems.add(folded.slice(0, -1));
+  }
+  if (folded.endsWith("s") && !folded.endsWith("ss")) {
+    stems.add(folded.slice(0, -1));
+  }
+  return [...stems];
+}
+
+function missingIngredientHeadStems(ingredient: Ingredient): string[] {
+  const name = ingredient.name
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/\[[^\]]*\]/g, " ")
+    .split(",")[0]!;
+  const words = (name.match(/\p{L}[\p{L}\p{N}'’-]*/gu) ?? [])
+    .flatMap((word) => word.split(/[-'’]/))
+    .map((word) => word.replace(/[^\p{L}\p{N}]+/gu, ""))
+    .filter(Boolean);
+  const nouns = words.filter(
+    (word) => !MISSING_INGREDIENT_DESCRIPTORS.has(normaliseRewriteWord(word))
+  );
+  const head = nouns.length ? nouns[nouns.length - 1]! : words[words.length - 1];
+  return head ? ingredientWordStems(head) : [];
+}
+
+function textMentionsIngredientHead(text: string, ingredient: Ingredient): boolean {
+  const headStems = missingIngredientHeadStems(ingredient);
+  if (!headStems.length) return false;
+  const textStems = new Set<string>();
+  for (const word of text.match(/\p{L}[\p{L}\p{N}]*/gu) ?? []) {
+    for (const stem of ingredientWordStems(word)) textStems.add(stem);
+  }
+  return headStems.some((stem) => textStems.has(stem));
+}
+
+const INTERMEDIATE_REFERENCE_RE = new RegExp(
+  "\\bmarinad(?:e|ed|ing)\\b|\\b(?:the|this|that|these|those|your|remaining|reserved|prepared|leftover|warm|hot|cold|cooked|raw)\\s+(?:\\p{L}+\\s+){0,2}(?:sauce|dough|stuffing|filling|batter|mixture|marinade|pastry|crust|topping|frosting|icing|ganache|custard|salsa|pesto|dressing|glaze|rub|egg\\s+wash)\\b",
+  "iu"
+);
+
+function ingredientCoveredByIntermediate(
+  sourceStep: number,
+  steps: ThermomixStepSetting[]
+): boolean {
+  const mappedIndex = steps.findIndex((step) =>
+    thermomixSourceStepIndexes(step).includes(sourceStep)
+  );
+  if (mappedIndex < 0) return false;
+  return steps.slice(mappedIndex).some((step, offset) => {
+    const laterSource = Math.max(...thermomixSourceStepIndexes(step)) > sourceStep;
+    if (!laterSource && offset === 0) return false;
+    return [step.text ?? "", ...(step.subSteps ?? []).map((sub) => sub.text ?? "")].some((text) =>
+      INTERMEDIATE_REFERENCE_RE.test(text)
+    );
+  });
+}
+
+function convertedStepTextsForIngredientPresence(step: ThermomixStepSetting): string[] {
+  return [step.text ?? "", ...(step.subSteps ?? []).map((sub) => sub.text ?? "")];
+}
+
 export interface PhysicalIssue {
   stepIndex?: number;
   code: string;
@@ -2912,14 +3023,6 @@ export function auditPhysicalPlausibility(
       });
     }
   }
-  const ingredientFullyMentioned = (text: string, ingredient: Ingredient): boolean => {
-    const tokens = ingredientTokens(ingredient);
-    if (!tokens.length) return false;
-    const lower = text.toLowerCase();
-    return tokens.every((token) =>
-      new RegExp(`\\b${token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i").test(lower)
-    );
-  };
   // Source ingredients that disappeared from every converted step.
   const OPTIONAL_OR_ALTERNATIVE =
     /\b(?:optional|garnish|to\s+serve|to\s+garnish|for\s+serving|if\s+desired)\b|\bor\b|\band\s*\/\s*or\b/i;
@@ -2935,36 +3038,28 @@ export function auditPhysicalPlausibility(
     ) {
       continue;
     }
-    const mentioned = steps.some((step) => {
-      if ((step.ingredientRefs ?? []).includes(ref)) return true;
-      if (ingredientFullyMentioned(step.text ?? "", ingredient)) return true;
-      if (step.note && ingredientFullyMentioned(step.note, ingredient)) return true;
-      return (step.subSteps ?? []).some(
-        (sub) =>
-          ingredientFullyMentioned(sub.text ?? "", ingredient) ||
-          Boolean(sub.note && ingredientFullyMentioned(sub.note, ingredient))
-      );
-    });
+    const mentioned = steps.some((step) =>
+      convertedStepTextsForIngredientPresence(step).some((text) =>
+        textMentionsIngredientHead(text, ingredient)
+      )
+    );
     if (mentioned) continue;
     const sourceStep = recipe.steps.findIndex((source) =>
       source
         .split(/(?<=[.!?])\s+/)
         .some(
           (sentence) =>
-            !SERVING_SENTENCE.test(sentence) && ingredientFullyMentioned(sentence, ingredient)
+            !SERVING_SENTENCE.test(sentence) && textMentionsIngredientHead(sentence, ingredient)
         )
     );
     if (sourceStep < 0) continue;
+    if (ingredientCoveredByIntermediate(sourceStep, steps)) continue;
     const mapped =
       steps.find((step) => thermomixSourceStepIndexes(step).includes(sourceStep)) ?? steps[0];
     if (!mapped) continue;
     // Skip placeholder/empty step text that names no ingredients at all.
-    const mappedText = [
-      mapped.text ?? "",
-      mapped.note ?? "",
-      ...(mapped.subSteps ?? []).map((sub) => sub.text ?? ""),
-    ].join(" ");
-    if (!recipe.ingredients.some((item) => textMentionsIngredient(mappedText, item))) continue;
+    const mappedText = convertedStepTextsForIngredientPresence(mapped).join(" ");
+    if (!recipe.ingredients.some((item) => textMentionsIngredientHead(mappedText, item))) continue;
     if (missingIngredientRefs.has(ref)) continue;
     missingIngredientRefs.add(ref);
     add({

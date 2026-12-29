@@ -384,4 +384,42 @@ describe("Thermomix golden set", () => {
       );
     }
   });
+
+  it("covers yoghurt through marinated chicken and keeps the truly missing butter warning", async () => {
+    const marinated = cases.recipes.find(
+      (item) => item.id === "b22b-b01-marinated-browning-not-manual"
+    );
+    assert.ok(marinated);
+    for (const model of THERMOMIX_MODELS) {
+      const result = await runGoldenMockedCase(marinated, model);
+      const text = result
+        .flatMap((step) => [step.text ?? "", ...(step.subSteps ?? []).map((sub) => sub.text ?? "")])
+        .join(" ");
+      assert.match(text, /marinad/i, `${model} names the marinade`);
+      assert.equal(
+        result.some((step) =>
+          step.flags.some(
+            (flag) => flag.code === "ingredient_missing" && /yoghurt/.test(flag.message)
+          )
+        ),
+        false,
+        `${model} yoghurt covered by marinade`
+      );
+    }
+
+    const risotto = cases.recipes.find((item) => item.id === "b24b-b04-split-risotto");
+    assert.ok(risotto);
+    for (const model of THERMOMIX_MODELS) {
+      const result = await runGoldenMockedCase(risotto, model);
+      const text = result
+        .flatMap((step) => [step.text ?? "", ...(step.subSteps ?? []).map((sub) => sub.text ?? "")])
+        .join(" ");
+      assert.doesNotMatch(text, /butter/i, `${model} butter is absent from converted text`);
+      const butterFlag = result
+        .flatMap((step) => step.flags)
+        .find((flag) => flag.code === "ingredient_missing" && /butter/.test(flag.message));
+      assert.ok(butterFlag, `${model} keeps the butter warning`);
+      assert.match(butterFlag.message, /from original step 3/);
+    }
+  });
 });
