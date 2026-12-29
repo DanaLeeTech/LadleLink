@@ -67,6 +67,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Settings: **Default dry unit** and **Default wet unit** now offer **None (as entered)**. With it selected, ingredients of that kind show in the unit the recipe was entered with, with no preferred-unit or region conversion, while scaling still works. New setups default to None for both; existing saved settings keep their chosen units.
 - Settings: **Default wet unit** now offers **grams (g)**. When selected, wet ingredients show in grams using their known density, or 1 ml = 1 g when no density is known; dry units and the Thermomix view are unchanged.
 - The Thermomix view shows an estimated bowl volume beside the portion slider, for example "About 1.6 L in the bowl". It updates as the portions change and appears only in the Thermomix view, including Thermomix cooking mode. If the estimate is over the selected model's bowl maximum, a warning suggests fewer portions or cooking in batches.
 

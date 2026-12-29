@@ -10,6 +10,8 @@ import {
   legacyPrefsForRegion,
   needsRegionMigration,
   normaliseMeasurementPrefs,
+  normaliseStoredMeasurementPrefs,
+  oldUnitDefaultsForMissingFields,
 } from "@ladlelink/units";
 import type { DataSourceMode, DockerConfig, RecipeConflict } from "./repository";
 
@@ -104,8 +106,8 @@ export async function saveSyncMeta(meta: SyncMeta): Promise<void> {
 
 export async function loadMeasurementPrefs(): Promise<MeasurementPrefs> {
   const raw = await getSetting<unknown>("measurement", null);
-  const prefs = normaliseMeasurementPrefs(raw);
-  // Once on load: older browser storage gets its region fields written back.
+  const prefs = normaliseStoredMeasurementPrefs(raw);
+  // Once on load: a fresh setup and older browser storage get their fields written back.
   if (raw == null || needsRegionMigration(raw)) {
     await setSetting("measurement", prefs);
   }
@@ -113,11 +115,15 @@ export async function loadMeasurementPrefs(): Promise<MeasurementPrefs> {
 }
 
 export async function saveMeasurementPrefs(prefs: MeasurementPrefs): Promise<MeasurementPrefs> {
-  const current = normaliseMeasurementPrefs(await getSetting<unknown>("measurement", null));
+  const current = normaliseStoredMeasurementPrefs(await getSetting<unknown>("measurement", null));
   const incoming = (
     prefs && typeof prefs === "object" ? prefs : {}
   ) as Partial<MeasurementPrefs>;
-  const merged: Partial<MeasurementPrefs> = { ...current, ...incoming };
+  const merged: Partial<MeasurementPrefs> = {
+    ...current,
+    ...incoming,
+    ...oldUnitDefaultsForMissingFields(current, incoming),
+  };
   if (!isMeasurementRegion(incoming.displayRegion)) {
     const legacy = { ...merged, displayRegion: undefined };
     delete legacy.displayRegion;

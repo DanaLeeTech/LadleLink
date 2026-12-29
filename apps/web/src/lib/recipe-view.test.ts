@@ -618,3 +618,134 @@ describe("grams as the default wet unit", () => {
     assert.deepEqual(after, before);
   });
 });
+
+describe("None (as entered) default dry and wet units", () => {
+  const mixed = recipeWith("us", [
+    { quantity: 2, unit: "cup", name: "plain flour" },
+    { quantity: 1, unit: "cup", name: "milk" },
+    { quantity: 1, quantityMax: 2, unit: "tbsp", name: "olive oil" },
+    { quantity: 100, unit: "g", name: "sugar" },
+    { quantity: 1, unit: "oz", name: "dark chocolate" },
+  ]);
+  const bothNone: MeasurementPrefs = {
+    ...danaPrefs,
+    dryPreferredUnit: "none",
+    wetPreferredUnit: "none",
+  };
+  const wetNoneDryG: MeasurementPrefs = { ...danaPrefs, wetPreferredUnit: "none" };
+  const wetMlDryNone: MeasurementPrefs = { ...danaPrefs, dryPreferredUnit: "none" };
+
+  it("keeps entered units and amounts with both none, without region conversion", () => {
+    const result = viewIngredients(mixed, bothNone, 4);
+    assert.deepEqual(
+      result.map((ing) => [ing.unit, ing.quantity, ing.quantityMax, ing.displayQuantity]),
+      [
+        ["cup", 2, undefined, "2"],
+        ["cup", 1, undefined, "1"],
+        ["tbsp", 1, 2, "1-2"],
+        ["g", 100, undefined, "100"],
+        ["oz", 1, undefined, "1"],
+      ]
+    );
+  });
+
+  it("handles wet none with dry g independently", () => {
+    const [flour, milk, oil, sugar, chocolate] = viewIngredients(mixed, wetNoneDryG, 4);
+    assert.equal(flour?.unit, "g");
+    assert.equal(flour?.quantity, 250);
+    assert.deepEqual([milk?.unit, milk?.quantity], ["cup", 1]);
+    assert.deepEqual([oil?.unit, oil?.quantity, oil?.quantityMax], ["tbsp", 1, 2]);
+    assert.deepEqual([sugar?.unit, sugar?.quantity], ["g", 100]);
+    assert.equal(chocolate?.unit, "g");
+  });
+
+  it("handles wet ml with dry none independently", () => {
+    const [flour, milk, oil, sugar, chocolate] = viewIngredients(mixed, wetMlDryNone, 4);
+    assert.deepEqual([flour?.unit, flour?.quantity], ["cup", 2]);
+    assert.deepEqual([milk?.unit, milk?.quantity], ["ml", 240]);
+    assert.equal(oil?.unit, "ml");
+    assert.deepEqual([sugar?.unit, sugar?.quantity], ["g", 100]);
+    assert.deepEqual([chocolate?.unit, chocolate?.quantity], ["oz", 1]);
+  });
+
+  it("scales amounts in entered units with none", () => {
+    const doubled = viewIngredients(mixed, bothNone, 8);
+    assert.deepEqual(
+      doubled
+        .slice(0, 3)
+        .map((ing) => [ing.unit, ing.quantity, ing.quantityMax, ing.displayQuantity]),
+      [
+        ["cup", 4, undefined, "4"],
+        ["cup", 2, undefined, "2"],
+        ["tbsp", 2, 4, "2-4"],
+      ]
+    );
+  });
+
+  it("keeps fractions and ranges as entered", () => {
+    const recipe = recipeWith("us", [
+      { quantity: 0.5, unit: "cup", name: "milk" },
+      { quantity: 2, quantityMax: 3, unit: "tbsp", name: "olive oil" },
+      { quantity: 2, unit: "", name: "eggs" },
+      { quantity: 1, unit: "pinch", name: "salt" },
+      { quantity: 1, unit: "cup", name: "broccoli", kind: "other" },
+    ]);
+    const result = viewIngredients(recipe, bothNone, 4);
+    assert.deepEqual(
+      result.map((ing) => [ing.unit, ing.quantity, ing.quantityMax ?? null, ing.displayQuantity]),
+      [
+        ["cup", 0.5, null, "½"],
+        ["tbsp", 2, 3, "2-3"],
+        ["", 2, null, "2"],
+        ["pinch", 1, null, "1"],
+        ["cup", 1, null, "1"],
+      ]
+    );
+  });
+
+  it("keeps per-row picks, saved display units and Show original working", () => {
+    const recipe = recipeWith("us", [
+      { quantity: 1, unit: "cup", name: "plain flour" },
+      { quantity: 1, unit: "cup", name: "plain flour", displayUnit: "ml" },
+    ]);
+    const chosen = viewIngredients(recipe, bothNone, 4, { unitOverrides: { 0: "ml" } });
+    assert.deepEqual(
+      chosen.map((ing) => [ing.unit, ing.quantity]),
+      [
+        ["ml", 240],
+        ["ml", 240],
+      ]
+    );
+    const original = viewIngredients(recipe, bothNone, 4, { showOriginal: true });
+    assert.deepEqual(
+      original.map((ing) => [ing.unit, ing.displayQuantity]),
+      [
+        ["cup", "1"],
+        ["cup", "1"],
+      ]
+    );
+  });
+
+  it("switching back to g/ml restores exactly the previous display", () => {
+    const before = viewIngredients(mixed, danaPrefs, 4);
+    const none = viewIngredients(mixed, bothNone, 4);
+    assert.notDeepEqual(none, before);
+    const after = viewIngredients(mixed, danaPrefs, 4);
+    assert.deepEqual(after, before);
+  });
+
+  it("keeps grams for wet working while dry is none", () => {
+    const recipe = recipeWith("us", [
+      { quantity: 2, unit: "cup", name: "plain flour" },
+      { quantity: 1, unit: "cup", name: "water" },
+    ]);
+    const prefs: MeasurementPrefs = {
+      ...danaPrefs,
+      dryPreferredUnit: "none",
+      wetPreferredUnit: "g",
+    };
+    const [flour, water] = viewIngredients(recipe, prefs, 4);
+    assert.deepEqual([flour?.unit, flour?.quantity], ["cup", 2]);
+    assert.deepEqual([water?.unit, water?.quantity], ["g", 240]);
+  });
+});

@@ -356,10 +356,16 @@ export function formatStepMeasurement(
   options: StepMeasurementDisplayOptions = {}
 ): StepMeasurementDisplay {
   const rawPrefs = options.prefs ?? DEFAULT_MEASUREMENT_PREFS;
-  const prefs =
-    canonicalizeUnit(rawPrefs.wetPreferredUnit) === "g"
-      ? { ...rawPrefs, wetPreferredUnit: "ml" as const }
-      : rawPrefs;
+  const wetUnit = canonicalizeUnit(rawPrefs.wetPreferredUnit);
+  const prefs = {
+    ...rawPrefs,
+    dryPreferredUnit:
+      canonicalizeUnit(rawPrefs.dryPreferredUnit) === "none"
+        ? ("g" as const)
+        : rawPrefs.dryPreferredUnit,
+    wetPreferredUnit:
+      wetUnit === "g" || wetUnit === "none" ? ("ml" as const) : rawPrefs.wetPreferredUnit,
+  };
   const factor =
     Number.isFinite(options.scaleFactor) && (options.scaleFactor ?? 0) > 0
       ? (options.scaleFactor as number)

@@ -14,6 +14,8 @@ import {
   legacyPrefsForRegion,
   mlPerUnitInRegion,
   normaliseMeasurementPrefs,
+  normaliseStoredMeasurementPrefs,
+  oldUnitDefaultsForMissingFields,
   regionHint,
   roundQuantity,
 } from "./index.js";
@@ -100,13 +102,49 @@ describe("display and default regions", () => {
     expect(kept.defaultRecipeRegion).toBe("uk");
   });
 
-  it("keeps every wet default, accepts grams, and falls back to ml for missing or invalid values", () => {
-    for (const wet of ["ml", "l", "cup", "fl_oz", "tbsp", "tsp", "g"] as const) {
+  it("keeps every wet default, accepts grams and none, and falls back to ml for missing or invalid values", () => {
+    for (const wet of ["none", "ml", "l", "cup", "fl_oz", "tbsp", "tsp", "g"] as const) {
       expect(normaliseMeasurementPrefs({ wetPreferredUnit: wet }).wetPreferredUnit).toBe(wet);
     }
     expect(normaliseMeasurementPrefs({}).wetPreferredUnit).toBe("ml");
     expect(normaliseMeasurementPrefs({ wetPreferredUnit: "" }).wetPreferredUnit).toBe("ml");
     expect(normaliseMeasurementPrefs({ wetPreferredUnit: "banana" }).wetPreferredUnit).toBe("ml");
+    expect(normaliseMeasurementPrefs({ dryPreferredUnit: "none" }).dryPreferredUnit).toBe("none");
+    expect(normaliseMeasurementPrefs({}).dryPreferredUnit).toBe("g");
+    expect(normaliseMeasurementPrefs({ dryPreferredUnit: "" }).dryPreferredUnit).toBe("g");
+    expect(normaliseMeasurementPrefs({ dryPreferredUnit: "banana" }).dryPreferredUnit).toBe("g");
+  });
+
+  it("gives fresh setups none for dry and wet, while old saved prefs keep g/ml", () => {
+    const fresh = normaliseStoredMeasurementPrefs(null);
+    expect(fresh.dryPreferredUnit).toBe("none");
+    expect(fresh.wetPreferredUnit).toBe("none");
+    expect(normaliseStoredMeasurementPrefs(fresh)).toMatchObject({
+      dryPreferredUnit: "none",
+      wetPreferredUnit: "none",
+    });
+    expect(normaliseStoredMeasurementPrefs({})).toMatchObject({
+      dryPreferredUnit: "g",
+      wetPreferredUnit: "ml",
+    });
+    expect(normaliseStoredMeasurementPrefs({ dryPreferredUnit: "oz" })).toMatchObject({
+      dryPreferredUnit: "oz",
+      wetPreferredUnit: "ml",
+    });
+    expect(normaliseStoredMeasurementPrefs({ wetPreferredUnit: "g" })).toMatchObject({
+      dryPreferredUnit: "g",
+      wetPreferredUnit: "g",
+    });
+    expect(oldUnitDefaultsForMissingFields(fresh, { cupStandard: "metric" })).toEqual({
+      dryPreferredUnit: "g",
+      wetPreferredUnit: "ml",
+    });
+    expect(oldUnitDefaultsForMissingFields(fresh, { dryPreferredUnit: "none" })).toEqual({
+      wetPreferredUnit: "ml",
+    });
+    expect(
+      oldUnitDefaultsForMissingFields({ ...DEFAULT_MEASUREMENT_PREFS, dryPreferredUnit: "oz" }, {})
+    ).toEqual({});
   });
 
   it("builds option labels and hints from the region table", () => {

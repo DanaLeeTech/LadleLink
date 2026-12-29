@@ -57,11 +57,15 @@ function stableStringify(value: unknown): string {
 /** Effective unit preference: changing any of these changes the converted step amounts. */
 export function thermomixMeasurementKey(prefs?: Partial<MeasurementPrefs> | null): string {
   const normalised = normaliseMeasurementPrefs(prefs ?? DEFAULT_MEASUREMENT_PREFS);
-  const wetPreferredUnit =
-    canonicalizeUnit(normalised.wetPreferredUnit) === "g" ? "ml" : normalised.wetPreferredUnit;
+  const dryPreferredUnit =
+    canonicalizeUnit(normalised.dryPreferredUnit) === "none"
+      ? "g"
+      : canonicalizeUnit(normalised.dryPreferredUnit);
+  const wetCanonical = canonicalizeUnit(normalised.wetPreferredUnit);
+  const wetPreferredUnit = wetCanonical === "g" || wetCanonical === "none" ? "ml" : wetCanonical;
   return [
     displayRegionFor(normalised),
-    normalised.dryPreferredUnit,
+    dryPreferredUnit,
     wetPreferredUnit,
     normalised.massSystem,
     normalised.volumeSystem,

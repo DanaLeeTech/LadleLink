@@ -1,5 +1,5 @@
 import type { MeasurementPrefs, MeasurementRegion } from "@ladlelink/types";
-import { DEFAULT_MEASUREMENT_PREFS } from "@ladlelink/types";
+import { DEFAULT_MEASUREMENT_PREFS, FRESH_MEASUREMENT_PREFS } from "@ladlelink/types";
 import { canonicalizeUnit } from "./cups.js";
 
 export interface RegionSizes {
@@ -230,7 +230,14 @@ export function isCupStandard(value: unknown): value is MeasurementPrefs["cupSta
   return value === "metric" || value === "us";
 }
 
-const WET_PREFERRED_UNITS = new Set(["ml", "l", "cup", "fl_oz", "tbsp", "tsp", "g"]);
+const DRY_PREFERRED_UNITS = new Set(["g", "kg", "oz", "lb", "cup", "none"]);
+const WET_PREFERRED_UNITS = new Set(["ml", "l", "cup", "fl_oz", "tbsp", "tsp", "g", "none"]);
+
+export const AS_ENTERED_UNIT = "none";
+
+export function isAsEnteredUnit(value: unknown): boolean {
+  return typeof value === "string" && canonicalizeUnit(value) === AS_ENTERED_UNIT;
+}
 
 /**
  * Merge stored/imported prefs with defaults, derive the new region fields when
@@ -249,7 +256,10 @@ export function normaliseMeasurementPrefs(raw: unknown): MeasurementPrefs {
   if (prefs.volumeSystem !== "metric" && prefs.volumeSystem !== "customary") {
     prefs.volumeSystem = "metric";
   }
-  if (typeof prefs.dryPreferredUnit !== "string" || !prefs.dryPreferredUnit) {
+  if (
+    typeof prefs.dryPreferredUnit !== "string" ||
+    !DRY_PREFERRED_UNITS.has(canonicalizeUnit(prefs.dryPreferredUnit))
+  ) {
     prefs.dryPreferredUnit = "g";
   }
   if (
@@ -273,6 +283,26 @@ export function normaliseMeasurementPrefs(raw: unknown): MeasurementPrefs {
     ? input.defaultRecipeRegion
     : prefs.displayRegion;
   return prefs;
+}
+
+/** No saved settings yet means a fresh setup (none); saved old settings keep g/ml. */
+export function normaliseStoredMeasurementPrefs(raw: unknown): MeasurementPrefs {
+  return normaliseMeasurementPrefs(raw == null ? FRESH_MEASUREMENT_PREFS : raw);
+}
+
+/** Old payloads missing dry/wet fields must still land on g/ml, never fresh none. */
+export function oldUnitDefaultsForMissingFields(
+  current: Partial<MeasurementPrefs>,
+  incoming: Partial<MeasurementPrefs>
+): Partial<MeasurementPrefs> {
+  const patch: Partial<MeasurementPrefs> = {};
+  if (incoming.dryPreferredUnit === undefined && isAsEnteredUnit(current.dryPreferredUnit)) {
+    patch.dryPreferredUnit = "g";
+  }
+  if (incoming.wetPreferredUnit === undefined && isAsEnteredUnit(current.wetPreferredUnit)) {
+    patch.wetPreferredUnit = "ml";
+  }
+  return patch;
 }
 
 /** True when stored raw prefs still need the region fields written back. */

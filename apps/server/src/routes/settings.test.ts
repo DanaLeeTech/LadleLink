@@ -185,13 +185,18 @@ describe("GET/PUT /api/settings/card-themes", () => {
 });
 
 describe("GET/PUT /api/settings/measurement", () => {
-  it("defaults wet unit to ml and saves/loads grams and every existing wet option", async () => {
+  it("defaults fresh settings to none and saves/loads grams, none and every existing wet option", async () => {
     await withSettingsServer(undefined, async ({ baseUrl }) => {
       const initial = await fetch(`${baseUrl}/api/settings/measurement`);
       assert.equal(initial.status, 200);
-      assert.equal(((await initial.json()) as { wetPreferredUnit: string }).wetPreferredUnit, "ml");
+      const fresh = (await initial.json()) as {
+        dryPreferredUnit: string;
+        wetPreferredUnit: string;
+      };
+      assert.equal(fresh.dryPreferredUnit, "none");
+      assert.equal(fresh.wetPreferredUnit, "none");
 
-      for (const wet of ["g", "ml", "l", "cup", "fl_oz", "tbsp", "tsp"]) {
+      for (const wet of ["none", "g", "ml", "l", "cup", "fl_oz", "tbsp", "tsp"]) {
         const put = await fetch(`${baseUrl}/api/settings/measurement`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -246,6 +251,29 @@ describe("GET/PUT /api/settings/measurement", () => {
       assert.equal(put.status, 200);
       assert.equal(((await put.json()) as { wetPreferredUnit: string }).wetPreferredUnit, "ml");
       assert.equal(store.getMeasurementPrefs().wetPreferredUnit, "ml");
+      assert.equal(store.getMeasurementPrefs().dryPreferredUnit, "g");
+    });
+  });
+
+  it("saves and loads None (as entered) for both units", async () => {
+    await withSettingsServer(undefined, async ({ baseUrl }) => {
+      const put = await fetch(`${baseUrl}/api/settings/measurement`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dryPreferredUnit: "none", wetPreferredUnit: "none" }),
+      });
+      assert.equal(put.status, 200);
+      const saved = (await put.json()) as {
+        dryPreferredUnit: string;
+        wetPreferredUnit: string;
+      };
+      assert.deepEqual([saved.dryPreferredUnit, saved.wetPreferredUnit], ["none", "none"]);
+      const loaded = await fetch(`${baseUrl}/api/settings/measurement`);
+      const again = (await loaded.json()) as {
+        dryPreferredUnit: string;
+        wetPreferredUnit: string;
+      };
+      assert.deepEqual([again.dryPreferredUnit, again.wetPreferredUnit], ["none", "none"]);
     });
   });
 });

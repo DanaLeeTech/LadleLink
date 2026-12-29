@@ -74,12 +74,13 @@ describe("settings and display region defaults", () => {
     assert.doesNotMatch(source, /australianMeasures/);
   });
 
-  it("offers grams as a Default wet unit option and leaves the other pickers alone", () => {
+  it("offers None (as entered), grams and every other default unit option", () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const source = readFileSync(join(here, "../pages/SettingsPage.tsx"), "utf8");
     const wetStart = source.indexOf('id="wetPreferredUnit"');
     const wetSelect = source.slice(wetStart, source.indexOf("</select>", wetStart));
     for (const option of [
+      ["none", "None (as entered)"],
       ["ml", "ml"],
       ["l", "l"],
       ["cup", "cup"],
@@ -90,12 +91,22 @@ describe("settings and display region defaults", () => {
     ]) {
       assert.ok(wetSelect.includes(`<option value="${option[0]}">${option[1]}</option>`));
     }
-    assert.equal((wetSelect.match(/<option /g) ?? []).length, 7);
+    assert.equal((wetSelect.match(/<option /g) ?? []).length, 8);
     const dryStart = source.indexOf('id="dryPreferredUnit"');
     const drySelect = source.slice(dryStart, source.indexOf("</select>", dryStart));
     assert.deepEqual(
-      [...drySelect.matchAll(/<option value="([^"]+)">/g)].map((match) => match[1]),
-      ["g", "kg", "oz", "lb", "cup"]
+      [...drySelect.matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g)].map((match) => [
+        match[1],
+        match[2],
+      ]),
+      [
+        ["none", "None (as entered)"],
+        ["g", "g"],
+        ["kg", "kg"],
+        ["oz", "oz"],
+        ["lb", "lb"],
+        ["cup", "cup"],
+      ]
     );
   });
 });

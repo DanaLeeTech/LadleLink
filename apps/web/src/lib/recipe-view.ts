@@ -4,6 +4,7 @@ import {
   convertIngredientsForRegion,
   defaultRecipeRegionFor,
   displayRegionFor,
+  isAsEnteredIngredient,
   isMeasurementRegion,
 } from "@ladlelink/units";
 
@@ -48,9 +49,17 @@ export function viewIngredients(
 ): ScaledIngredient[] {
   const { displayRegion, recipeRegion, regionDiffers } = recipeRegionView(recipe, prefs);
   const showingOriginal = regionDiffers && Boolean(options.showOriginal);
+  const preserve = recipe.ingredients.map(
+    (ing, index) =>
+      options.unitOverrides?.[index] === undefined &&
+      !ing.displayUnit &&
+      isAsEnteredIngredient(ing, prefs)
+  );
   const regionIngredients =
     regionDiffers && !showingOriginal
-      ? convertIngredientsForRegion(recipe.ingredients, recipeRegion, displayRegion, prefs)
+      ? convertIngredientsForRegion(recipe.ingredients, recipeRegion, displayRegion, prefs, {
+          preserve,
+        })
       : recipe.ingredients;
   const scaled = scaleRecipeIngredients(regionIngredients, recipe.servings, targetServings, {
     prefs,

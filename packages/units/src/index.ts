@@ -13,7 +13,7 @@ import { lookupDensity, resolveDensity } from "./density.js";
 import { formatQuantity, roundQuantity } from "./format.js";
 import { formatQuantityRange } from "./format-range.js";
 import { resolvePieceGrams } from "./piece-weights.js";
-import { displayRegionFor, mlPerUnitInRegion } from "./regions.js";
+import { displayRegionFor, isAsEnteredUnit, mlPerUnitInRegion } from "./regions.js";
 
 export {
   canonicalizeUnit,
@@ -42,6 +42,10 @@ export {
   legacyPrefsForRegion,
   regionHint,
   normaliseMeasurementPrefs,
+  normaliseStoredMeasurementPrefs,
+  oldUnitDefaultsForMissingFields,
+  isAsEnteredUnit,
+  AS_ENTERED_UNIT,
   needsRegionMigration,
 } from "./regions.js";
 export {
@@ -194,12 +198,39 @@ export function preferredUnitFor(
   const family = unitFamily(ingredient.unit);
   if (family !== "volume" && family !== "mass") return current;
   const kind = defaultUnitKind(ingredient);
-  if (kind === "dry") return canonicalizeUnit(prefs.dryPreferredUnit);
-  if (kind === "wet") return canonicalizeUnit(prefs.wetPreferredUnit);
+  if (kind === "dry") {
+    return isAsEnteredUnit(prefs.dryPreferredUnit)
+      ? current
+      : canonicalizeUnit(prefs.dryPreferredUnit);
+  }
+  if (kind === "wet") {
+    return isAsEnteredUnit(prefs.wetPreferredUnit)
+      ? current
+      : canonicalizeUnit(prefs.wetPreferredUnit);
+  }
   // Mass amounts are weighed whatever the ingredient kind (for example produce such as
   // broccoli is catalogued as "other"), so follow the preferred dry/mass unit.
-  if (family === "mass") return canonicalizeUnit(prefs.dryPreferredUnit);
+  if (family === "mass") {
+    return isAsEnteredUnit(prefs.dryPreferredUnit)
+      ? current
+      : canonicalizeUnit(prefs.dryPreferredUnit);
+  }
   return current;
+}
+
+/** True when the selected default shows this ingredient in its entered unit and size. */
+export function isAsEnteredIngredient(
+  ingredient: Ingredient,
+  prefs: MeasurementPrefs = DEFAULT_MEASUREMENT_PREFS
+): boolean {
+  if (ingredient.displayUnit) return false;
+  const family = unitFamily(ingredient.unit);
+  if (family !== "volume" && family !== "mass") return false;
+  const kind = defaultUnitKind(ingredient);
+  if (kind === "dry") return isAsEnteredUnit(prefs.dryPreferredUnit);
+  if (kind === "wet") return isAsEnteredUnit(prefs.wetPreferredUnit);
+  if (family === "mass") return isAsEnteredUnit(prefs.dryPreferredUnit);
+  return isAsEnteredUnit(prefs.dryPreferredUnit) && isAsEnteredUnit(prefs.wetPreferredUnit);
 }
 
 function withRange(

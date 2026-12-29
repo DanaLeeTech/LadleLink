@@ -773,3 +773,93 @@ describe("recipe list order by date added", () => {
     }
   });
 });
+
+describe("None (as entered) measurement defaults", () => {
+  it("defaults a fresh database to none for dry and wet and keeps it after a restart", () => {
+    const dataDir = tempDir();
+    const paths = resolvePaths(dataDir);
+    const firstDb = openDatabase(paths.dbPath);
+    const first = new RecipeStore(firstDb, paths.photosDir);
+    assert.deepEqual(
+      [first.getMeasurementPrefs().dryPreferredUnit, first.getMeasurementPrefs().wetPreferredUnit],
+      ["none", "none"]
+    );
+    firstDb.close();
+
+    const secondDb = openDatabase(paths.dbPath);
+    const second = new RecipeStore(secondDb, paths.photosDir);
+    assert.deepEqual(
+      [
+        second.getMeasurementPrefs().dryPreferredUnit,
+        second.getMeasurementPrefs().wetPreferredUnit,
+      ],
+      ["none", "none"]
+    );
+    secondDb.close();
+  });
+
+  it("keeps existing saved g/ml settings across a restart and every existing option", () => {
+    const dataDir = tempDir();
+    const paths = resolvePaths(dataDir);
+    const firstDb = openDatabase(paths.dbPath);
+    const first = new RecipeStore(firstDb, paths.photosDir);
+    first.setMeasurementPrefs({
+      ...DEFAULT_MEASUREMENT_PREFS,
+      dryPreferredUnit: "oz",
+      wetPreferredUnit: "cup",
+    });
+    firstDb.close();
+
+    const secondDb = openDatabase(paths.dbPath);
+    const second = new RecipeStore(secondDb, paths.photosDir);
+    assert.equal(second.getMeasurementPrefs().dryPreferredUnit, "oz");
+    assert.equal(second.getMeasurementPrefs().wetPreferredUnit, "cup");
+    secondDb.close();
+  });
+
+  it("loads old stored settings without dry/wet fields as g/ml, not none", () => {
+    const dataDir = tempDir();
+    const paths = resolvePaths(dataDir);
+    const db = openDatabase(paths.dbPath);
+    db.prepare("UPDATE settings SET value = ? WHERE key = 'measurement'").run(
+      JSON.stringify({
+        cupStandard: "metric",
+        australianMeasures: true,
+        massSystem: "metric",
+        volumeSystem: "metric",
+        displayRegion: "au",
+        defaultRecipeRegion: "au",
+      })
+    );
+    db.close();
+
+    const reopened = openDatabase(paths.dbPath);
+    const store = new RecipeStore(reopened, paths.photosDir);
+    assert.equal(store.getMeasurementPrefs().dryPreferredUnit, "g");
+    assert.equal(store.getMeasurementPrefs().wetPreferredUnit, "ml");
+    reopened.close();
+  });
+
+  it("keeps old backup settings without dry/wet fields as g/ml, not fresh none", () => {
+    const { store } = makeNewStore();
+    assert.equal(store.getMeasurementPrefs().dryPreferredUnit, "none");
+    store.importAll({
+      version: 1,
+      exportedAt: "2026-01-01T00:00:00.000Z",
+      recipes: [],
+      settings: { measurement: { cupStandard: "metric", massSystem: "metric" } as never },
+    });
+    assert.equal(store.getMeasurementPrefs().dryPreferredUnit, "g");
+    assert.equal(store.getMeasurementPrefs().wetPreferredUnit, "ml");
+    const saved = store.setMeasurementPrefs({
+      ...DEFAULT_MEASUREMENT_PREFS,
+      dryPreferredUnit: "none",
+      wetPreferredUnit: "none",
+    });
+    assert.deepEqual([saved.dryPreferredUnit, saved.wetPreferredUnit], ["none", "none"]);
+    assert.deepEqual(
+      [store.getMeasurementPrefs().dryPreferredUnit, store.getMeasurementPrefs().wetPreferredUnit],
+      ["none", "none"]
+    );
+  });
+});

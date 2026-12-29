@@ -261,6 +261,13 @@ export const DEFAULT_MEASUREMENT_PREFS: MeasurementPrefs = {
   volumeSystem: "metric",
 };
 
+/** Brand-new setups with no saved measurement settings show amounts as entered. */
+export const FRESH_MEASUREMENT_PREFS: MeasurementPrefs = {
+  ...DEFAULT_MEASUREMENT_PREFS,
+  dryPreferredUnit: "none",
+  wetPreferredUnit: "none",
+};
+
 export interface ConvertResult {
   quantity: number;
   quantityMax?: number;

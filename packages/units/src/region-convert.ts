@@ -99,10 +99,12 @@ export function convertIngredientsForRegion(
   ingredients: Ingredient[],
   fromRegion: MeasurementRegion,
   toRegion: MeasurementRegion,
-  prefs: MeasurementPrefs = DEFAULT_MEASUREMENT_PREFS
+  prefs: MeasurementPrefs = DEFAULT_MEASUREMENT_PREFS,
+  options: { preserve?: boolean[] } = {}
 ): Ingredient[] {
   if (fromRegion === toRegion) return ingredients;
-  return ingredients.map((ing) => {
+  return ingredients.map((ing, index) => {
+    if (options.preserve?.[index]) return ing;
     const first = convertValue(ing.quantity, ing, fromRegion, toRegion, prefs);
     if (!first) return ing;
     const next: Ingredient = {

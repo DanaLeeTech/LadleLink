@@ -195,6 +195,39 @@ describe("formatStepMeasurement", () => {
       }).unit,
       "ml"
     );
+
+    const none: MeasurementPrefs = {
+      ...DEFAULT_MEASUREMENT_PREFS,
+      dryPreferredUnit: "none",
+      wetPreferredUnit: "none",
+    };
+    const nonePrefs: MeasurementPrefs = {
+      ...DEFAULT_MEASUREMENT_PREFS,
+      dryPreferredUnit: "g",
+      wetPreferredUnit: "ml",
+    };
+    const flourStep = parseStepMeasurements("Add 1 cup flour.")[0]!;
+    const oilStep = parseStepMeasurements("Add 1 tbsp olive oil.")[0]!;
+    assert.deepEqual(
+      formatStepMeasurement(flourStep, {
+        prefs: none,
+        ingredients: [ing("plain flour", 1, "cup")],
+      }),
+      formatStepMeasurement(flourStep, {
+        prefs: nonePrefs,
+        ingredients: [ing("plain flour", 1, "cup")],
+      })
+    );
+    assert.deepEqual(
+      formatStepMeasurement(oilStep, {
+        prefs: none,
+        ingredients: [ing("olive oil", 1, "tbsp")],
+      }),
+      formatStepMeasurement(oilStep, {
+        prefs: nonePrefs,
+        ingredients: [ing("olive oil", 1, "tbsp")],
+      })
+    );
   });
 
   it("converts to a chosen unit and updates the number", () => {

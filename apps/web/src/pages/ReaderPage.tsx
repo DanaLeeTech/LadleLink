@@ -335,11 +335,18 @@ export function ReaderPage() {
     });
   }, [recipe, servings, prefs, unitOverrides, sizeOverrides, regionDiffers, showOriginal]);
   const displayScaled = useMemo(() => {
-    if (!recipe || !thermomixView || canonicalizeUnit(prefs.wetPreferredUnit) !== "g") {
-      return scaled;
-    }
+    if (!recipe || !thermomixView) return scaled;
+    const dryUnit = canonicalizeUnit(prefs.dryPreferredUnit);
+    const wetUnit = canonicalizeUnit(prefs.wetPreferredUnit);
+    if (dryUnit !== "none" && wetUnit !== "g" && wetUnit !== "none") return scaled;
     const activeServings = isValidServings(servings) ? servings : recipe.servings;
-    return viewIngredients(recipe, { ...prefs, wetPreferredUnit: "ml" }, activeServings, {
+    const thermomixPrefs = {
+      ...prefs,
+      dryPreferredUnit: dryUnit === "none" ? ("g" as const) : prefs.dryPreferredUnit,
+      wetPreferredUnit:
+        wetUnit === "g" || wetUnit === "none" ? ("ml" as const) : prefs.wetPreferredUnit,
+    };
+    return viewIngredients(recipe, thermomixPrefs, activeServings, {
       unitOverrides,
       sizeOverrides,
       showOriginal: regionDiffers && showOriginal,

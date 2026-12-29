@@ -26,7 +26,11 @@ import {
   THERMOMIX_REVIEWER_AI_KEY_SETTING,
   THERMOMIX_SETTINGS_KEY,
 } from "../thermomix/settings.js";
-import { DEFAULT_MEASUREMENT_PREFS, validateCardThemes } from "@ladlelink/types";
+import {
+  DEFAULT_MEASUREMENT_PREFS,
+  FRESH_MEASUREMENT_PREFS,
+  validateCardThemes,
+} from "@ladlelink/types";
 import { photoCoverFields, resolveInputPhotos, resolveStoredPhotos } from "@ladlelink/types";
 import {
   defaultRecipeRegionFor,
@@ -35,7 +39,9 @@ import {
   legacyPrefsForRegion,
   needsRegionMigration,
   normaliseMeasurementPrefs,
+  normaliseStoredMeasurementPrefs,
   normalizeCountryCode,
+  oldUnitDefaultsForMissingFields,
 } from "@ladlelink/units";
 import { v4 as uuid } from "uuid";
 import { stripMarkdownEmphasis } from "@ladlelink/parser";
@@ -138,7 +144,7 @@ function migrate(db: Database.Database): void {
   if (!row) {
     db.prepare("INSERT INTO settings (key, value) VALUES (?, ?)").run(
       "measurement",
-      JSON.stringify(normaliseMeasurementPrefs(DEFAULT_MEASUREMENT_PREFS))
+      JSON.stringify(normaliseMeasurementPrefs(FRESH_MEASUREMENT_PREFS))
     );
   } else {
     let parsed: unknown = null;
@@ -469,7 +475,7 @@ export class RecipeStore {
   getMeasurementPrefs(): MeasurementPrefs {
     const row = this.db.prepare("SELECT value FROM settings WHERE key = ?").get("measurement") as
       { value: string } | undefined;
-    if (!row) return normaliseMeasurementPrefs(DEFAULT_MEASUREMENT_PREFS);
+    if (!row) return normaliseStoredMeasurementPrefs(null);
     try {
       return normaliseMeasurementPrefs(JSON.parse(row.value));
     } catch {
@@ -480,7 +486,11 @@ export class RecipeStore {
   setMeasurementPrefs(prefs: MeasurementPrefs): MeasurementPrefs {
     const current = this.getMeasurementPrefs();
     const incoming = (prefs && typeof prefs === "object" ? prefs : {}) as Partial<MeasurementPrefs>;
-    const merged: Partial<MeasurementPrefs> = { ...current, ...incoming };
+    const merged: Partial<MeasurementPrefs> = {
+      ...current,
+      ...incoming,
+      ...oldUnitDefaultsForMissingFields(current, incoming),
+    };
     if (!isMeasurementRegion(incoming.displayRegion)) {
       const legacy = { ...merged, displayRegion: undefined };
       delete legacy.displayRegion;

@@ -493,6 +493,7 @@ export function SettingsPage() {
                   value={prefs.dryPreferredUnit}
                   onChange={(e) => setPrefs({ ...prefs, dryPreferredUnit: e.target.value })}
                 >
+                  <option value="none">None (as entered)</option>
                   <option value="g">g</option>
                   <option value="kg">kg</option>
                   <option value="oz">oz</option>
@@ -508,6 +509,7 @@ export function SettingsPage() {
                   value={prefs.wetPreferredUnit}
                   onChange={(e) => setPrefs({ ...prefs, wetPreferredUnit: e.target.value })}
                 >
+                  <option value="none">None (as entered)</option>
                   <option value="ml">ml</option>
                   <option value="l">l</option>
                   <option value="cup">cup</option>

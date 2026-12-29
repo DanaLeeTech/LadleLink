@@ -13,10 +13,12 @@ import {
   convertIngredient,
   convertIngredientsForRegion,
   displayRegionFor,
+  isAsEnteredIngredient,
   isMeasurementRegion,
   legacyPrefsForRegion,
   normaliseMeasurementPrefs,
   normalizeCountryCode,
+  oldUnitDefaultsForMissingFields,
 } from "@ladlelink/units";
 import type { RecipeStore } from "../db/store.js";
 
@@ -49,7 +51,15 @@ export function utilRouter(store: RecipeStore): Router {
     if (recipeRegion) {
       const displayRegion = displayRegionFor(prefs);
       if (recipeRegion !== displayRegion) {
-        ingredients = convertIngredientsForRegion(ingredients, recipeRegion, displayRegion, prefs);
+        const preserve = ingredients.map(
+          (ing, index) =>
+            unitOverrides?.[index] === undefined &&
+            !ing.displayUnit &&
+            isAsEnteredIngredient(ing, prefs)
+        );
+        ingredients = convertIngredientsForRegion(ingredients, recipeRegion, displayRegion, prefs, {
+          preserve,
+        });
       }
     }
 
@@ -154,6 +164,7 @@ export function nextMeasurementPrefs(
     ...DEFAULT_MEASUREMENT_PREFS,
     ...current,
     ...body,
+    ...oldUnitDefaultsForMissingFields(current, body),
   };
   // Older clients send only the old cup fields: map them to a display group.
   if (!isMeasurementRegion(body.displayRegion)) {

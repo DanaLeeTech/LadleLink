@@ -5415,11 +5415,32 @@ describe("Thermomix metric ingredient amounts in steps (B22)", () => {
 
     const grams = { ...DEFAULT_MEASUREMENT_PREFS, wetPreferredUnit: "g" as const };
     const millilitres = { ...DEFAULT_MEASUREMENT_PREFS, wetPreferredUnit: "ml" as const };
+    const none = {
+      ...DEFAULT_MEASUREMENT_PREFS,
+      dryPreferredUnit: "none" as const,
+      wetPreferredUnit: "none" as const,
+    };
     assert.equal(preferredIngredientAmount(cream, grams, "us")?.text, "240 ml");
     assert.equal(preferredIngredientLineForPrompt(cream, grams, "us"), "240 ml cream");
     assert.deepEqual(
       buildConversionPrompt(recipe, "TM6", undefined, grams),
       buildConversionPrompt(recipe, "TM6", undefined, millilitres)
+    );
+    assert.deepEqual(
+      buildConversionPrompt(recipe, "TM6", undefined, none),
+      buildConversionPrompt(recipe, "TM6", undefined, millilitres)
+    );
+    assert.equal(
+      preferredIngredientLineForPrompt(cream, none, "us"),
+      preferredIngredientLineForPrompt(cream, millilitres, "us")
+    );
+    assert.equal(
+      preferredIngredientAmount(broccoli, none)?.text,
+      preferredIngredientAmount(broccoli, millilitres)?.text
+    );
+    assert.equal(
+      applyIngredientAmountsToStepText("Stir in 1 cup cream and serve.", [0], [cream], none, "us"),
+      "Stir in 240 ml cream and serve."
     );
   });
 

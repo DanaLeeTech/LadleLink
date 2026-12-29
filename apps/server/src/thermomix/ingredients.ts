@@ -46,6 +46,8 @@ export function normaliseThermomixPrefs(
   prefs?: Partial<MeasurementPrefs> | null
 ): MeasurementPrefs {
   const normalised = normaliseMeasurementPrefs(prefs ?? DEFAULT_MEASUREMENT_PREFS);
+  if (canonicalizeUnit(normalised.dryPreferredUnit) === "none") normalised.dryPreferredUnit = "g";
+  if (canonicalizeUnit(normalised.wetPreferredUnit) === "none") normalised.wetPreferredUnit = "ml";
   if (canonicalizeUnit(normalised.wetPreferredUnit) === "g") normalised.wetPreferredUnit = "ml";
   return normalised;
 }

@@ -79,6 +79,27 @@ describe("scaleRecipeIngredients", () => {
     expect(result[0]?.quantity).toBe(250);
   });
 
+  it("scales in entered units when default dry and wet are none", () => {
+    const prefs = {
+      ...DEFAULT_MEASUREMENT_PREFS,
+      dryPreferredUnit: "none" as const,
+      wetPreferredUnit: "none" as const,
+    };
+    const list: Ingredient[] = [
+      { quantity: 2, unit: "cup", name: "plain flour", kind: "dry" },
+      { quantity: 1, unit: "cup", name: "milk", kind: "wet" },
+      { quantity: 2, quantityMax: 3, unit: "tbsp", name: "olive oil", kind: "wet" },
+    ];
+    const doubled = scaleRecipeIngredients(list, 4, 8, { applyPreferredUnits: true, prefs });
+    expect(
+      doubled.map((ing) => [ing.unit, ing.quantity, ing.quantityMax ?? null, ing.displayQuantity])
+    ).toEqual([
+      ["cup", 4, null, "4"],
+      ["cup", 2, null, "2"],
+      ["tbsp", 4, 6, "4-6"],
+    ]);
+  });
+
   it("scales liquids in grams when the default wet unit is grams", () => {
     const prefs = { ...DEFAULT_MEASUREMENT_PREFS, wetPreferredUnit: "g" as const };
     const list: Ingredient[] = [
