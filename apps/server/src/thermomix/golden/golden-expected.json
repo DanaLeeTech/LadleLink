@@ -18902,6 +18902,11 @@
               "code": "varoma_no_water",
               "severity": "warning",
               "message": "Steaming/Varoma step needs water or liquid in the bowl."
+            },
+            {
+              "code": "ingredient_missing",
+              "severity": "warning",
+              "message": "Ingredient “plain yoghurt” from original step 1 is missing from the converted steps."
             }
           ]
         }
@@ -18923,7 +18928,13 @@
             1
           ],
           "text": "Heat 30 g ghee, add the marinated 680 g chicken pieces (without wiping off marinade) and brown or sear for 3 minutes.",
-          "flags": []
+          "flags": [
+            {
+              "code": "ingredient_missing",
+              "severity": "warning",
+              "message": "Ingredient “plain yoghurt” from original step 1 is missing from the converted steps."
+            }
+          ]
         }
       ],
       "TM6": [
@@ -18943,7 +18954,13 @@
             1
           ],
           "text": "Heat 30 g ghee, add the marinated 680 g chicken pieces (without wiping off marinade) and brown or sear for 3 minutes.",
-          "flags": []
+          "flags": [
+            {
+              "code": "ingredient_missing",
+              "severity": "warning",
+              "message": "Ingredient “plain yoghurt” from original step 1 is missing from the converted steps."
+            }
+          ]
         }
       ],
       "TM7": [
@@ -18963,7 +18980,13 @@
             1
           ],
           "text": "Heat 30 g ghee, add the marinated 680 g chicken pieces (without wiping off marinade) and brown or sear for 3 minutes.",
-          "flags": []
+          "flags": [
+            {
+              "code": "ingredient_missing",
+              "severity": "warning",
+              "message": "Ingredient “plain yoghurt” from original step 1 is missing from the converted steps."
+            }
+          ]
         }
       ]
     },
@@ -21071,7 +21094,13 @@
             2
           ],
           "text": "Meanwhile, heat the remaining oil in a large frying pan and cook the garlic, mushrooms and parsley until golden and tender; reserve to garnish.",
-          "flags": []
+          "flags": [
+            {
+              "code": "ingredient_missing",
+              "severity": "warning",
+              "message": "Ingredient “butter” from original step 3 is missing from the converted steps."
+            }
+          ]
         },
         {
           "stepIndex": 3,
@@ -21127,7 +21156,13 @@
             2
           ],
           "text": "Meanwhile, heat the remaining oil in a large frying pan and cook the garlic, mushrooms and parsley until golden and tender; reserve to garnish.",
-          "flags": []
+          "flags": [
+            {
+              "code": "ingredient_missing",
+              "severity": "warning",
+              "message": "Ingredient “butter” from original step 3 is missing from the converted steps."
+            }
+          ]
         },
         {
           "stepIndex": 3,
@@ -21183,7 +21218,13 @@
             2
           ],
           "text": "Meanwhile, heat the remaining oil in a large frying pan and cook the garlic, mushrooms and parsley until golden and tender; reserve to garnish.",
-          "flags": []
+          "flags": [
+            {
+              "code": "ingredient_missing",
+              "severity": "warning",
+              "message": "Ingredient “butter” from original step 3 is missing from the converted steps."
+            }
+          ]
         },
         {
           "stepIndex": 3,
@@ -21239,7 +21280,13 @@
             2
           ],
           "text": "Meanwhile, heat the remaining oil in a large frying pan and cook the garlic, mushrooms and parsley until golden and tender; reserve to garnish.",
-          "flags": []
+          "flags": [
+            {
+              "code": "ingredient_missing",
+              "severity": "warning",
+              "message": "Ingredient “butter” from original step 3 is missing from the converted steps."
+            }
+          ]
         },
         {
           "stepIndex": 3,

@@ -342,4 +342,46 @@ describe("Thermomix golden set", () => {
       assert.match(result.steps[1]!.text ?? "", /oil/i, `${model} oil stays`);
     }
   });
+
+  it("warns when the merged Tomato Soup sauté drops the tomato paste", async () => {
+    const entry = cases.recipes.find((item) => item.id === "b27-tomato-soup-same-bowl-chop");
+    assert.ok(entry);
+    for (const model of THERMOMIX_MODELS) {
+      const aiSteps = goldenAiSteps(entry, model).map((step) => {
+        if (step.stepIndex !== 1) return step;
+        const rest = { ...step };
+        delete rest.subSteps;
+        return {
+          ...rest,
+          text: "Add 20 ml olive oil and sauté for 2 min until soft and translucent.",
+          sourceStepIndexes: [1, 2],
+          ingredientRefs: [2, 1, 0],
+        };
+      });
+      const result = await convertRecipe({
+        recipe: entry.recipe,
+        model,
+        settings: goldenSettings(),
+        apiKey: "golden-mock-key",
+        fetchImpl: (async () =>
+          new Response(
+            JSON.stringify({
+              choices: [{ message: { content: JSON.stringify({ steps: aiSteps }) } }],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          )) as unknown as typeof fetch,
+      });
+      const sauté = result.steps.find((step) =>
+        [step.stepIndex, ...(step.sourceStepIndexes ?? [])].includes(1)
+      );
+      assert.ok(sauté, `${model} sauté step`);
+      assert.equal(
+        sauté.flags.some(
+          (flag) => flag.code === "ingredient_missing" && /tomato paste/.test(flag.message)
+        ),
+        true,
+        `${model} missing tomato paste warning`
+      );
+    }
+  });
 });

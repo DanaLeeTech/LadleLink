@@ -12,6 +12,7 @@ import {
   toManualDoughProof,
   tidyStartPrepText,
   restoreManualPrepSteps,
+  isCleanRewrittenTargetText,
   splitActionAndRestSteps,
   auditPhysicalPlausibility,
   detectNonThermomixText,
@@ -1827,10 +1828,7 @@ describe("keep chopped food in the bowl for the next bowl step", () => {
         "Add 50 g tomato paste to the chopped garlic and cook for 2 min.",
         "Add 50 g tomato paste and cook for 2 min.",
       ],
-      [
-        "Stir in the chopped garlic and 50 g tomato paste.",
-        "Stir in 50 g tomato paste.",
-      ],
+      ["Stir in the chopped garlic and 50 g tomato paste.", "Stir in 50 g tomato paste."],
       [
         "Add 20 ml olive oil, the chopped onions, the garlic and 50 g tomato paste, and sauté.",
         "Add 20 ml olive oil, 50 g tomato paste and sauté.",
@@ -1875,5 +1873,350 @@ describe("keep chopped food in the bowl for the next bowl step", () => {
     const out = repairSameBowlSetAside(recipe, steps).steps;
     assert.equal(out[0]!.reordered, true);
     assert.match(out[0]!.text ?? "", /set aside/i);
+  });
+});
+
+describe("same-bowl rewrite safety for battery27 regressions", () => {
+  const cases: Array<{
+    name: string;
+    baseline: string;
+    broken: string;
+    chopped: Ingredient[];
+    expected?: string;
+  }> = [
+    {
+      name: "B25 Cream of Onion Soup",
+      baseline:
+        "Melt 73 g butter, add 4 quartered and thinly sliced yellow onions, 1–2 sliced jalapeños and 4 diced garlic cloves, and sauté for 15 minutes until the onions are very soft and fragrant.",
+      broken:
+        "Melt 73 g butter and Add ños and garlic and sauté for 15 minutes until very soft and fragrant.",
+      chopped: [
+        ing(4, "", "yellow onions (quartered and thinly sliced)"),
+        ing(4, "clove", "garlic, diced"),
+        ing(1, "", "jalapeno sliced"),
+      ],
+    },
+    {
+      name: "B10 Lasagna",
+      baseline:
+        "Heat 20 ml olive oil, add the chopped onion, carrot, celery and garlic, and sauté for 10 minutes until softened and sweet without browning.",
+      broken:
+        "Add 20 ml olive oil and Add celery and sauté for 10 minutes until softened and sweet without browning.",
+      chopped: [
+        ing(1, "", "onion"),
+        ing(1, "", "carrot"),
+        ing(1, "", "celery stick"),
+        ing(2, "clove", "garlic"),
+      ],
+      expected:
+        "Add 20 ml olive oil and sauté for 10 minutes until softened and sweet without browning.",
+    },
+    {
+      name: "B16 French Onion Soup",
+      baseline:
+        "Melt 100 g unsalted butter, add the chopped onions, and sauté for 50 minutes, stirring occasionally until the onions are deep golden and sweet.",
+      broken:
+        "Melt 100 g unsalted butter and Add caramelise at 120 °C, reverse, speed 1 for 50 minutes until deep golden and sweet.",
+      chopped: [ing(1.25, "kg", "brown yellow onions")],
+    },
+    {
+      name: "battery23 B19 Classic chicken soup",
+      baseline:
+        "Add the chopped onions, parsley and garlic, 40 ml soy sauce, and 60 ml fresh lemon juice, and sauté for 8 minutes. Then add the chicken, 5 celery sticks cut into 1 cm pieces.",
+      broken:
+        "Add parsley, 60 ml fresh lemon juice, 40 ml soy sauce and sauté for 8 min until are soft.",
+      chopped: [
+        ing(2, "", "brown onions"),
+        ing(2, "cup", "loosely packed fresh continental parsley leaves"),
+        ing(4, "clove", "garlic"),
+      ],
+    },
+    {
+      name: "battery23 B16 French Onion Soup salt stage",
+      baseline:
+        "Salt, 20 min: Add salt, and cook for a further 20 min, stirring more regularly, until onions are deep golden and sweet.",
+      broken:
+        "Salt, 20 min: Add salt and cook for a further 20 min and stirring more regularly, until are deep golden and sweet.",
+      chopped: [ing(1.25, "kg", "brown yellow onions")],
+    },
+    {
+      name: "battery19 B26 Broccoli Cheese Soup step 5",
+      baseline:
+        "Add half of the chopped broccoli florets to the bowl, stir, cook for 5 min until bright green, then blend the soup gradually at speed 1 for 30 seconds until completely smooth.",
+      broken:
+        "Add half of the chopped broccoli florets to the bowl, stir and and cook for 5 minutes until bright green.",
+      chopped: [ing(2, "lb", "broccoli with stalks (3 large or 4 medium)")],
+    },
+  ];
+
+  it("rejects broken battery27 rewrites and falls back to unchanged or clean text", () => {
+    for (const item of cases) {
+      const out = rewriteTargetWithoutChoppedIngredients(item.baseline, item.chopped);
+      assert.notEqual(out, item.broken, item.name);
+      assert.doesNotMatch(
+        out,
+        / ños| and Add |until are|and and| , |\s{2,}|Until are|\bAdd\b.*\bAdd\b/,
+        item.name
+      );
+      assert.ok(
+        out === item.baseline || isCleanRewrittenTargetText(item.baseline, out, item.chopped),
+        `${item.name}: ${out}`
+      );
+      if (item.expected) assert.equal(out, item.expected, item.name);
+    }
+    assert.equal(
+      rewriteTargetWithoutChoppedIngredients(cases[0]!.baseline, cases[0]!.chopped),
+      cases[0]!.baseline
+    );
+    assert.equal(
+      rewriteTargetWithoutChoppedIngredients(cases[2]!.baseline, cases[2]!.chopped),
+      cases[2]!.baseline
+    );
+  });
+
+  it("handles accented names, descriptors before ingredients, lists and doneness phrases without broken text", () => {
+    const variants: Array<[string, Ingredient[]]> = [
+      [
+        "Add the chopped jalapeños and 30 ml purée, and sauté for 2 min.",
+        [ing(1, "", "sliced jalapeños"), ing(30, "ml", "purée")],
+      ],
+      [
+        "Heat the oil, add 2 thinly sliced yellow onions and 4 diced garlic cloves, and sauté for 5 minutes until the onions are soft.",
+        [ing(2, "", "yellow onions"), ing(4, "clove", "garlic, diced")],
+      ],
+      [
+        "Add the chopped onion, carrot, celery and garlic and sauté for 10 minutes.",
+        [
+          ing(1, "", "onion"),
+          ing(1, "", "carrot"),
+          ing(1, "", "celery"),
+          ing(2, "clove", "garlic"),
+        ],
+      ],
+      [
+        "Melt 50 g butter, add the finely chopped onions, leeks, celery and carrots, and cook for 15 minutes until the onions are translucent.",
+        [ing(1, "", "onions"), ing(1, "", "leeks"), ing(2, "", "celery"), ing(2, "", "carrots")],
+      ],
+      [
+        "Add the chopped broccoli florets to the bowl, stir and cook for 5 minutes until bright green.",
+        [ing(2, "lb", "broccoli with stalks")],
+      ],
+    ];
+    for (const [text, chopped] of variants) {
+      const out = rewriteTargetWithoutChoppedIngredients(text, chopped);
+      assert.ok(
+        out === text || isCleanRewrittenTargetText(text, out, chopped),
+        `${text} -> ${out}`
+      );
+      assert.doesNotMatch(
+        out,
+        / ños| and Add |until are|and and| , |\s{2,}|^\s*[,.;]|[,;]\s*$/,
+        `${text} -> ${out}`
+      );
+    }
+  });
+
+  it("leaves a sub-step unchanged when its rewrite is not clean", () => {
+    const recipe: TestRecipe = {
+      title: "Onion soup",
+      servings: 4,
+      ingredients: [ing(300, "g", "onions"), ing(1, "tbsp", "oil")],
+      steps: ["Chop the onions and set aside.", "Heat the oil and sauté the onions."],
+    };
+    const steps = [
+      step(0, "Chop 300 g onions and set aside.", {
+        techniqueId: "chop_fine",
+        ingredientRefs: [0],
+        reordered: true,
+      }),
+      step(1, "Heat the oil.", {
+        techniqueId: "saute",
+        ingredientRefs: [1],
+        subSteps: [
+          {
+            techniqueId: "saute",
+            timeSec: 120,
+            text: "Add the chopped onions and sauté for 2 minutes until the onions are soft.",
+            flags: [],
+          },
+        ],
+      }),
+    ];
+    const out = repairSameBowlSetAside(recipe, steps).steps;
+    assert.doesNotMatch(out[0]!.text ?? "", /set aside/i);
+    assert.equal(
+      out[1]!.subSteps![0]!.text,
+      "Add the chopped onions and sauté for 2 minutes until the onions are soft."
+    );
+  });
+});
+
+describe("set_aside_unused warnings and missing source ingredients", () => {
+  it("does not warn for reordered pesto prep that never set food aside", () => {
+    const recipe: TestRecipe = {
+      title: "Basil pesto",
+      servings: 4,
+      ingredients: [
+        ing(60, "g", "basil leaves"),
+        ing(40, "g", "pine nuts"),
+        ing(1, "clove", "garlic"),
+        ing(40, "g", "parmesan"),
+        ing(80, "ml", "olive oil"),
+      ],
+      steps: [
+        "Blitz the basil, pine nuts, garlic and parmesan until finely chopped.",
+        "Add the olive oil and blend.",
+      ],
+    };
+    const steps = [
+      step(
+        0,
+        "Blitz 60 g basil leaves, 40 g pine nuts, 1 clove garlic and 40 g parmesan together until finely chopped.",
+        {
+          techniqueId: "chop_fine",
+          reordered: true,
+          ingredientRefs: [0, 1, 2, 3],
+        }
+      ),
+      step(1, "Add 80 ml olive oil and blend to a smooth paste.", {
+        techniqueId: "blend_smooth",
+        ingredientRefs: [0, 1, 2, 3, 4],
+      }),
+    ];
+    const issues = auditPhysicalPlausibility(recipe, "TM7", steps);
+    assert.equal(issues.filter((issue) => issue.code === "set_aside_unused").length, 0);
+  });
+
+  it("still warns when a genuine set-aside ingredient is never used, and tolerates later sub-steps", () => {
+    const recipe: TestRecipe = {
+      title: "Onion soup",
+      servings: 4,
+      ingredients: [ing(300, "g", "onions"), ing(1, "tbsp", "oil"), ing(500, "ml", "stock")],
+      steps: ["Chop the onions and set aside.", "Heat the oil and simmer the stock."],
+    };
+    const unused = [
+      step(0, "Chop 300 g onions and set aside.", {
+        techniqueId: "chop_fine",
+        reordered: true,
+        ingredientRefs: [0],
+      }),
+      step(1, "Simmer 500 ml stock for 10 min.", {
+        techniqueId: "simmer",
+        ingredientRefs: [1, 2],
+      }),
+    ];
+    const unusedIssues = auditPhysicalPlausibility(recipe, "TM7", unused);
+    assert.equal(
+      unusedIssues.filter(
+        (issue) => issue.code === "set_aside_unused" && /onions/.test(issue.message)
+      ).length,
+      1
+    );
+
+    const viaSubStep = [
+      step(0, "Chop 300 g onions and set aside.", {
+        techniqueId: "chop_fine",
+        reordered: true,
+        ingredientRefs: [0],
+      }),
+      step(1, "Heat the oil.", {
+        techniqueId: "saute",
+        ingredientRefs: [1],
+        subSteps: [
+          {
+            techniqueId: "saute",
+            timeSec: 120,
+            text: "Add the chopped onions and stir for 1 minute.",
+            flags: [],
+          },
+        ],
+      }),
+    ];
+    assert.equal(
+      auditPhysicalPlausibility(recipe, "TM7", viaSubStep).filter(
+        (issue) => issue.code === "set_aside_unused"
+      ).length,
+      0
+    );
+  });
+
+  it("warns when an original step ingredient is missing from every converted step", () => {
+    const recipe: TestRecipe = {
+      title: "Tomato Soup",
+      servings: 4,
+      ingredients: [
+        ing(50, "g", "garlic"),
+        ing(300, "g", "onions"),
+        ing(1, "tbsp", "oil"),
+        ing(50, "g", "tomato paste"),
+        ing(2, "can", "tinned tomatoes"),
+        ing(2, "cup", "chicken stock"),
+        ing(1, "tbsp", "sugar"),
+        ing(0, "to_taste", "salt"),
+        ing(0.5, "cup", "thickened cream"),
+        ing(0.333, "cup", "finely grated Parmesan"),
+        ing(1, "", "parsley or chives"),
+        ing(1, "", "croutons (optional)"),
+      ],
+      steps: [
+        "Prepare the vegetables. Peel and finely chop the garlic, and dice the onions.",
+        "Soften the onion and garlic. Heat the oil in a large saucepan over medium heat. Add the onions and cook until soft. Add the garlic and cook for about 1 minute.",
+        "Cook the tomato paste. Stir in the tomato paste and cook for 1–2 minutes.",
+        "Add the tomatoes and stock. Pour in the tinned tomatoes and chicken stock. Stir in the sugar and a little salt.",
+        "Simmer. Bring the soup to a gentle boil, then reduce the heat and simmer uncovered for 20–25 minutes.",
+        "Blend until smooth. Take the saucepan off the heat and blend with a stick blender until smooth.",
+        "Finish with cream and Parmesan. Return the soup to low heat. Stir in the thickened cream and Parmesan until combined and warmed through.",
+        "Serve. Ladle into bowls and add extra Parmesan or a swirl of cream, if you like, with parsley or chives and croutons (optional).",
+      ],
+    };
+    const steps = [
+      step(0, "Peel and finely chop 50 g garlic, and dice 300 g onions.", {
+        techniqueId: "chop_fine",
+        sourceStepIndexes: [0],
+        ingredientRefs: [0, 1],
+      }),
+      step(1, "Add 20 ml olive oil and sauté for 2 min until soft and translucent.", {
+        techniqueId: "saute",
+        sourceStepIndexes: [1, 2],
+        ingredientRefs: [1, 0, 2],
+      }),
+      step(
+        2,
+        "Pour in the tinned tomatoes and chicken stock, and stir in the sugar and a little salt.",
+        {
+          techniqueId: "mix_combine",
+          sourceStepIndexes: [3],
+          ingredientRefs: [4, 5, 6, 7],
+        }
+      ),
+      step(3, "Simmer uncovered for 25 min.", {
+        techniqueId: "simmer",
+        sourceStepIndexes: [4],
+        ingredientRefs: [4, 5],
+      }),
+      step(4, "Blend until smooth.", {
+        techniqueId: "blend_smooth",
+        sourceStepIndexes: [5],
+        ingredientRefs: [4, 5, 6],
+      }),
+      step(5, "Stir in the thickened cream and Parmesan until warmed through.", {
+        techniqueId: "mix_combine",
+        sourceStepIndexes: [6],
+        ingredientRefs: [8, 9],
+      }),
+      step(6, "Ladle into bowls and add extra Parmesan or a swirl of cream.", {
+        techniqueId: "manual_offmachine",
+        sourceStepIndexes: [7],
+        ingredientRefs: [9, 8],
+      }),
+    ];
+    const issues = auditPhysicalPlausibility(recipe, "TM7", steps);
+    const missing = issues.filter((issue) => issue.code === "ingredient_missing");
+    assert.equal(missing.filter((issue) => /tomato paste/.test(issue.message)).length, 1);
+    assert.equal(missing.find((issue) => /tomato paste/.test(issue.message))?.stepIndex, 1);
+    assert.equal(
+      missing.filter((issue) => /parsley or chives|croutons/.test(issue.message)).length,
+      0
+    );
   });
 });

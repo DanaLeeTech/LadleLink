@@ -519,7 +519,7 @@ export function repairOccupiedBowlDryPrep(
 // ---------------------------------------------------------------------------
 
 const SET_ASIDE_STEP_RE =
-  /\b(?:set\s+(?:(?:them|it|this|these)\s+)?aside|reserve[ds]?|transfer(?:red)?\s+(?:[^.;]{0,60}?\s+)?(?:to|into)\s+(?:a\s+)?(?:bowl|plate|dish|container|jug))\b/i;
+  /\b(?:set\s+(?:(?:them|it|this|these)\s+)?aside|reserve\b|reserved\s+for\b|transfer(?:red)?\s+(?:[^.;]{0,60}?\s+)?(?:to|into)\s+(?:a\s+)?(?:bowl|plate|dish|container|jug))\b/i;
 const GENUINE_SET_ASIDE_REASON_RE =
   /\b(?:for\s+(?:the\s+)?(?:garnish|topping|serving|finishing|later|another\s+(?:meal|day))|to\s+(?:serve|garnish|finish|top|cool)|reserved?\s+for|keep\s+(?:some\s+)?aside\s+for|leave\s+(?:it\s+|them\s+)?to\s+cool|allow\s+to\s+cool|cool\s+(?:completely|before)|marinat\w*|refrigerat\w*|chill\w*|freez\w*|fridge)\b/i;
 const SAME_BOWL_EXCLUDED_TARGETS = new Set([
@@ -607,33 +607,278 @@ export function stripSetAsideWording(text: string): string {
   return keptSentences.join(" ").replace(/\s+/g, " ").trim();
 }
 
+const REWRITE_DESCRIPTOR_WORDS = new Set([
+  "quartered",
+  "halved",
+  "sliced",
+  "diced",
+  "chopped",
+  "minced",
+  "grated",
+  "crushed",
+  "smashed",
+  "shredded",
+  "cubed",
+  "julienned",
+  "peeled",
+  "trimmed",
+  "washed",
+  "thinly",
+  "finely",
+  "coarsely",
+  "roughly",
+  "lightly",
+  "fresh",
+  "freshly",
+  "loosely",
+  "packed",
+  "large",
+  "small",
+  "medium",
+  "big",
+  "baby",
+  "yellow",
+  "red",
+  "green",
+  "white",
+  "brown",
+  "black",
+  "pale",
+  "golden",
+  "dry",
+  "dried",
+  "plain",
+  "unsalted",
+  "salted",
+  "extra",
+  "virgin",
+  "light",
+  "dark",
+  "whole",
+  "raw",
+  "cooked",
+  "frozen",
+  "thawed",
+  "cold",
+  "warm",
+  "hot",
+  "soft",
+  "firm",
+  "about",
+  "approx",
+  "approximately",
+  "pieces",
+  "piece",
+  "florets",
+  "floret",
+  "cloves",
+  "clove",
+  "slices",
+  "slice",
+  "stalks",
+  "stalk",
+  "sticks",
+  "stick",
+  "chunks",
+  "chunk",
+  "cubes",
+  "cube",
+  "wedges",
+  "wedge",
+  "leaves",
+  "leaf",
+  "sprigs",
+  "sprig",
+  "bulbs",
+  "bulb",
+  "heads",
+  "head",
+]);
+
+const REWRITE_UNIT_WORDS = new Set([
+  "g",
+  "kg",
+  "mg",
+  "ml",
+  "l",
+  "litre",
+  "liter",
+  "tbsp",
+  "tbs",
+  "tsp",
+  "cup",
+  "clove",
+  "can",
+  "tin",
+  "oz",
+  "lb",
+  "stick",
+  "pinch",
+  "handful",
+  "piece",
+  "slice",
+  "stalk",
+  "floret",
+  "sprig",
+  "bunch",
+  "shape",
+]);
+
+const REWRITE_STOP_WORDS = new Set([
+  ...REWRITE_DESCRIPTOR_WORDS,
+  ...REWRITE_UNIT_WORDS,
+  "the",
+  "a",
+  "an",
+  "of",
+  "and",
+  "or",
+  "with",
+  "in",
+  "for",
+  "to",
+  "from",
+  "into",
+  "on",
+  "at",
+  "by",
+  "your",
+  "its",
+  "optional",
+  "more",
+  "plus",
+  "taste",
+  "garnish",
+  "serve",
+  "serving",
+  "cut",
+  "pieces",
+  "pieces",
+  "leaves",
+  "leaf",
+  "heads",
+  "head",
+  "bulbs",
+  "bulb",
+  "florets",
+  "floret",
+  "stalks",
+  "stalk",
+  "sticks",
+  "stick",
+  "cloves",
+  "clove",
+  "slices",
+  "slice",
+]);
+
+const REWRITE_CONNECTOR_WORDS = new Set([
+  "the",
+  "a",
+  "an",
+  "and",
+  "or",
+  "then",
+  "of",
+  "to",
+  "with",
+  "into",
+  "in",
+  "on",
+  "at",
+  "by",
+  "for",
+  "from",
+  "your",
+  "its",
+  "it",
+  "them",
+  "they",
+  "their",
+  "this",
+  "these",
+  "those",
+  "as",
+  "heat",
+  "add",
+  "adds",
+  "adding",
+  "put",
+  "place",
+  "tip",
+  "stir",
+  "combine",
+  "mix",
+  "half",
+  "about",
+  "approx",
+  "approximately",
+  "¼",
+  "½",
+  "¾",
+  "⅓",
+  "⅔",
+  "⅛",
+]);
+
+function normaliseRewriteWord(word: string): string {
+  return word.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+}
+
+function stemRewriteToken(token: string): string {
+  if (token.length > 3 && token.endsWith("s") && !token.endsWith("ss")) {
+    return token.slice(0, -1);
+  }
+  return token;
+}
+
+function rewriteWordTokens(text: string): string[] {
+  return (text.match(/[\p{L}\p{N}]+(?:['’][\p{L}]+)?/gu) ?? []).map((word) =>
+    stemRewriteToken(normaliseRewriteWord(word))
+  );
+}
+
+function rewriteSignificantTokens(name: string): string[] {
+  return name
+    .replace(/\([^)]*\)/g, " ")
+    .split(/[^\p{L}\p{N}]+/u)
+    .map((word) => normaliseRewriteWord(word))
+    .map((word) => stemRewriteToken(word))
+    .filter((word) => word.length >= 2 && !REWRITE_STOP_WORDS.has(word));
+}
+
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function ingredientHeadPattern(ingredient: Ingredient): string | null {
-  const name = ingredient.name
-    .replace(/\([^)]*\)/g, " ")
-    .split(/\b(?:with|in|and|or)\b/i)[0]!
-    .trim();
-  const tokens = ingredientTokens({ ...ingredient, name });
-  if (!tokens.length) return null;
-  const head = tokens[tokens.length - 1]!;
-  if (head.endsWith("y")) {
-    return `(?:${escapeRegex(head.slice(0, -1))}(?:y|ies))`;
-  }
-  return `${escapeRegex(head)}(?:s|es)?`;
+function baseTokenPattern(token: string): string {
+  return [...token].map((char) => `${escapeRegex(char)}\\p{M}*`).join("");
 }
 
 function choppedIngredientPatterns(ingredients: Ingredient[]): RegExp[] {
   const patterns: RegExp[] = [];
   for (const ingredient of ingredients) {
-    const head = ingredientHeadPattern(ingredient);
-    if (!head) continue;
+    const significant = rewriteSignificantTokens(ingredient.name);
+    if (!significant.length) continue;
+    const head = significant[significant.length - 1]!;
+    const modifiers = significant.slice(0, -1);
+    const preWords = [...REWRITE_DESCRIPTOR_WORDS, ...modifiers].sort(
+      (a, b) => b.length - a.length
+    );
+    const prePattern = preWords.map(baseTokenPattern).join("|");
+    const headPattern = baseTokenPattern(head);
+    const quantity =
+      "(?:(?:about|approx\\.?|approximately|half(?:\\s+of)?)\\s+)?" +
+      "(?:\\p{N}+(?:[.,/]\\p{N}+)?(?:\\s*(?:-|–|to)\\s*\\p{N}+(?:[.,/]\\p{N}+)?)?\\s*" +
+      "(?:g|kg|mg|ml|l|litres?|liters?|tbsp|tbs|tsp|cups?|cloves?|cans?|tins?|oz|lb|lbs|sticks?|pinch(?:es)?|handfuls?|pieces?|slices?|stalks?|sprigs?|bunches?)?\\s+)?";
+    const article = "(?:(?:the|your|a|an)\\s+)?";
+    const descriptorRun = `(?:(?:(?:${prePattern})|and|or)\\s+){0,12}`;
+    const suffix =
+      "(?:s|es)?(?:\\s+(?:stalk\\s+pieces?|pieces?|florets?|cloves?|slices?|stalks?|sticks?|chunks?|cubes?|wedges?|leaves?|sprigs?|bulbs?|heads?))*";
     patterns.push(
       new RegExp(
-        `\\b(?:(?:about|approx\\.?|approximately)\\s+)?(?:\\d+(?:[.,/]\\d+)?(?:\\s*(?:-|–|to)\\s*\\d+(?:[.,/]\\d+)?)?\\s*(?:g|kg|mg|ml|l|tbsp|tsp|cups?|cloves?|cans?|tins?|pieces?|sprigs?|bunches?)?\\s+)?(?:of\\s+)?(?:(?:the|your)\\s+)?(?:(?:finely|coarsely|roughly|thinly|freshly|peeled)\\s+)*(?:(?:chopped|diced|minced|sliced|grated|crushed)\\s+)*(?:the\\s+)?${head}\\b(?:\\s+(?:stalks?|stalk\\s+pieces?|pieces?|florets?|cloves?|slices?|chunks?|cubes?|leaves?|wedges?))*(?:\\s+(?:chopped|diced|minced|sliced|grated))?`,
-        "gi"
+        `(?<![\\p{L}\\p{N}])${quantity}${article}${descriptorRun}${headPattern}${suffix}(?![\\p{L}\\p{N}])`,
+        "giu"
       )
     );
   }
@@ -642,6 +887,149 @@ function choppedIngredientPatterns(ingredients: Ingredient[]): RegExp[] {
 
 const TARGET_ACTION_VERB =
   /^(?:saut|simmer|cook|heat|melt|fry|brown|stir|mix|blend|pour|cover|bring|reduce|season|serve|garnish|remove|continue|let|leave|add|whisk|beat|knead)\w*\b/i;
+
+const REWRITE_TIME_TEMP_RE =
+  /\b\d+(?:[.,]\d+)?(?:\s*(?:-|–|to)\s*\d+(?:[.,]\d+)?)?\s*(?:°\s*[CF]|secs?|seconds?|mins?|minutes?|hours?|hrs?|h)\b/giu;
+
+function ingredientNumberTokens(ingredient: Ingredient): string[] {
+  const numbers = [ingredient.quantity, ingredient.quantityMax].filter(
+    (value): value is number => typeof value === "number" && Number.isFinite(value)
+  );
+  const tokens: string[] = [];
+  for (const value of numbers) {
+    for (const part of String(value).split(/[^\p{N}]+/u)) {
+      if (part) tokens.push(part);
+    }
+  }
+  return tokens;
+}
+
+/**
+ * Pure safety check for a rewritten target step: reject broken grammar,
+ * mid-word cuts, stray capitalised verbs, doubled words, leftover descriptors
+ * or quantities, dropped times/temperatures and dropped non-chopped words.
+ */
+export function isCleanRewrittenTargetText(
+  original: string,
+  rewritten: string,
+  choppedIngredients: Ingredient[]
+): boolean {
+  if (!rewritten || !rewritten.trim()) return false;
+  if (rewritten !== rewritten.trim()) return false;
+  if (/\s{2,}/u.test(rewritten)) return false;
+  if (/[ \t]+[,.;:!?]/u.test(rewritten)) return false;
+  if (/(?:,,|[,;:]{2,}|,\s*[.!?])/u.test(rewritten)) return false;
+  if (/\b(and|or|then|the|of|to|with)\s+\1\b/iu.test(rewritten)) return false;
+  if (/\b(?:and|or|then)\s+(?:and|or|then)\b/iu.test(rewritten)) return false;
+  if (/\b(?:until|when|while|then|that|the|a|an)\s+are\b/iu.test(rewritten)) return false;
+  if (/\b(?:is\s+are|are\s+is)\b/iu.test(rewritten)) return false;
+  if (/[§]/u.test(rewritten)) return false;
+  if (/[,;:]\s*$/u.test(rewritten)) return false;
+  if (/(?:^|[\s,;:])(?:and|or|then|with|to|of|the|a|an|for)\s*[.!?]?$/iu.test(rewritten)) {
+    return false;
+  }
+
+  const sentences = rewritten
+    .split(/(?<=[.!?])\s+/u)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+  if (!sentences.length) return false;
+  const actionWords =
+    /^(?:Add|Then|Cook|Stir|Mix|Sauté|Saute|Heat|Melt|Pour|Serve|Cover|Simmer|Blend|Season|Brown|Fry|Reduce|Bring|Place|Put|Transfer|Tip)$/u;
+  for (const sentence of sentences) {
+    if (!/^[\p{Lu}\p{N}]/u.test(sentence)) return false;
+    const body = sentence.replace(/[.!?]+$/u, "");
+    const words = body.match(/[\p{L}\p{N}]+/gu) ?? [];
+    if (!words.length) return false;
+    if (
+      /^(?:and|or|then|but|with|to|of|the|a|an|for|in|on|at|by|until|when)$/i.test(
+        normaliseRewriteWord(words[0]!)
+      )
+    ) {
+      return false;
+    }
+    const last = normaliseRewriteWord(words[words.length - 1]!);
+    if (/^(?:and|or|then|but|with|to|of|the|a|an|for|in|on|at|by|into|from|very)$/.test(last)) {
+      return false;
+    }
+    const rawWords = body.split(/\s+/u);
+    for (let index = 1; index < rawWords.length; index += 1) {
+      const clean = rawWords[index]!.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, "");
+      if (actionWords.test(clean)) return false;
+    }
+  }
+
+  const resultTokens = rewriteWordTokens(rewritten);
+  const resultSet = new Set(resultTokens);
+  for (const ingredient of choppedIngredients) {
+    for (const token of rewriteSignificantTokens(ingredient.name)) {
+      if (resultSet.has(token)) return false;
+    }
+  }
+
+  const descriptorList = [...REWRITE_DESCRIPTOR_WORDS]
+    .sort((a, b) => b.length - a.length)
+    .map(baseTokenPattern)
+    .join("|");
+  const actionList =
+    "saut|simmer|cook|heat|melt|fry|brown|stir|mix|blend|pour|cover|bring|reduce|season|serve|garnish|remove|continue|let|leave|add|whisk|beat|knead";
+  const descriptorRun = new RegExp(
+    `(?<![\\p{L}\\p{N}])(?:${descriptorList})(?:\\s+(?:(?:and|or)\\s+)?(?:${descriptorList})){0,8}\\s*(?=,|;|[.!?](?:\\s|$)|(?:and|then)\\s+(?:${actionList})\\w*\\b)`,
+    "iu"
+  );
+  if (descriptorRun.test(rewritten)) return false;
+
+  const quantityRun = new RegExp(
+    `(?<![\\p{L}\\p{N}])\\p{N}+(?:[.,/]\\p{N}+)?(?:\\s*(?:-|–|to)\\s*\\p{N}+(?:[.,/]\\p{N}+)?)?\\s*(?:g|kg|mg|ml|l|litres?|liters?|tbsp|tbs|tsp|cups?|cloves?|cans?|tins?|oz|lb|lbs)?\\s*(?=,|;|[.!?](?:\\s|$)|(?:and|then)\\s+(?:${actionList})\\w*\\b)`,
+    "iu"
+  );
+  if (quantityRun.test(rewritten)) return false;
+
+  const originalLower = original.toLowerCase();
+  for (const match of original.matchAll(REWRITE_TIME_TEMP_RE)) {
+    const phrase = match[0].replace(/\s+/g, " ").trim().toLowerCase();
+    if (!rewritten.toLowerCase().includes(phrase)) {
+      const compact = phrase.replace(/\s+/g, "");
+      if (!rewritten.toLowerCase().replace(/\s+/g, "").includes(compact)) return false;
+    }
+  }
+
+  const originalTokens = rewriteWordTokens(original);
+  const originalCounts = new Map<string, number>();
+  for (const token of originalTokens) {
+    originalCounts.set(token, (originalCounts.get(token) ?? 0) + 1);
+  }
+  const resultCounts = new Map<string, number>();
+  for (const token of resultTokens) {
+    resultCounts.set(token, (resultCounts.get(token) ?? 0) + 1);
+  }
+  const originalSet = new Set(originalTokens);
+  const normalizedOriginal = normaliseRewriteWord(original);
+  for (const token of resultSet) {
+    if (originalSet.has(token)) continue;
+    if (token === "add" && /\bheat\b/.test(normalizedOriginal)) continue;
+    return false;
+  }
+  const allowedRemoved = new Set<string>(REWRITE_CONNECTOR_WORDS);
+  for (const word of REWRITE_DESCRIPTOR_WORDS) {
+    allowedRemoved.add(stemRewriteToken(normaliseRewriteWord(word)));
+  }
+  for (const word of REWRITE_UNIT_WORDS) {
+    allowedRemoved.add(stemRewriteToken(normaliseRewriteWord(word)));
+  }
+  for (const ingredient of choppedIngredients) {
+    for (const token of rewriteSignificantTokens(ingredient.name)) allowedRemoved.add(token);
+    for (const token of ingredientNumberTokens(ingredient)) allowedRemoved.add(token);
+  }
+  for (const [token, count] of originalCounts) {
+    const kept = resultCounts.get(token) ?? 0;
+    if (kept >= count) continue;
+    if (allowedRemoved.has(token)) continue;
+    if (originalLower.includes("&") && token === "and") continue;
+    return false;
+  }
+  return true;
+}
 
 export function rewriteTargetWithoutChoppedIngredients(
   text: string,
@@ -689,43 +1077,40 @@ export function rewriteTargetWithoutChoppedIngredients(
       const choppedItem = String.raw`(?:(?:to|with|into)\s+)?(?:(?:the|your|a|an)\s+)?§`;
       const listSep = String.raw`(?:,|and|&|\+)`;
       clause = clause.replace(
-        new RegExp(String.raw`${choppedItem}\s*${listSep}\s*(?=${choppedItem})`, "gi"),
+        new RegExp(String.raw`${choppedItem}\s*${listSep}\s*(?=${choppedItem})`, "giu"),
         ""
       );
-      clause = clause.replace(
-        new RegExp(String.raw`\s*${listSep}\s*${choppedItem}`, "gi"),
-        ""
-      );
+      clause = clause.replace(new RegExp(String.raw`\s*${listSep}\s*${choppedItem}`, "giu"), "");
       // Keep a joining "and"/"then" when a cooking verb follows it.
       clause = clause.replace(
         new RegExp(
           String.raw`${choppedItem}\s*(?:${listSep}|then)\s*(?!\s*(?:(?:and|then)\s+)?(?:saut|simmer|cook|heat|melt|fry|brown|stir|mix|blend|pour|cover|bring|reduce|season|serve|garnish|remove|continue|let|leave|whisk|beat|knead)\w*\b)`,
-          "gi"
+          "giu"
         ),
         ""
       );
-      clause = clause.replace(new RegExp(String.raw`\s*${choppedItem}`, "gi"), "");
-      clause = clause.replace(/§/g, "");
+      clause = clause.replace(new RegExp(String.raw`\s*${choppedItem}`, "giu"), "");
+      clause = clause.replace(/§/gu, "");
       const actionVerb = String.raw`(?:saut|simmer|cook|heat|melt|fry|brown|stir|mix|blend|pour|cover|bring|reduce|season|serve|garnish|remove|continue|let|leave|whisk|beat|knead)\w*`;
       clause = clause
         .replace(
-          new RegExp(String.raw`^(\s*(?:add|put|place|tip\s+in|transfer))\s+(?:and|then)\s+(?=${actionVerb}\b)`, "i"),
+          new RegExp(
+            String.raw`^(\s*(?:add|put|place|tip\s+in|transfer))\s+(?:and|then)\s+(?=${actionVerb}\b)`,
+            "iu"
+          ),
           ""
         )
-        .replace(
-          new RegExp(String.raw`^(\s*add)\s+(?:and|then)\s+(?=${actionVerb}\b)`, "i"),
-          ""
-        )
-        .replace(/^(\s*add)\s+with\s+/i, "$1 ")
-        .replace(new RegExp(String.raw`^(\s*${actionVerb}[ée]?)\s*,\s+(?=\S)`, "i"), "$1 ");
+        .replace(new RegExp(String.raw`^(\s*add)\s+(?:and|then)\s+(?=${actionVerb}\b)`, "iu"), "")
+        .replace(/^(\s*add)\s+with\s+/iu, "$1 ")
+        .replace(new RegExp(String.raw`^(\s*${actionVerb}[ée]?)\s*,\s+(?=\S)`, "iu"), "$1 ");
       clause = clause
-        .replace(/^\s*(?:and|then|,)\s*/i, "")
-        .replace(/\s+(?:and|then|,)\s*$/i, "")
-        .replace(/\s{2,}/g, " ")
+        .replace(/^\s*(?:and|then|,)\s*/iu, "")
+        .replace(/\s+(?:and|then|,)\s*$/iu, "")
+        .replace(/\s{2,}/gu, " ")
         .trim();
       if (
-        !clause.replace(/[^a-z]/gi, "") ||
-        /^(?:add|adds|adding|put|place|stir\s+in|mix\s+in|combine|tip\s+in)(?:\s+(?:the|a|an|them|it))?$/i.test(
+        !clause.replace(/[^\p{L}]/giu, "") ||
+        /^(?:add|adds|adding|put|place|stir\s+in|mix\s+in|combine|tip\s+in)(?:\s+(?:the|a|an|them|it))?$/iu.test(
           clause
         )
       ) {
@@ -739,25 +1124,25 @@ export function rewriteTargetWithoutChoppedIngredients(
       kept.push(clause);
     }
     if (!kept.length) continue;
-    let sentence = kept[0]!.replace(/^(?:and|then)\s+/i, "");
+    let sentence = kept[0]!.replace(/^(?:and|then)\s+/iu, "");
     for (let index = 1; index < kept.length; index += 1) {
-      const nextClause = kept[index]!.replace(/^(?:and|then)\s+/i, "");
+      const nextClause = kept[index]!.replace(/^(?:and|then)\s+/iu, "");
       if (TARGET_ACTION_VERB.test(nextClause)) sentence = `${sentence} and ${nextClause}`;
       else sentence = `${sentence}, ${nextClause}`;
     }
     sentence = sentence
-      .replace(/\s+,/g, ",")
-      .replace(/,\s*and\s+/gi, " and ")
-      .replace(/\s+/g, " ")
+      .replace(/\s+,/gu, ",")
+      .replace(/,\s*and\s+/giu, " and ")
+      .replace(/\s+/gu, " ")
       .trim();
     if (ending) sentence += ending;
     sentence = sentence.charAt(0).toUpperCase() + sentence.slice(1);
     keptSentences.push(sentence);
   }
-  let result = keptSentences.join(" ").replace(/\s+/g, " ").trim();
-  if (changed) {
-    result = result.replace(/^Heat\b([^,.;]*\b(?:oil|butter|fat|ghee)\b)/i, "Add$1");
-  }
+  if (!changed) return text;
+  let result = keptSentences.join(" ").replace(/\s+/gu, " ").trim();
+  result = result.replace(/^Heat\b([^,.;]*\b(?:oil|butter|fat|ghee)\b)/iu, "Add$1");
+  if (!isCleanRewrittenTargetText(text, result, ingredients)) return text;
   return result || text;
 }
 
@@ -2236,6 +2621,47 @@ export interface PhysicalIssue {
   message: string;
 }
 
+function setAsideRefsForStep(
+  step: ThermomixStepSetting,
+  recipe: Pick<RecipeLike, "ingredients">
+): number[] {
+  const refs = step.ingredientRefs ?? [];
+  if (!refs.length) return [];
+  const mentioned = (source: string) =>
+    refs.filter((ref) => {
+      const ingredient = recipe.ingredients[ref];
+      return Boolean(ingredient && textMentionsIngredient(source, ingredient));
+    });
+  const chosen = new Set<number>();
+  const text = step.text ?? "";
+  const sentences = text
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+  for (let index = 0; index < sentences.length; index += 1) {
+    const sentence = sentences[index]!;
+    if (!SET_ASIDE_STEP_RE.test(sentence)) continue;
+    let picks = mentioned(sentence);
+    if (!picks.length && index > 0) picks = mentioned(sentences[index - 1]!);
+    if (!picks.length) picks = mentioned(text);
+    if (!picks.length) picks = refs;
+    for (const ref of picks) chosen.add(ref);
+  }
+  for (const extra of [step.note ?? "", ...(step.subSteps ?? []).map((sub) => sub.text ?? "")]) {
+    for (const sentence of extra
+      .split(/(?<=[.!?])\s+/)
+      .map((item) => item.trim())
+      .filter(Boolean)) {
+      if (!SET_ASIDE_STEP_RE.test(sentence)) continue;
+      let picks = mentioned(sentence);
+      if (!picks.length) picks = mentioned(text);
+      if (!picks.length) picks = refs;
+      for (const ref of picks) chosen.add(ref);
+    }
+  }
+  return [...chosen];
+}
+
 export function auditPhysicalPlausibility(
   recipe: RecipeLike,
   model: ThermomixModel,
@@ -2272,8 +2698,8 @@ export function auditPhysicalPlausibility(
     const tech = String(step.techniqueId ?? "");
     const refs = step.ingredientRefs ?? [];
     for (const ref of refs) usedRefs.add(ref);
-    if (step.reordered === true) {
-      for (const ref of refs) setAsideRefs.set(ref, index);
+    for (const ref of setAsideRefsForStep(step, recipe)) {
+      setAsideRefs.set(ref, index);
     }
     for (const ref of refs) {
       const ingredient = recipe.ingredients[ref];
@@ -2462,9 +2888,21 @@ export function auditPhysicalPlausibility(
   for (const [ref, fromIndex] of setAsideRefs) {
     const ingredient = recipe.ingredients[ref];
     if (!ingredient) continue;
-    const returned = steps
-      .slice(fromIndex + 1)
-      .some((step) => textMentionsIngredient(step.text ?? "", ingredient));
+    const sameStepServed = /\b(?:divide|serv(?:e|ing)|plates?|bowls?|top\s+with|garnish)\b/i.test(
+      steps[fromIndex]?.text ?? ""
+    );
+    const returned =
+      sameStepServed ||
+      steps.slice(fromIndex + 1).some((step) => {
+        if ((step.ingredientRefs ?? []).includes(ref)) return true;
+        if (textMentionsIngredient(step.text ?? "", ingredient)) return true;
+        if (step.note && textMentionsIngredient(step.note, ingredient)) return true;
+        return (step.subSteps ?? []).some(
+          (sub) =>
+            textMentionsIngredient(sub.text ?? "", ingredient) ||
+            Boolean(sub.note && textMentionsIngredient(sub.note, ingredient))
+        );
+      });
     if (!returned) {
       add({
         stepIndex: steps[fromIndex]?.stepIndex,
@@ -2473,6 +2911,68 @@ export function auditPhysicalPlausibility(
         message: `Set-aside ingredient “${ingredient.name}” is never returned to the recipe.`,
       });
     }
+  }
+  const ingredientFullyMentioned = (text: string, ingredient: Ingredient): boolean => {
+    const tokens = ingredientTokens(ingredient);
+    if (!tokens.length) return false;
+    const lower = text.toLowerCase();
+    return tokens.every((token) =>
+      new RegExp(`\\b${token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i").test(lower)
+    );
+  };
+  // Source ingredients that disappeared from every converted step.
+  const OPTIONAL_OR_ALTERNATIVE =
+    /\b(?:optional|garnish|to\s+serve|to\s+garnish|for\s+serving|if\s+desired)\b|\bor\b|\band\s*\/\s*or\b/i;
+  const SERVING_SENTENCE =
+    /\b(?:optional|if\s+desired|to\s+serve|for\s+serving|garnish(?:ed|es|ing)?|serve[sd]?|serving)\b/i;
+  const missingIngredientRefs = new Set<number>();
+  for (let ref = 0; ref < recipe.ingredients.length; ref += 1) {
+    const ingredient = recipe.ingredients[ref]!;
+    if (!(ingredient.quantity > 0)) continue;
+    if (
+      OPTIONAL_OR_ALTERNATIVE.test(ingredient.name) ||
+      /garnish/i.test(String(ingredient.unit ?? ""))
+    ) {
+      continue;
+    }
+    const mentioned = steps.some((step) => {
+      if ((step.ingredientRefs ?? []).includes(ref)) return true;
+      if (ingredientFullyMentioned(step.text ?? "", ingredient)) return true;
+      if (step.note && ingredientFullyMentioned(step.note, ingredient)) return true;
+      return (step.subSteps ?? []).some(
+        (sub) =>
+          ingredientFullyMentioned(sub.text ?? "", ingredient) ||
+          Boolean(sub.note && ingredientFullyMentioned(sub.note, ingredient))
+      );
+    });
+    if (mentioned) continue;
+    const sourceStep = recipe.steps.findIndex((source) =>
+      source
+        .split(/(?<=[.!?])\s+/)
+        .some(
+          (sentence) =>
+            !SERVING_SENTENCE.test(sentence) && ingredientFullyMentioned(sentence, ingredient)
+        )
+    );
+    if (sourceStep < 0) continue;
+    const mapped =
+      steps.find((step) => thermomixSourceStepIndexes(step).includes(sourceStep)) ?? steps[0];
+    if (!mapped) continue;
+    // Skip placeholder/empty step text that names no ingredients at all.
+    const mappedText = [
+      mapped.text ?? "",
+      mapped.note ?? "",
+      ...(mapped.subSteps ?? []).map((sub) => sub.text ?? ""),
+    ].join(" ");
+    if (!recipe.ingredients.some((item) => textMentionsIngredient(mappedText, item))) continue;
+    if (missingIngredientRefs.has(ref)) continue;
+    missingIngredientRefs.add(ref);
+    add({
+      stepIndex: mapped.stepIndex,
+      code: "ingredient_missing",
+      severity: "warning",
+      message: `Ingredient “${ingredient.name}” from original step ${sourceStep + 1} is missing from the converted steps.`,
+    });
   }
   // Incompatible savoury → sweet stages without a clean bowl.
   for (let index = 1; index < steps.length; index += 1) {
