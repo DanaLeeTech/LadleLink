@@ -80,6 +80,14 @@ describe("Thermomix recipe hash and conversion freshness", () => {
       thermomixRecipeHash(recipe, { volumeSystem: "customary" }),
       thermomixRecipeHash(recipe)
     );
+    assert.equal(
+      thermomixMeasurementKey({ wetPreferredUnit: "g" }),
+      thermomixMeasurementKey({ wetPreferredUnit: "ml" })
+    );
+    assert.equal(
+      thermomixRecipeHash(recipe, { wetPreferredUnit: "g" }),
+      thermomixRecipeHash(recipe, { wetPreferredUnit: "ml" })
+    );
   });
 
   it("reports which versions make a conversion outdated", () => {

@@ -183,3 +183,69 @@ describe("GET/PUT /api/settings/card-themes", () => {
     });
   });
 });
+
+describe("GET/PUT /api/settings/measurement", () => {
+  it("defaults wet unit to ml and saves/loads grams and every existing wet option", async () => {
+    await withSettingsServer(undefined, async ({ baseUrl }) => {
+      const initial = await fetch(`${baseUrl}/api/settings/measurement`);
+      assert.equal(initial.status, 200);
+      assert.equal(((await initial.json()) as { wetPreferredUnit: string }).wetPreferredUnit, "ml");
+
+      for (const wet of ["g", "ml", "l", "cup", "fl_oz", "tbsp", "tsp"]) {
+        const put = await fetch(`${baseUrl}/api/settings/measurement`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ wetPreferredUnit: wet }),
+        });
+        assert.equal(put.status, 200, wet);
+        assert.equal(
+          ((await put.json()) as { wetPreferredUnit: string }).wetPreferredUnit,
+          wet,
+          wet
+        );
+        const loaded = await fetch(`${baseUrl}/api/settings/measurement`);
+        assert.equal(
+          ((await loaded.json()) as { wetPreferredUnit: string }).wetPreferredUnit,
+          wet,
+          wet
+        );
+      }
+    });
+  });
+
+  it("loads old settings JSON without a wet unit as ml and keeps the other values", async () => {
+    await withSettingsServer(undefined, async ({ baseUrl }) => {
+      const put = await fetch(`${baseUrl}/api/settings/measurement`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cupStandard: "us",
+          australianMeasures: false,
+          dryPreferredUnit: "oz",
+          massSystem: "imperial",
+          volumeSystem: "customary",
+        }),
+      });
+      assert.equal(put.status, 200);
+      const saved = (await put.json()) as Record<string, unknown>;
+      assert.equal(saved.wetPreferredUnit, "ml");
+      assert.equal(saved.dryPreferredUnit, "oz");
+      assert.equal(saved.massSystem, "imperial");
+      assert.equal(saved.volumeSystem, "customary");
+      assert.equal(saved.displayRegion, "us");
+    });
+  });
+
+  it("normalises an invalid wet unit to ml instead of storing it", async () => {
+    await withSettingsServer(undefined, async ({ baseUrl, store }) => {
+      const put = await fetch(`${baseUrl}/api/settings/measurement`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ wetPreferredUnit: "banana" }),
+      });
+      assert.equal(put.status, 200);
+      assert.equal(((await put.json()) as { wetPreferredUnit: string }).wetPreferredUnit, "ml");
+      assert.equal(store.getMeasurementPrefs().wetPreferredUnit, "ml");
+    });
+  });
+});

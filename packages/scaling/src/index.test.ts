@@ -79,6 +79,19 @@ describe("scaleRecipeIngredients", () => {
     expect(result[0]?.quantity).toBe(250);
   });
 
+  it("scales liquids in grams when the default wet unit is grams", () => {
+    const prefs = { ...DEFAULT_MEASUREMENT_PREFS, wetPreferredUnit: "g" as const };
+    const list: Ingredient[] = [
+      { quantity: 250, unit: "ml", name: "water" },
+      { quantity: 250, unit: "ml", name: "zzz mystery", kind: "wet" },
+    ];
+    const doubled = scaleRecipeIngredients(list, 4, 8, { applyPreferredUnits: true, prefs });
+    expect(doubled.map((ing) => [ing.unit, ing.quantity])).toEqual([
+      ["g", 500],
+      ["g", 500],
+    ]);
+  });
+
   it("falls back to volume and flags the hint when density is unknown", () => {
     const result = scaleRecipeIngredients(
       [{ quantity: 1, unit: "cup", name: "xyzzy mystery powder", kind: "dry" }],

@@ -100,6 +100,15 @@ describe("display and default regions", () => {
     expect(kept.defaultRecipeRegion).toBe("uk");
   });
 
+  it("keeps every wet default, accepts grams, and falls back to ml for missing or invalid values", () => {
+    for (const wet of ["ml", "l", "cup", "fl_oz", "tbsp", "tsp", "g"] as const) {
+      expect(normaliseMeasurementPrefs({ wetPreferredUnit: wet }).wetPreferredUnit).toBe(wet);
+    }
+    expect(normaliseMeasurementPrefs({}).wetPreferredUnit).toBe("ml");
+    expect(normaliseMeasurementPrefs({ wetPreferredUnit: "" }).wetPreferredUnit).toBe("ml");
+    expect(normaliseMeasurementPrefs({ wetPreferredUnit: "banana" }).wetPreferredUnit).toBe("ml");
+  });
+
   it("builds option labels and hints from the region table", () => {
     const labels = new Map(REGION_OPTIONS.map((option) => [option.value, option.label]));
     const ml = (value: number) => String(Math.round(value * 10) / 10);

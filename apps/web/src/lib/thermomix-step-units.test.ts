@@ -179,6 +179,22 @@ describe("formatStepMeasurement", () => {
       }).unit,
       "fl_oz"
     );
+
+    const grams: MeasurementPrefs = { ...DEFAULT_MEASUREMENT_PREFS, wetPreferredUnit: "g" };
+    assert.deepEqual(
+      formatStepMeasurement(oil, {
+        prefs: grams,
+        ingredients: [ing("olive oil", 20, "ml")],
+      }),
+      defaultPrefs
+    );
+    assert.equal(
+      formatStepMeasurement(parseStepMeasurements("Add 250 ml water.")[0]!, {
+        prefs: grams,
+        ingredients: [ing("water", 250, "ml")],
+      }).unit,
+      "ml"
+    );
   });
 
   it("converts to a chosen unit and updates the number", () => {

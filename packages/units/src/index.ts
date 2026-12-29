@@ -498,7 +498,15 @@ export function convertIngredient(
     );
   }
 
-  const densityInfo = resolveIngredientDensity(ingredient);
+  const wetGramsFallback =
+    toUnit === "g" &&
+    fromFamily === "volume" &&
+    toFamily === "mass" &&
+    canonicalizeUnit(prefs.wetPreferredUnit) === "g" &&
+    defaultUnitKind(ingredient) === "wet";
+  const densityInfo =
+    resolveIngredientDensity(ingredient) ??
+    (wetGramsFallback ? { densityGPerMl: 1, kind: "wet" as const, fromTable: false } : null);
   if (!densityInfo) {
     return {
       quantity: qty,

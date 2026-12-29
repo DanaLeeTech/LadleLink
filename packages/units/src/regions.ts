@@ -230,6 +230,8 @@ export function isCupStandard(value: unknown): value is MeasurementPrefs["cupSta
   return value === "metric" || value === "us";
 }
 
+const WET_PREFERRED_UNITS = new Set(["ml", "l", "cup", "fl_oz", "tbsp", "tsp", "g"]);
+
 /**
  * Merge stored/imported prefs with defaults, derive the new region fields when
  * older payloads lack them, and drop unknown region values.
@@ -250,7 +252,10 @@ export function normaliseMeasurementPrefs(raw: unknown): MeasurementPrefs {
   if (typeof prefs.dryPreferredUnit !== "string" || !prefs.dryPreferredUnit) {
     prefs.dryPreferredUnit = "g";
   }
-  if (typeof prefs.wetPreferredUnit !== "string" || !prefs.wetPreferredUnit) {
+  if (
+    typeof prefs.wetPreferredUnit !== "string" ||
+    !WET_PREFERRED_UNITS.has(canonicalizeUnit(prefs.wetPreferredUnit))
+  ) {
     prefs.wetPreferredUnit = "ml";
   }
   if (prefs.australianMeasures !== undefined && typeof prefs.australianMeasures !== "boolean") {

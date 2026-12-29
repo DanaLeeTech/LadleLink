@@ -514,6 +514,7 @@ export function SettingsPage() {
                   <option value="fl_oz">fl oz (fluid ounces)</option>
                   <option value="tbsp">tbsp</option>
                   <option value="tsp">tsp</option>
+                  <option value="g">grams (g)</option>
                 </select>
               </div>
 

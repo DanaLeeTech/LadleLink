@@ -6,7 +6,7 @@ import type {
   ThermomixReviewerSettings,
 } from "@ladlelink/types";
 import { DEFAULT_MEASUREMENT_PREFS } from "@ladlelink/types";
-import { displayRegionFor, normaliseMeasurementPrefs } from "@ladlelink/units";
+import { canonicalizeUnit, displayRegionFor, normaliseMeasurementPrefs } from "@ladlelink/units";
 import { REVIEWER_PROMPT_VERSION } from "./reviewer.js";
 
 export type RecipeHashInput = Pick<Recipe, "title" | "servings" | "ingredients" | "steps"> & {
@@ -57,10 +57,12 @@ function stableStringify(value: unknown): string {
 /** Effective unit preference: changing any of these changes the converted step amounts. */
 export function thermomixMeasurementKey(prefs?: Partial<MeasurementPrefs> | null): string {
   const normalised = normaliseMeasurementPrefs(prefs ?? DEFAULT_MEASUREMENT_PREFS);
+  const wetPreferredUnit =
+    canonicalizeUnit(normalised.wetPreferredUnit) === "g" ? "ml" : normalised.wetPreferredUnit;
   return [
     displayRegionFor(normalised),
     normalised.dryPreferredUnit,
-    normalised.wetPreferredUnit,
+    wetPreferredUnit,
     normalised.massSystem,
     normalised.volumeSystem,
   ].join("|");

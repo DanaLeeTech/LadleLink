@@ -355,7 +355,11 @@ export function formatStepMeasurement(
   measurement: StepMeasurement,
   options: StepMeasurementDisplayOptions = {}
 ): StepMeasurementDisplay {
-  const prefs = options.prefs ?? DEFAULT_MEASUREMENT_PREFS;
+  const rawPrefs = options.prefs ?? DEFAULT_MEASUREMENT_PREFS;
+  const prefs =
+    canonicalizeUnit(rawPrefs.wetPreferredUnit) === "g"
+      ? { ...rawPrefs, wetPreferredUnit: "ml" as const }
+      : rawPrefs;
   const factor =
     Number.isFinite(options.scaleFactor) && (options.scaleFactor ?? 0) > 0
       ? (options.scaleFactor as number)

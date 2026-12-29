@@ -73,4 +73,29 @@ describe("settings and display region defaults", () => {
     assert.doesNotMatch(source, /Cup standard/);
     assert.doesNotMatch(source, /australianMeasures/);
   });
+
+  it("offers grams as a Default wet unit option and leaves the other pickers alone", () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const source = readFileSync(join(here, "../pages/SettingsPage.tsx"), "utf8");
+    const wetStart = source.indexOf('id="wetPreferredUnit"');
+    const wetSelect = source.slice(wetStart, source.indexOf("</select>", wetStart));
+    for (const option of [
+      ["ml", "ml"],
+      ["l", "l"],
+      ["cup", "cup"],
+      ["fl_oz", "fl oz (fluid ounces)"],
+      ["tbsp", "tbsp"],
+      ["tsp", "tsp"],
+      ["g", "grams (g)"],
+    ]) {
+      assert.ok(wetSelect.includes(`<option value="${option[0]}">${option[1]}</option>`));
+    }
+    assert.equal((wetSelect.match(/<option /g) ?? []).length, 7);
+    const dryStart = source.indexOf('id="dryPreferredUnit"');
+    const drySelect = source.slice(dryStart, source.indexOf("</select>", dryStart));
+    assert.deepEqual(
+      [...drySelect.matchAll(/<option value="([^"]+)">/g)].map((match) => match[1]),
+      ["g", "kg", "oz", "lb", "cup"]
+    );
+  });
 });

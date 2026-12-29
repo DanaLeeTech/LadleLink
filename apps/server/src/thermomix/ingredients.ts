@@ -45,7 +45,9 @@ export interface PreferredIngredientAmount {
 export function normaliseThermomixPrefs(
   prefs?: Partial<MeasurementPrefs> | null
 ): MeasurementPrefs {
-  return normaliseMeasurementPrefs(prefs ?? DEFAULT_MEASUREMENT_PREFS);
+  const normalised = normaliseMeasurementPrefs(prefs ?? DEFAULT_MEASUREMENT_PREFS);
+  if (canonicalizeUnit(normalised.wetPreferredUnit) === "g") normalised.wetPreferredUnit = "ml";
+  return normalised;
 }
 
 export function thermomixSourceRegion(

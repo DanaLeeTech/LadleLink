@@ -508,3 +508,113 @@ describe("viewIngredients preferred default units", () => {
     assert.equal(formatIngredientLine(plainOriginal[0]!), "110 ml olive oil");
   });
 });
+
+describe("grams as the default wet unit", () => {
+  const gramsPrefs: MeasurementPrefs = { ...danaPrefs, wetPreferredUnit: "g" };
+
+  it("shows liquids in grams using known density, then 1 ml = 1 g", () => {
+    const recipe = recipeWith("au", [
+      { quantity: 250, unit: "ml", name: "water" },
+      { quantity: 100, unit: "ml", name: "oil" },
+      { quantity: 100, unit: "ml", name: "honey" },
+      { quantity: 250, unit: "ml", name: "zzz mystery", kind: "wet" },
+    ]);
+    const [water, oil, honey, mystery] = viewIngredients(recipe, gramsPrefs, 4);
+    assert.equal(water?.unit, "g");
+    assert.equal(water?.quantity, 250);
+    assert.equal(oil?.unit, "g");
+    assert.equal(oil?.quantity, 92);
+    assert.equal(honey?.unit, "g");
+    assert.equal(honey?.quantity, 142);
+    assert.equal(mystery?.unit, "g");
+    assert.equal(mystery?.quantity, 250);
+    assert.equal(mystery?.densityFallback, undefined);
+    assert.equal(mystery?.needsDensity, undefined);
+  });
+
+  it("converts cups, tablespoons, teaspoons and ranges of liquids in grams", () => {
+    const recipe = recipeWith("au", [
+      { quantity: 1, unit: "cup", name: "water" },
+      { quantity: 2, unit: "tbsp", name: "oil" },
+      { quantity: 1, unit: "tsp", name: "honey" },
+      { quantity: 2, quantityMax: 3, unit: "tbsp", name: "water" },
+    ]);
+    const [cup, tbsp, tsp, range] = viewIngredients(recipe, gramsPrefs, 4);
+    assert.deepEqual([cup?.unit, cup?.quantity], ["g", 250]);
+    assert.deepEqual([tbsp?.unit, tbsp?.quantity], ["g", 37]);
+    assert.deepEqual([tsp?.unit, tsp?.quantity], ["g", 7]);
+    assert.deepEqual([range?.unit, range?.quantity, range?.quantityMax], ["g", 40, 60]);
+    assert.equal(range?.displayQuantity, "40-60");
+  });
+
+  it("keeps dry defaults and the density unknown hint unchanged", () => {
+    const recipe = recipeWith("au", [
+      { quantity: 1, unit: "cup", name: "plain flour" },
+      { quantity: 1, unit: "cup", name: "xyzzy mystery powder", kind: "dry" },
+    ]);
+    const [flour, mystery] = viewIngredients(recipe, gramsPrefs, 4);
+    assert.deepEqual([flour?.unit, flour?.quantity], ["g", 130]);
+    assert.equal(mystery?.unit, "cup");
+    assert.equal(mystery?.quantity, 1);
+    assert.equal(mystery?.densityFallback, true);
+  });
+
+  it("keeps countable and ambiguous units as written", () => {
+    const recipe = recipeWith("au", [
+      { quantity: 2, unit: "", name: "eggs" },
+      { quantity: 1, unit: "pinch", name: "salt" },
+      { quantity: 1, unit: "cup", name: "broccoli", kind: "other" },
+    ]);
+    const result = viewIngredients(recipe, gramsPrefs, 4);
+    assert.deepEqual(
+      result.map((ing) => [ing.unit, ing.quantity]),
+      [
+        ["", 2],
+        ["pinch", 1],
+        ["cup", 1],
+      ]
+    );
+  });
+
+  it("scales grams with servings and keeps overrides, saved display units and Show original", () => {
+    const water = recipeWith("us", [
+      { quantity: 1, unit: "cup", name: "water" },
+      { quantity: 1, unit: "cup", name: "water", displayUnit: "ml" },
+    ]);
+    const doubled = viewIngredients(water, gramsPrefs, 8);
+    assert.deepEqual([doubled[0]?.unit, doubled[0]?.quantity], ["g", 480]);
+    assert.deepEqual([doubled[1]?.unit, doubled[1]?.quantity], ["ml", 480]);
+
+    const overridden = viewIngredients(water, gramsPrefs, 4, { unitOverrides: { 0: "ml" } });
+    assert.deepEqual([overridden[0]?.unit, overridden[0]?.quantity], ["ml", 240]);
+
+    const original = viewIngredients(water, gramsPrefs, 4, { showOriginal: true });
+    assert.deepEqual(
+      original.map((ing) => [ing.unit, ing.displayQuantity]),
+      [
+        ["cup", "1"],
+        ["cup", "1"],
+      ]
+    );
+  });
+
+  it("switching back to ml restores exactly the previous display", () => {
+    const recipe = recipeWith("au", [
+      { quantity: 1, unit: "cup", name: "milk" },
+      { quantity: 100, unit: "ml", name: "olive oil" },
+      { quantity: 1, unit: "cup", name: "plain flour" },
+    ]);
+    const before = viewIngredients(recipe, danaPrefs, 4);
+    const grams = viewIngredients(recipe, gramsPrefs, 4);
+    assert.deepEqual(
+      grams.map((ing) => [ing.unit, ing.quantity]),
+      [
+        ["g", 258],
+        ["g", 91],
+        ["g", 130],
+      ]
+    );
+    const after = viewIngredients(recipe, danaPrefs, 4);
+    assert.deepEqual(after, before);
+  });
+});

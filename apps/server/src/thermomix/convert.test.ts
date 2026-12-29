@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import type { ThermomixSettings } from "@ladlelink/types";
-import { DEFAULT_THERMOMIX_SETTINGS } from "@ladlelink/types";
+import { DEFAULT_MEASUREMENT_PREFS, DEFAULT_THERMOMIX_SETTINGS } from "@ladlelink/types";
 import {
   applyPostValidationAutoFixes,
   convertRecipe,
@@ -5412,6 +5412,15 @@ describe("Thermomix metric ingredient amounts in steps (B22)", () => {
     assert.equal(preferredIngredientAmount(broccoli)?.text, "300 g");
     assert.equal(preferredIngredientAmount(cream, {}, "us")?.text, "240 ml");
     assert.equal(preferredIngredientLineForPrompt(cream, {}, "us"), "240 ml cream");
+
+    const grams = { ...DEFAULT_MEASUREMENT_PREFS, wetPreferredUnit: "g" as const };
+    const millilitres = { ...DEFAULT_MEASUREMENT_PREFS, wetPreferredUnit: "ml" as const };
+    assert.equal(preferredIngredientAmount(cream, grams, "us")?.text, "240 ml");
+    assert.equal(preferredIngredientLineForPrompt(cream, grams, "us"), "240 ml cream");
+    assert.deepEqual(
+      buildConversionPrompt(recipe, "TM6", undefined, grams),
+      buildConversionPrompt(recipe, "TM6", undefined, millilitres)
+    );
   });
 
   it("inserts a missing metric amount, replaces imperial amounts and never duplicates", () => {

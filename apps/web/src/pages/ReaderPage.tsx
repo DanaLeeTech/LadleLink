@@ -334,6 +334,27 @@ export function ReaderPage() {
       showOriginal: regionDiffers && showOriginal,
     });
   }, [recipe, servings, prefs, unitOverrides, sizeOverrides, regionDiffers, showOriginal]);
+  const displayScaled = useMemo(() => {
+    if (!recipe || !thermomixView || canonicalizeUnit(prefs.wetPreferredUnit) !== "g") {
+      return scaled;
+    }
+    const activeServings = isValidServings(servings) ? servings : recipe.servings;
+    return viewIngredients(recipe, { ...prefs, wetPreferredUnit: "ml" }, activeServings, {
+      unitOverrides,
+      sizeOverrides,
+      showOriginal: regionDiffers && showOriginal,
+    });
+  }, [
+    recipe,
+    thermomixView,
+    prefs,
+    scaled,
+    servings,
+    unitOverrides,
+    sizeOverrides,
+    regionDiffers,
+    showOriginal,
+  ]);
 
   async function onConfirmRegenerate() {
     if (!recipe || !regenerateGate.acquire()) return;
@@ -483,10 +504,10 @@ export function ReaderPage() {
     displayText: string,
     stepPosition: number
   ): ThermomixChecklistItem[] {
-    return extractStepIngredientIndexes(displayText, scaled, tmStep.ingredientRefs)
+    return extractStepIngredientIndexes(displayText, displayScaled, tmStep.ingredientRefs)
       .map((ingredientIndex) => {
         const key = `${stepPosition}:${ingredientIndex}`;
-        const ingredient = scaled[ingredientIndex];
+        const ingredient = displayScaled[ingredientIndex];
         const authored = recipeIngredients[ingredientIndex];
         const checked = Boolean(checkedStepIngredients[key]);
         const label = ingredient ? formatIngredientLine(ingredient) : "";
@@ -773,7 +794,7 @@ export function ReaderPage() {
                   <ul className="cooking-ingredients">
                     {group.items.map((_, localIndex) => {
                       const i = groupOffset + localIndex;
-                      const ing = scaled[i]!;
+                      const ing = displayScaled[i]!;
                       return (
                         <li key={`${ing.name}-${i}`}>
                           <label
@@ -1228,7 +1249,7 @@ export function ReaderPage() {
             <ul className="ingredient-list">
               {group.items.map((_, localIndex) => {
                 const i = groupOffset + localIndex;
-                const ing = scaled[i]!;
+                const ing = displayScaled[i]!;
                 const authored = recipe.ingredients[i]!;
                 const originalCombined = showingOriginal && Boolean(authored.combinedFrom);
                 const includeSizes = Boolean(authored.size) && !originalCombined;
