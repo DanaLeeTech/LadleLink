@@ -53,7 +53,7 @@ export function ListPage() {
       <div className="hero-block">
         <h1 className="page-title">Your recipes</h1>
         <p className="lede">
-          Scale portions, convert units, and import from a URL or pasted text — all on your machine.
+          Scale portions, convert units, and import from a URL or pasted text — all on here!
         </p>
       </div>
 

@@ -2031,6 +2031,118 @@ describe("keep chopped food in the bowl for the next bowl step", () => {
     assert.equal(tomatoOut[1]!.text, "Add 15–30 ml oil and sauté for 2 min.");
     assert.equal(tomatoOut[1]!.cleaningNote, "Rinse and dry the bowl thoroughly.");
   });
+
+  it("keeps a genuine garlic set-aside when the garlic is added after the onions are sautéed", () => {
+    const soup: TestRecipe = {
+      title: "Tomato soup",
+      servings: 4,
+      ingredients: [ing(50, "g", "garlic"), ing(300, "g", "onions"), ing(1, "tbsp", "oil")],
+      steps: [
+        "Prepare the vegetables. Peel and finely chop the garlic, and dice the onions.",
+        "Soften the onion and garlic. Heat the oil, add the onions and cook until soft, then add the garlic and cook briefly.",
+      ],
+    };
+    const prepText = "Peel and finely chop 50 g garlic, then dice 300 g onions and set aside.";
+    const targetText =
+      "Add 15–30 ml oil and sauté the onions for 8 min, then add the garlic and cook for 1 minute without browning.";
+    const chopped = [soup.ingredients[0]!, soup.ingredients[1]!];
+    for (const target of [
+      targetText,
+      "Add 15–30 ml oil and sauté the onions for 8 min and add the garlic and cook for 1 minute without browning.",
+      "Add 15–30 ml oil and sauté the onions for 8 min. Add the garlic and cook for 1 minute without browning.",
+    ]) {
+      assert.equal(rewriteTargetWithoutChoppedIngredients(target, chopped), target, target);
+    }
+    const steps = [
+      step(0, prepText, {
+        techniqueId: "chop_fine",
+        reordered: true,
+        sourceStepIndexes: [0],
+        ingredientRefs: [0, 1],
+        timeSec: 3,
+        speed: "7",
+      }),
+      step(1, targetText, {
+        techniqueId: "saute",
+        timeSec: 480,
+        temperature: 120,
+        speed: "1",
+        reverse: true,
+        sourceStepIndexes: [1],
+        ingredientRefs: [0, 1, 2],
+        note: "Sauté onions for 8 min, then add garlic and cook for 1 min without browning; split times for clarity.",
+      }),
+    ];
+    assert.equal(findSameBowlSetAsideRepair(soup, steps), null);
+    const out = repairSameBowlSetAside(soup, steps).steps;
+    assert.equal(out[0]!.text, prepText);
+    assert.equal(out[0]!.reordered, true);
+    assert.equal(out[1]!.text, targetText);
+    assert.match(out[1]!.text ?? "", /onions/);
+    assert.match(out[1]!.text ?? "", /garlic/);
+    assert.doesNotMatch(out[1]!.text ?? "", /and add and/i);
+  });
+
+  it("keeps a genuine set-aside when the garlic is added in a later step", () => {
+    const soup: TestRecipe = {
+      title: "Tomato soup",
+      servings: 4,
+      ingredients: [ing(50, "g", "garlic"), ing(300, "g", "onions"), ing(1, "tbsp", "oil")],
+      steps: [
+        "Chop the garlic and onions and set aside.",
+        "Sauté the onions.",
+        "Add the garlic and cook for 1 minute.",
+      ],
+    };
+    const steps = [
+      step(0, "Peel and finely chop 50 g garlic, then dice 300 g onions and set aside.", {
+        techniqueId: "chop_fine",
+        reordered: true,
+        ingredientRefs: [0, 1],
+      }),
+      step(1, "Add 15–30 ml oil and sauté the onions for 8 min.", {
+        techniqueId: "saute",
+        ingredientRefs: [1, 2],
+      }),
+      step(2, "Add the reserved garlic and cook for 1 minute without browning.", {
+        techniqueId: "saute",
+        ingredientRefs: [0],
+      }),
+    ];
+    assert.equal(findSameBowlSetAsideRepair(soup, steps), null);
+    const out = repairSameBowlSetAside(soup, steps).steps;
+    assert.match(out[0]!.text ?? "", /set aside/i);
+    assert.equal(out[1]!.text, "Add 15–30 ml oil and sauté the onions for 8 min.");
+  });
+
+  it("rejects garbled joins and dropped deferred ingredients in the safety check", () => {
+    const chopped = [ing(50, "g", "garlic"), ing(300, "g", "onions")];
+    const original =
+      "Add 15–30 ml oil and sauté the onions for 8 min, then add the garlic and cook for 1 minute without browning.";
+    for (const broken of [
+      "Add 15–30 ml oil and sauté for 8 min and add and cook for 1 minute without browning.",
+      "Add 15–30 ml oil and sauté for 8 min and cook for 1 minute without browning.",
+      "Add 15–30 ml oil and sauté for 8 min, then add and cook for 1 minute without browning.",
+      "Add 15–30 ml oil and sauté for 8 min and and cook for 1 minute without browning.",
+      "Add 15–30 ml oil and sauté for 8 min, then add .",
+    ]) {
+      assert.equal(isCleanRewrittenTargetText(original, broken, chopped), false, broken);
+    }
+    const addOriginal =
+      "Add 20 ml olive oil and the chopped onions and garlic, and sauté for 2 min.";
+    for (const broken of [
+      "Add 20 ml olive oil and add and sauté for 2 min.",
+      "Add 20 ml olive oil and sauté the for 2 min.",
+      "Add 20 ml olive oil and stir in the and cook for 2 min.",
+      "Add 20 ml olive oil and sauté for 2 min and add.",
+    ]) {
+      assert.equal(isCleanRewrittenTargetText(addOriginal, broken, chopped), false, broken);
+    }
+    assert.equal(
+      isCleanRewrittenTargetText(addOriginal, "Add 20 ml olive oil and sauté for 2 min.", chopped),
+      true
+    );
+  });
 });
 
 describe("same-bowl rewrite safety for battery27 regressions", () => {

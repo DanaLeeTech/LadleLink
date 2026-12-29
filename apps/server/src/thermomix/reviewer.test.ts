@@ -114,7 +114,7 @@ describe("Thermomix optional reviewer model", () => {
   it("is off by default and has its own provider/model/key settings shape", () => {
     assert.equal(DEFAULT_THERMOMIX_SETTINGS.reviewer.enabled, false);
     assert.equal(DEFAULT_THERMOMIX_SETTINGS.reviewer.useMainKey, true);
-    assert.equal(REVIEWER_PROMPT_VERSION, "2026-12-30.1");
+    assert.equal(REVIEWER_PROMPT_VERSION, "2026-12-30.3");
   });
 
   it("applies valid reviewer corrections and stores draft values and reasons", async () => {
@@ -1647,7 +1647,11 @@ describe("Thermomix reviewer battery 6 guardrails", () => {
     assert.equal(result.steps[0]!.temperature, 110);
     assert.deepEqual(result.reviewer.changes, []);
     const prompt = (calls[1]!.body.messages as Array<{ content: string }>)[0]!.content;
-    assert.equal(REVIEWER_PROMPT_VERSION, "2026-12-30.1");
+    assert.equal(REVIEWER_PROMPT_VERSION, "2026-12-30.3");
+    assert.match(
+      prompt,
+      /Keep a genuine garlic set-aside when the recipe adds garlic .* only after the onions have softened/
+    );
     assert.match(prompt, /Never change a time the recipe states/);
     assert.match(prompt, /Never turn whisking egg yolks and sugar into whipping/);
     assert.match(prompt, /Never lower cook_caramel below 110 °C/);

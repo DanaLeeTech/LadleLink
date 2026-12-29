@@ -955,10 +955,95 @@ function ingredientNumberTokens(ingredient: Ingredient): string[] {
   return tokens;
 }
 
+const COOKING_ACTION_FOR_ORDER_RE =
+  /\b(?:saut\p{L}*|fry\p{L}*|cook\p{L}*|simmer\p{L}*|brown\p{L}*|caramelis\p{L}*|carameliz\p{L}*|boil\p{L}*|roast\p{L}*|bake\p{L}*|steam\p{L}*|heat\p{L}*|melt\p{L}*|stir\p{L}*|mix\p{L}*)\b/iu;
+const COOKED_FOOD_ACTION_RE =
+  /\b(?:saut\p{L}*|fry\p{L}*|cook\p{L}*|simmer\p{L}*|brown\p{L}*|caramelis\p{L}*|carameliz\p{L}*|boil\p{L}*|roast\p{L}*|bake\p{L}*|steam\p{L}*|reduce\p{L}*)\b/iu;
+const DEFERRED_DURATION_RE =
+  /\b\d+(?:[.,]\d+)?(?:\s*(?:-|–|to)\s*\d+(?:[.,]\d+)?)?\s*(?:°\s*[CF]|secs?|seconds?|mins?|minutes?|hours?|hrs?|h)\b/iu;
+const DEFERRED_STATE_RE = /\b(?:until|when|once)\b/iu;
+const DEFERRED_ORDER_MARKER_RE = /\b(?:then|after|next|finally|later)\b/iu;
+
+function ingredientMentionPositions(text: string, ingredient: Ingredient): number[] {
+  const headStems = missingIngredientHeadStems(ingredient);
+  const positions: number[] = [];
+  if (headStems.length) {
+    for (const match of text.matchAll(/\p{L}[\p{L}\p{N}]*/gu)) {
+      const stems = ingredientWordStems(match[0]);
+      if (headStems.some((stem) => stems.includes(stem))) positions.push(match.index ?? 0);
+    }
+  }
+  if (!positions.length) {
+    for (const token of ingredientTokens(ingredient)) {
+      const match = new RegExp(`\\b${escapeRegex(token)}`, "iu").exec(text);
+      if (match) positions.push(match.index);
+    }
+  }
+  return positions.sort((a, b) => a - b);
+}
+
+function mentionIsDonenessReference(text: string, mentionIndex: number): boolean {
+  if (
+    /(?:until|when|once|as\s+soon\s+as|while)\s+(?:(?:the|your|a|an)\s+)?$/iu.test(
+      text.slice(0, mentionIndex)
+    )
+  ) {
+    return true;
+  }
+  const after = text.slice(mentionIndex).replace(/^[\p{L}\p{N}'’-]+/u, "");
+  return /^\s+(?:are|is|be|becomes?|became|turns?|starts?|have|has|soften\w*|brown\w*|caramelis\w*|carameliz\w*|release\w*)\b/iu.test(
+    after
+  );
+}
+
+function mentionIsDeferred(text: string, mentionIndex: number): boolean {
+  if (mentionIsDonenessReference(text, mentionIndex)) return false;
+  let sentenceStart = 0;
+  for (const match of text.slice(0, mentionIndex).matchAll(/(?:^|[.!?]\s+)/gu)) {
+    sentenceStart = (match.index ?? 0) + match[0].length;
+  }
+  const prefix = text.slice(sentenceStart, mentionIndex);
+  if (DEFERRED_DURATION_RE.test(prefix) && COOKING_ACTION_FOR_ORDER_RE.test(prefix)) return true;
+  if (DEFERRED_STATE_RE.test(prefix) && COOKING_ACTION_FOR_ORDER_RE.test(prefix)) return true;
+  if (
+    DEFERRED_ORDER_MARKER_RE.test(prefix) &&
+    (DEFERRED_DURATION_RE.test(prefix) ||
+      DEFERRED_STATE_RE.test(prefix) ||
+      COOKED_FOOD_ACTION_RE.test(prefix))
+  ) {
+    return true;
+  }
+  const before = text.slice(0, sentenceStart).trim();
+  if (!before) return false;
+  const previousSentence = before.split(/(?<=[.!?])\s+/u).pop() ?? "";
+  if (
+    COOKED_FOOD_ACTION_RE.test(previousSentence) &&
+    (DEFERRED_DURATION_RE.test(previousSentence) ||
+      DEFERRED_STATE_RE.test(previousSentence) ||
+      /\b(?:soft|softened|translucent|golden|tender|browned|done|cooked|reduced|thickened)\b/iu.test(
+        previousSentence
+      ))
+  ) {
+    return true;
+  }
+  return (
+    /\b(?:soft|softened|translucent|golden|tender|browned|reduced|thickened)\b[^.!?]*\.$/iu.test(
+      previousSentence
+    ) && COOKED_FOOD_ACTION_RE.test(previousSentence)
+  );
+}
+
+function ingredientHasDeferredMention(text: string, ingredient: Ingredient): boolean {
+  return ingredientMentionPositions(text, ingredient).some((index) =>
+    mentionIsDeferred(text, index)
+  );
+}
+
 /**
  * Pure safety check for a rewritten target step: reject broken grammar,
- * mid-word cuts, stray capitalised verbs, doubled words, leftover descriptors
- * or quantities, dropped times/temperatures and dropped non-chopped words.
+ * mid-word cuts, stray capitalised verbs, doubled words, garbled joins,
+ * leftover descriptors or quantities, dropped times/temperatures, dropped
+ * deferred ingredients and dropped non-chopped words.
  */
 export function isCleanRewrittenTargetText(
   original: string,
@@ -970,14 +1055,48 @@ export function isCleanRewrittenTargetText(
   if (/\s{2,}/u.test(rewritten)) return false;
   if (/[ \t]+[,.;:!?]/u.test(rewritten)) return false;
   if (/(?:,,|[,;:]{2,}|,\s*[.!?])/u.test(rewritten)) return false;
-  if (/\b(and|or|then|the|of|to|with)\s+\1\b/iu.test(rewritten)) return false;
+  if (
+    /\b(and|or|then|the|of|to|with|add|put|place|stir|mix|cook|saut[eé])\s+\1\b/iu.test(rewritten)
+  ) {
+    return false;
+  }
   if (/\b(?:and|or|then)\s+(?:and|or|then)\b/iu.test(rewritten)) return false;
+  if (
+    /\b(?:and|then)\s+(?:add|put|place|tip|transfer|stir\s+in|mix\s+in|combine)\s+(?:and|then)\b/iu.test(
+      rewritten
+    )
+  ) {
+    return false;
+  }
+  if (
+    /\b(?:add|put|place|tip|transfer|stir\s+in|mix\s+in|combine)\s+(?:and|then)\b/iu.test(rewritten)
+  ) {
+    return false;
+  }
+  if (/\b(?:add|put|place|tip|transfer)\s*(?:[.!?,;:]\s*$|\s+[.!?,;:]|$)/iu.test(rewritten)) {
+    return false;
+  }
+  if (
+    /\b(?:the|a|an|of|with|to|into|from|your|its)\s+(?:and|then|for|until|when|while|with|to|at|in|on)\b/iu.test(
+      rewritten
+    )
+  ) {
+    return false;
+  }
   if (/\b(?:until|when|while|then|that|the|a|an)\s+are\b/iu.test(rewritten)) return false;
   if (/\b(?:is\s+are|are\s+is)\b/iu.test(rewritten)) return false;
   if (/[§]/u.test(rewritten)) return false;
   if (/[,;:]\s*$/u.test(rewritten)) return false;
   if (/(?:^|[\s,;:])(?:and|or|then|with|to|of|the|a|an|for)\s*[.!?]?$/iu.test(rewritten)) {
     return false;
+  }
+  for (const ingredient of choppedIngredients) {
+    if (
+      ingredientHasDeferredMention(original, ingredient) &&
+      !textMentionsIngredientHead(rewritten, ingredient)
+    ) {
+      return false;
+    }
   }
 
   const sentences = rewritten
@@ -1089,6 +1208,9 @@ export function rewriteTargetWithoutChoppedIngredients(
   if (!text.trim() || !ingredients.length) return text;
   const patterns = choppedIngredientPatterns(ingredients);
   if (!patterns.length) return text;
+  if (ingredients.some((ingredient) => ingredientHasDeferredMention(text, ingredient))) {
+    return text;
+  }
   const sentences = text
     .split(/(?<=[.!?])\s+/)
     .map((sentence) => sentence.trim())
@@ -1286,12 +1408,42 @@ export function findSameBowlSetAsideRepair(
     const targetText = [target.text ?? "", ...usableSubStepTexts].join(" ").trim();
     if (GENUINE_SET_ASIDE_REASON_RE.test(targetText)) continue;
     if (!isSameBowlUseTarget(target, targetText)) continue;
+    const activePrepRefs = new Set<number>();
+    const activePrepIngredients = prepIngredients.filter((ingredient) => {
+      const ref = recipe.ingredients.indexOf(ingredient);
+      if (
+        ingredientMentionPositions(prepAllText, ingredient).length > 0 ||
+        ingredientMentionPositions(targetText, ingredient).length > 0
+      ) {
+        if (ref >= 0) activePrepRefs.add(ref);
+        return true;
+      }
+      return false;
+    });
+    const allUsedStraightAway = activePrepIngredients.every((ingredient) => {
+      const mentions = ingredientMentionPositions(targetText, ingredient);
+      if (!mentions.length) {
+        return !steps.slice(nextIndex + 1).some((later) => {
+          const laterText = [
+            later.text ?? "",
+            ...(later.subSteps ?? []).map((sub) => sub.text ?? ""),
+          ].join(" ");
+          return ingredientMentionPositions(laterText, ingredient).length > 0;
+        });
+      }
+      return !mentions.some((index) => mentionIsDeferred(targetText, index));
+    });
+    // Only strip a set-aside when the next bowl step uses every chopped item
+    // straight away and nothing is added back later after other cooking.
+    if (!allUsedStraightAway) continue;
     const targetInfo = info[nextIndex]!;
     const targetRefs = new Set(targetInfo.refs);
     recipe.ingredients.forEach((ingredient, ref) => {
       if (textMentionsIngredient(targetText, ingredient)) targetRefs.add(ref);
     });
-    const sharedRefs = prepInfo.refs.filter((ref) => targetRefs.has(ref));
+    const sharedRefs = prepInfo.refs.filter(
+      (ref) => activePrepRefs.has(ref) && targetRefs.has(ref)
+    );
     if (!sharedRefs.length) continue;
     return { prepIndex, nextIndex, sharedRefs };
   }
@@ -1322,6 +1474,20 @@ export function repairSameBowlSetAside(
     const choppedIngredients = plan.sharedRefs
       .map((ref) => recipe.ingredients[ref])
       .filter((item): item is Ingredient => Boolean(item));
+    const mixingTarget = isMixingUseTarget(target, target.text ?? "");
+    const rewrittenText = mixingTarget
+      ? (target.text ?? "")
+      : rewriteTargetWithoutChoppedIngredients(target.text ?? "", choppedIngredients);
+    if (
+      !mixingTarget &&
+      rewrittenText === (target.text ?? "") &&
+      choppedIngredients.some(
+        (ingredient) => ingredientMentionPositions(target.text ?? "", ingredient).length > 0
+      )
+    ) {
+      // The rewrite could not safely drop the chopped names; keep both steps as authored.
+      continue;
+    }
     const nextPrep: ThermomixStepSetting = {
       ...prep,
       text: strippedPrep,
@@ -1333,7 +1499,6 @@ export function repairSameBowlSetAside(
     const note = stripSetAsideFromNote(prep.note);
     if (note) nextPrep.note = note;
     else delete nextPrep.note;
-    const mixingTarget = isMixingUseTarget(target, target.text ?? "");
     if (mixingTarget) {
       steps[plan.prepIndex] = nextPrep;
       const cleanedTarget = stripNoCleanNeededNote(target.cleaningNote);
@@ -1345,10 +1510,6 @@ export function repairSameBowlSetAside(
       }
       continue;
     }
-    const rewrittenText = rewriteTargetWithoutChoppedIngredients(
-      target.text ?? "",
-      choppedIngredients
-    );
     const nextTarget: ThermomixStepSetting = {
       ...target,
       ...(rewrittenText !== (target.text ?? "") ? { text: rewrittenText } : {}),
