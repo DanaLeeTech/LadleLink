@@ -504,10 +504,10 @@ export function SettingsPage() {
                   <option value="ml">ml</option>
                   <option value="l">l</option>
                   <option value="cup">cup</option>
-                  <option value="fl_oz">fl oz (fluid ounces)</option>
+                  <option value="fl_oz">fl oz</option>
                   <option value="tbsp">tbsp</option>
                   <option value="tsp">tsp</option>
-                  <option value="g">grams (g)</option>
+                  <option value="g">g</option>
                 </select>
               </div>
 

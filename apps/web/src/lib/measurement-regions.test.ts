@@ -74,7 +74,7 @@ describe("settings and display region defaults", () => {
     assert.doesNotMatch(source, /australianMeasures/);
   });
 
-  it("offers None (as entered), grams and every other default unit option", () => {
+  it("uses short default unit labels and keeps None (as entered)", () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const source = readFileSync(join(here, "../pages/SettingsPage.tsx"), "utf8");
     const wetStart = source.indexOf('id="wetPreferredUnit"');
@@ -84,10 +84,10 @@ describe("settings and display region defaults", () => {
       ["ml", "ml"],
       ["l", "l"],
       ["cup", "cup"],
-      ["fl_oz", "fl oz (fluid ounces)"],
+      ["fl_oz", "fl oz"],
       ["tbsp", "tbsp"],
       ["tsp", "tsp"],
-      ["g", "grams (g)"],
+      ["g", "g"],
     ]) {
       assert.ok(wetSelect.includes(`<option value="${option[0]}">${option[1]}</option>`));
     }
