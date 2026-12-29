@@ -521,7 +521,28 @@ export function repairOccupiedBowlDryPrep(
 const SET_ASIDE_STEP_RE =
   /\b(?:set\s+(?:(?:them|it|this|these)\s+)?aside|reserve\b|reserved\s+for\b|transfer(?:red)?\s+(?:[^.;]{0,60}?\s+)?(?:to|into)\s+(?:a\s+)?(?:bowl|plate|dish|container|jug))\b/i;
 const GENUINE_SET_ASIDE_REASON_RE =
-  /\b(?:for\s+(?:the\s+)?(?:garnish|topping|serving|finishing|later|another\s+(?:meal|day))|to\s+(?:serve|garnish|finish|top|cool)|reserved?\s+for|keep\s+(?:some\s+)?aside\s+for|leave\s+(?:it\s+|them\s+)?to\s+cool|allow\s+to\s+cool|cool\s+(?:completely|before)|marinat\w*|refrigerat\w*|chill\w*|freez\w*|fridge)\b/i;
+  /\b(?:for\s+(?:the\s+)?(?:garnish|topping|serving|finishing|another\s+(?:meal|day))|to\s+(?:serve|garnish|finish|top|cool)|reserved?\s+for|keep\s+(?:some\s+)?aside\s+for|leave\s+(?:it\s+|them\s+)?to\s+cool|allow\s+to\s+cool|cool\s+(?:completely|before)|marinat\w*|refrigerat\w*|chill\w*|freez\w*|fridge)\b/i;
+const SET_ASIDE_NOTE_REASON_RE =
+  /\b(?:for\s+later(?:\s+use)?|later\s+use|set\s+(?:(?:them|it|this|these)\s+)?aside|reserve[ds]?\b|transfer(?:red)?\s+(?:[^.;]{0,60}?\s+)?(?:to|into)\s+(?:a\s+)?(?:bowl|plate|dish|container|jug)|empty\s+bowl|emptied\s+bowl|bowl\s+(?:is|was)\s+(?:empty|free|clean)|chopped\s+first|prepared?\s+first)\b/i;
+const PREP_ACTION_RE =
+  /\b(?:chop(?:ped|ping)?|dic(?:e|ed|ing)|minc(?:e|ed|ing)|slic(?:e|ed|ing)|grat(?:e|ed|ing)|crush(?:ed|ing)?|peel(?:ed|ing)?|pound(?:ed|ing)?|grind(?:ing)?|ground|blitz(?:ed|ing)?|puls(?:e|ed|ing)|shred(?:ded|ding)?|zest(?:ed|ing)?|cut(?:ting)?|tear(?:ing)?|smash(?:ed|ing)?|halv(?:e|ed|ing)|quart(?:er|ered|ering)|mash(?:ed|ing)?|press(?:ed|ing)?|prep(?:are|ared|aring)?)\b/i;
+const MIXING_TARGET_TECHNIQUES = new Set([
+  "mix_combine",
+  "mix_batter",
+  "emulsify",
+  "blend_smooth",
+  "puree",
+  "whip_cream",
+  "whip_egg_whites",
+  "knead_dough",
+  "stir_gentle",
+]);
+const MIXING_TARGET_VERB_RE =
+  /\b(?:mix|mixes|mixing|mixed|stir|stirs|stirring|stirred|combine|combines|combining|combined|fold|folds|folding|folded|blend|blends|blending|blended|whisk|whisks|whisking|whisked|beat|beats|beating|creamed?|creaming)\b/i;
+const COOKING_TARGET_VERB_RE =
+  /\b(?:saut[eé]|saut[eé]ing|fry|frying|heat|heating|cook|cooking|simmer|simmering|melt|melting|brown|browning|caramelis[e]|carameliz[e]|boil|boiling|roast|bake|steam)\b/i;
+const NO_CLEAN_NEEDED_NOTE_RE =
+  /\bno\s+need\s+to\s+(?:clean|rinse|wash)\b|\bbowl\s+(?:is|stays|remains)\s+(?:already\s+)?clean\b|\b(?:doesn'?t|does\s+not)\s+need\s+(?:cleaning|rinsing|washing|to\s+be\s+cleaned|to\s+be\s+rinsed)\b/i;
 const SAME_BOWL_EXCLUDED_TARGETS = new Set([
   "steam_varoma",
   "steam_basket",
@@ -605,6 +626,36 @@ export function stripSetAsideWording(text: string): string {
     keptSentences.push(sentence);
   }
   return keptSentences.join(" ").replace(/\s+/g, " ").trim();
+}
+
+function isCleanSetAsideStrippedPrep(original: string, stripped: string): boolean {
+  if (!stripped || stripped !== stripped.trim()) return false;
+  if (/\s{2,}/u.test(stripped)) return false;
+  if (/[ \t]+[,.;:!?]/u.test(stripped)) return false;
+  if (/(?:,,|[,;:]{2,}|,\s*[.!?])/u.test(stripped)) return false;
+  if (/^(?:and|or|then|but|also|so|with|to|of|for|in|on|at|by)\b/i.test(stripped)) return false;
+  if (/\b(?:and|or|then|but|with|to|of|for|in|on|at|by)\s*[.!?]?$/i.test(stripped)) return false;
+  if (/[,;:]\s*$/u.test(stripped)) return false;
+  if (/\b(?:and|or|then)\s+(?:and|or|then)\b/iu.test(stripped)) return false;
+  if (PREP_ACTION_RE.test(original) && !PREP_ACTION_RE.test(stripped)) return false;
+  return true;
+}
+
+function isMixingUseTarget(step: ThermomixStepSetting, text: string): boolean {
+  if (MIXING_TARGET_TECHNIQUES.has(String(step.techniqueId ?? ""))) return true;
+  return MIXING_TARGET_VERB_RE.test(text) && !COOKING_TARGET_VERB_RE.test(text);
+}
+
+function stripNoCleanNeededNote(note: string | undefined): string | undefined {
+  if (!note) return note;
+  if (!NO_CLEAN_NEEDED_NOTE_RE.test(note)) return note;
+  const kept = note
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => sentence && !NO_CLEAN_NEEDED_NOTE_RE.test(sentence))
+    .join(" ")
+    .trim();
+  return kept || undefined;
 }
 
 const REWRITE_DESCRIPTOR_WORDS = new Set([
@@ -1149,7 +1200,14 @@ export function rewriteTargetWithoutChoppedIngredients(
 function stripSetAsideFromNote(note: string | undefined): string | undefined {
   if (!note) return note;
   const stripped = stripSetAsideWording(note).trim();
-  return stripped || undefined;
+  if (!stripped) return undefined;
+  const kept = stripped
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => sentence && !SET_ASIDE_NOTE_REASON_RE.test(sentence))
+    .join(" ")
+    .trim();
+  return kept || undefined;
 }
 
 function stripSetAsideFromSubSteps(
@@ -1164,6 +1222,7 @@ function stripSetAsideFromSubSteps(
       delete next.text;
       return next;
     }
+    if (!isCleanSetAsideStrippedPrep(sub.text, stripped)) return sub;
     return stripped === sub.text ? sub : { ...sub, text: stripped };
   });
 }
@@ -1257,8 +1316,9 @@ export function repairSameBowlSetAside(
     if (!plan) break;
     const prep = steps[plan.prepIndex]!;
     const target = steps[plan.nextIndex]!;
-    const strippedPrep = stripSetAsideWording(prep.text ?? "");
-    if (!strippedPrep) break;
+    const prepText = prep.text ?? "";
+    const strippedPrep = stripSetAsideWording(prepText);
+    if (!isCleanSetAsideStrippedPrep(prepText, strippedPrep)) break;
     const choppedIngredients = plan.sharedRefs
       .map((ref) => recipe.ingredients[ref])
       .filter((item): item is Ingredient => Boolean(item));
@@ -1273,6 +1333,18 @@ export function repairSameBowlSetAside(
     const note = stripSetAsideFromNote(prep.note);
     if (note) nextPrep.note = note;
     else delete nextPrep.note;
+    const mixingTarget = isMixingUseTarget(target, target.text ?? "");
+    if (mixingTarget) {
+      steps[plan.prepIndex] = nextPrep;
+      const cleanedTarget = stripNoCleanNeededNote(target.cleaningNote);
+      if (cleanedTarget !== target.cleaningNote) {
+        const nextTarget: ThermomixStepSetting = { ...target };
+        if (cleanedTarget) nextTarget.cleaningNote = cleanedTarget;
+        else delete nextTarget.cleaningNote;
+        steps[plan.nextIndex] = nextTarget;
+      }
+      continue;
+    }
     const rewrittenText = rewriteTargetWithoutChoppedIngredients(
       target.text ?? "",
       choppedIngredients
@@ -1295,6 +1367,9 @@ export function repairSameBowlSetAside(
     const targetNote = stripSetAsideFromNote(target.note);
     if (targetNote) nextTarget.note = targetNote;
     else delete nextTarget.note;
+    const cleanedTarget = stripNoCleanNeededNote(target.cleaningNote);
+    if (cleanedTarget) nextTarget.cleaningNote = cleanedTarget;
+    else delete nextTarget.cleaningNote;
     if (nextTarget.subSteps === undefined) delete nextTarget.subSteps;
     steps[plan.prepIndex] = nextPrep;
     steps[plan.nextIndex] = nextTarget;

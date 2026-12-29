@@ -1874,6 +1874,163 @@ describe("keep chopped food in the bowl for the next bowl step", () => {
     assert.equal(out[0]!.reordered, true);
     assert.match(out[0]!.text ?? "", /set aside/i);
   });
+
+  it("keeps garlic in a mixing step when the next bowl step mixes it with butter", () => {
+    const garlicButter: TestRecipe = {
+      title: "Garlic butter",
+      servings: 2,
+      steps: ["Chop garlic finely.", "Mix garlic into softened butter until combined."],
+      ingredients: [ing(2, "clove", "garlic"), ing(100, "g", "butter")],
+    };
+    const steps = [
+      step(0, "Chop 2 cloves garlic finely and set aside.", {
+        techniqueId: "chop_fine",
+        reordered: true,
+        sourceStepIndexes: [0],
+        ingredientRefs: [0],
+        timeSec: 3,
+        speed: "7",
+        note: "The garlic is chopped first in the empty bowl for later use.",
+      }),
+      step(1, "Mix the chopped garlic into 100 g softened butter until combined.", {
+        techniqueId: "mix_combine",
+        sourceStepIndexes: [1],
+        ingredientRefs: [0, 1],
+        timeSec: 20,
+        speed: "3",
+        cleaningNote: "No need to clean the bowl",
+      }),
+    ];
+    assert.deepEqual(findSameBowlSetAsideRepair(garlicButter, steps), {
+      prepIndex: 0,
+      nextIndex: 1,
+      sharedRefs: [0],
+    });
+    const out = repairSameBowlSetAside(garlicButter, steps).steps;
+    assert.equal(out[0]!.text, "Chop 2 cloves garlic finely.");
+    assert.equal(out[0]!.note, undefined);
+    assert.equal(out[0]!.reordered, undefined);
+    assert.equal(out[1]!.text, "Mix the chopped garlic into 100 g softened butter until combined.");
+    assert.equal(out[1]!.cleaningNote, undefined);
+    assert.deepEqual(out[1]!.sourceStepIndexes, [1]);
+  });
+
+  it("handles mixing targets with reserve, transfer and set-aside in a sub-step", () => {
+    const target = step(1, "Mix the chopped garlic into 100 g softened butter until combined.", {
+      techniqueId: "mix_combine",
+      ingredientRefs: [0, 1],
+      cleaningNote: "No need to clean the bowl",
+    });
+    for (const wording of [
+      "Mince 50 g garlic and reserve.",
+      "Chop 50 g garlic and transfer to a bowl.",
+      "Set aside 50 g garlic.",
+    ]) {
+      const steps = [
+        step(0, wording, {
+          techniqueId: "chop_fine",
+          reordered: true,
+          sourceStepIndexes: [0],
+          ingredientRefs: [0],
+        }),
+        target,
+      ];
+      const out = repairSameBowlSetAside(recipe, steps).steps;
+      if (wording.startsWith("Set aside")) {
+        assert.equal(out[0]!.text, wording);
+        assert.equal(out[0]!.reordered, true);
+        assert.equal(out[0]!.sourceStepIndexes?.[0], 0);
+        assert.equal(out[1]!.cleaningNote, "No need to clean the bowl");
+      } else {
+        assert.doesNotMatch(out[0]!.text ?? "", /reserve|transfer|set aside/i);
+        assert.match(out[0]!.text ?? "", /garlic/i);
+        assert.equal(out[0]!.reordered, undefined);
+        assert.equal(out[1]!.cleaningNote, undefined);
+      }
+      assert.equal(out[1]!.text, target.text);
+    }
+    const subStep = [
+      step(0, "Chop 2 cloves garlic.", {
+        techniqueId: "chop_fine",
+        ingredientRefs: [0],
+        subSteps: [
+          {
+            techniqueId: "chop_fine",
+            timeSec: 3,
+            speed: "7",
+            text: "Chop the garlic finely and set aside.",
+            flags: [],
+          },
+        ],
+      }),
+      step(1, "Mix the chopped garlic into 100 g softened butter until combined.", {
+        techniqueId: "mix_combine",
+        ingredientRefs: [0, 1],
+      }),
+    ];
+    const out = repairSameBowlSetAside(recipe, subStep).steps;
+    assert.equal(out[0]!.subSteps?.[0]!.text, "Chop the garlic finely.");
+    assert.equal(out[1]!.text, "Mix the chopped garlic into 100 g softened butter until combined.");
+  });
+
+  it("keeps genuine set-aside, rinse notes and the tomato soup sauté result", () => {
+    const laterRecipe: TestRecipe = {
+      title: "Onion soup",
+      servings: 2,
+      steps: [
+        "Chop the onions and set aside.",
+        "Heat the stock.",
+        "Add the chopped onions and simmer.",
+      ],
+      ingredients: [ing(2, "", "onions"), ing(1, "l", "stock")],
+    };
+    const genuine = [
+      step(0, "Chop the onions and set aside.", {
+        techniqueId: "chop_fine",
+        reordered: true,
+        ingredientRefs: [0],
+      }),
+      step(1, "Heat 1 l stock and simmer for 10 min.", {
+        techniqueId: "simmer",
+        ingredientRefs: [1],
+      }),
+      step(2, "Add the chopped onions and simmer for 5 min.", {
+        techniqueId: "simmer",
+        ingredientRefs: [0],
+      }),
+    ];
+    const genuineOut = repairSameBowlSetAside(laterRecipe, genuine).steps;
+    assert.equal(genuineOut[0]!.text, "Chop the onions and set aside.");
+    assert.equal(genuineOut[0]!.reordered, true);
+
+    const tomatoRecipe: TestRecipe = {
+      title: "Tomato soup",
+      servings: 4,
+      steps: ["Chop onions and garlic.", "Heat oil and sauté."],
+      ingredients: [ing(50, "g", "garlic"), ing(300, "g", "onions"), ing(1, "tbsp", "oil")],
+    };
+    const tomato = [
+      step(0, "Peel and finely chop 50 g garlic, and dice 300 g onions, then set aside.", {
+        techniqueId: "chop_fine",
+        reordered: true,
+        ingredientRefs: [0, 1],
+      }),
+      step(1, "Heat 15–30 ml oil, add the chopped onions and 50 g garlic, and sauté for 2 min.", {
+        techniqueId: "saute",
+        timeSec: 120,
+        temperature: 120,
+        speed: "1",
+        reverse: true,
+        ingredientRefs: [2, 0, 1],
+        cleaningNote: "No need to clean the bowl. Rinse and dry the bowl thoroughly.",
+      }),
+    ];
+    const tomatoOut = repairSameBowlSetAside(tomatoRecipe, tomato).steps;
+    assert.equal(tomatoOut[0]!.text, "Peel and finely chop 50 g garlic, and dice 300 g onions.");
+    assert.equal(tomatoOut[0]!.reordered, undefined);
+    assert.equal(tomatoOut[1]!.text, "Add 15–30 ml oil and sauté for 2 min.");
+    assert.equal(tomatoOut[1]!.cleaningNote, "Rinse and dry the bowl thoroughly.");
+  });
 });
 
 describe("same-bowl rewrite safety for battery27 regressions", () => {

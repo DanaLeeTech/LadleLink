@@ -158,7 +158,7 @@ describe("Thermomix conversion prompt", () => {
     assert.match(tm6.user, /Chop onion 3–5 sec\/speed 5/);
     assert.match(tm6.user, /Mash 20 s\/speed 3/);
     assert.match(tm6.user, /Pesto/);
-    assert.equal(PROMPT_VERSION, "2026-12-29.1");
+    assert.equal(PROMPT_VERSION, "2026-12-30.1");
     assert.match(tm6.system, /subSteps/);
     assert.match(tm6.user, /"subSteps"/);
     assert.match(tm6.user, /## Examples/);
