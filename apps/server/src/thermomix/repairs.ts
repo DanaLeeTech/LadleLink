@@ -683,16 +683,41 @@ export function rewriteTargetWithoutChoppedIngredients(
         /^\s*(?:(?:and|then)\s+)?(add|put|place|stir\s+in|mix\s+in|combine|tip\s+in|transfer)\b/i.exec(
           originalClause
         );
+      // Remove only the chopped-ingredient list items (with one joining
+      // separator), never the rest of the clause, so other ingredients such as
+      // oil or tomato paste and their quantities stay.
+      const choppedItem = String.raw`(?:(?:to|with|into)\s+)?(?:(?:the|your|a|an)\s+)?§`;
+      const listSep = String.raw`(?:,|and|&|\+)`;
       clause = clause.replace(
-        /^\s*(?:(?:and|then)\s+)?(?:add|adds|adding|put|place|stir\s+in|mix\s+in|combine|tip\s+in|transfer)\b[^§]*?§(?:[\s\S]*?§)*(?=\s*(?:,|\b(?:and|then)\b|\b(?:saut|simmer|cook|heat|melt|fry|brown|stir|mix|blend|pour|cover|bring|reduce|season|serve|garnish|remove|continue|let|leave)\w*\b|[.;]|$))/i,
+        new RegExp(String.raw`${choppedItem}\s*${listSep}\s*(?=${choppedItem})`, "gi"),
         ""
       );
       clause = clause.replace(
-        /\b(?:the\s+|your\s+|a\s+)?§(?:\s*(?:,|and|&|\+)\s*(?:the\s+|your\s+)?§)*\s*(?:and\s+|,\s*)?/gi,
+        new RegExp(String.raw`\s*${listSep}\s*${choppedItem}`, "gi"),
         ""
       );
-      clause = clause.replace(/\s*(?:,|and)\s*§(?:\s*(?:,|and)\s*§)*/gi, "");
+      // Keep a joining "and"/"then" when a cooking verb follows it.
+      clause = clause.replace(
+        new RegExp(
+          String.raw`${choppedItem}\s*(?:${listSep}|then)\s*(?!\s*(?:(?:and|then)\s+)?(?:saut|simmer|cook|heat|melt|fry|brown|stir|mix|blend|pour|cover|bring|reduce|season|serve|garnish|remove|continue|let|leave|whisk|beat|knead)\w*\b)`,
+          "gi"
+        ),
+        ""
+      );
+      clause = clause.replace(new RegExp(String.raw`\s*${choppedItem}`, "gi"), "");
       clause = clause.replace(/§/g, "");
+      const actionVerb = String.raw`(?:saut|simmer|cook|heat|melt|fry|brown|stir|mix|blend|pour|cover|bring|reduce|season|serve|garnish|remove|continue|let|leave|whisk|beat|knead)\w*`;
+      clause = clause
+        .replace(
+          new RegExp(String.raw`^(\s*(?:add|put|place|tip\s+in|transfer))\s+(?:and|then)\s+(?=${actionVerb}\b)`, "i"),
+          ""
+        )
+        .replace(
+          new RegExp(String.raw`^(\s*add)\s+(?:and|then)\s+(?=${actionVerb}\b)`, "i"),
+          ""
+        )
+        .replace(/^(\s*add)\s+with\s+/i, "$1 ")
+        .replace(new RegExp(String.raw`^(\s*${actionVerb}[ée]?)\s*,\s+(?=\S)`, "i"), "$1 ");
       clause = clause
         .replace(/^\s*(?:and|then|,)\s*/i, "")
         .replace(/\s+(?:and|then|,)\s*$/i, "")

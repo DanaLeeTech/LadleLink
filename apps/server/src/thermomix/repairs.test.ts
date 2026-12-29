@@ -1800,6 +1800,64 @@ describe("keep chopped food in the bowl for the next bowl step", () => {
     );
   });
 
+  it("keeps non-chopped ingredients and quantities when removing chopped food from the next step", () => {
+    const chopped = [ing(50, "g", "garlic"), ing(300, "g", "onions")];
+    const cases: [string, string][] = [
+      [
+        "Add 20 ml olive oil and the chopped onions and garlic, and sauté for 2 min until soft and translucent.",
+        "Add 20 ml olive oil and sauté for 2 min until soft and translucent.",
+      ],
+      [
+        "Add 20 ml olive oil and sauté the chopped onions and garlic for 2 min.",
+        "Add 20 ml olive oil and sauté for 2 min.",
+      ],
+      [
+        "Add 20 ml olive oil to the chopped onions and garlic and sauté for 2 min.",
+        "Add 20 ml olive oil and sauté for 2 min.",
+      ],
+      [
+        "Add 50 g tomato paste and the chopped garlic and cook for 2 minutes.",
+        "Add 50 g tomato paste and cook for 2 minutes.",
+      ],
+      [
+        "Add the chopped garlic and 50 g tomato paste and cook for 2 minutes.",
+        "Add 50 g tomato paste and cook for 2 minutes.",
+      ],
+      [
+        "Add 50 g tomato paste to the chopped garlic and cook for 2 min.",
+        "Add 50 g tomato paste and cook for 2 min.",
+      ],
+      [
+        "Stir in the chopped garlic and 50 g tomato paste.",
+        "Stir in 50 g tomato paste.",
+      ],
+      [
+        "Add 20 ml olive oil, the chopped onions, the garlic and 50 g tomato paste, and sauté.",
+        "Add 20 ml olive oil, 50 g tomato paste and sauté.",
+      ],
+    ];
+    for (const [input, want] of cases) {
+      assert.equal(rewriteTargetWithoutChoppedIngredients(input, chopped), want, input);
+    }
+    const withPasteSubStep = repairSameBowlSetAside(recipe, [
+      prepStep("Peel and finely chop 50 g garlic, and dice 300 g onions, then set aside.", {
+        reordered: true,
+      }),
+      sauteStep("Add 20 ml olive oil and sauté for 2 min until soft and translucent.", {
+        subSteps: [
+          {
+            techniqueId: "mix_combine",
+            timeSec: 120,
+            text: "Add 50 g tomato paste and stir in during the last 2 minutes of sautéing.",
+            flags: [],
+          },
+        ],
+      }),
+    ]).steps;
+    assert.equal(withPasteSubStep[1]!.subSteps?.length, 1);
+    assert.match(withPasteSubStep[1]!.subSteps![0]!.text ?? "", /50 g tomato paste/);
+  });
+
   it("keeps reordered on prep that really moved to the start", () => {
     const steps = [
       step(0, "Chop the onions and set aside.", {
