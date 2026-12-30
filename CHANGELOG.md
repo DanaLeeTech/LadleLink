@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Thermomix editor: an **Ask for a change** button in the Save bar opens a plain-English request sheet (bottom sheet on phones, centred dialog on desktop). The steps that need changing are highlighted in place with Before / After, setting changes such as `Speed: 8 → 4`, and Accept / Reject per change, plus Accept all, Discard all and Ask again. Accepted changes only update the edit form and still need **Save Thermomix version**; unchanged steps stay byte-identical and unrelated step changes are trimmed. The new request and review UI passes WCAG AA text (4.5:1) and border (3:1) contrast in both themes.
+
 ### Documentation and CI
 
 - Docs: added a Thermomix section and screenshots to the README, refreshed the existing recipe screenshots, and updated the Thermomix, features and self-hosting docs for the current settings and behaviour.

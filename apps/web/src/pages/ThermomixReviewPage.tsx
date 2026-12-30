@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import {
   Link,
   Navigate,
@@ -10,6 +10,7 @@ import {
 import type {
   Recipe,
   RecipeInput,
+  ThermomixAskChange,
   ThermomixConversion,
   ThermomixFlag,
   ThermomixModel,
@@ -30,8 +31,16 @@ import {
   ThermomixStepChips,
 } from "../components/ThermomixStepChips";
 import { ThermomixRegenerateControl } from "../components/ThermomixRegenerateControl";
+import { AskChangeSheet, type AskChangeSheetStage } from "../components/AskChangeSheet";
+import { AskChangeReviewCard } from "../components/AskChangeReviewCard";
 import { useRepository } from "../data/RepositoryProvider";
 import { isDemoMode } from "../data/demo";
+import {
+  applyThermomixAskChanges,
+  askThermomixChangeRequest,
+  friendlyAskChangeError,
+} from "../lib/thermomix-ask-change";
+import { newId } from "../lib/id";
 import {
   convertForThermomix,
   fetchThermomixConversion,
@@ -72,6 +81,7 @@ const SPEED_OPTIONS = [
 
 interface EditableStep {
   stepIndex: number;
+  stableId?: string;
   text: string;
   sourceStepIndexes?: number[];
   reordered?: boolean;
@@ -92,7 +102,11 @@ interface EditableStep {
   flags: ThermomixFlag[];
 }
 
-function settingToEditable(setting: ThermomixStepSetting, recipeSteps: string[]): EditableStep {
+function settingToEditable(
+  setting: ThermomixStepSetting,
+  recipeSteps: string[],
+  stableId?: string
+): EditableStep {
   const time = thermomixTimeFields(setting.timeSec);
   const fallbackText = thermomixSourceStepIndexes(setting)
     .map((index) => recipeSteps[index] ?? "")
@@ -100,6 +114,7 @@ function settingToEditable(setting: ThermomixStepSetting, recipeSteps: string[])
     .join(" ");
   return {
     stepIndex: setting.stepIndex,
+    ...(stableId ? { stableId } : {}),
     text: setting.text ?? fallbackText,
     ...(setting.sourceStepIndexes?.length
       ? { sourceStepIndexes: [...setting.sourceStepIndexes] }
@@ -292,6 +307,25 @@ export function ThermomixReviewPage() {
   }, [moreActionsOpen]);
   const [regenerating, setRegenerating] = useState(false);
   const [regenerateError, setRegenerateError] = useState<string | null>(null);
+  const [askSheetOpen, setAskSheetOpen] = useState(false);
+  const [askSheetStage, setAskSheetStage] = useState<AskChangeSheetStage>("typing");
+  const [askRequestText, setAskRequestText] = useState("");
+  const [askSheetError, setAskSheetError] = useState<string | null>(null);
+  const askRequestSeq = useRef(0);
+  const askButtonRef = useRef<HTMLButtonElement>(null);
+  const [askReview, setAskReview] = useState<{
+    request: string;
+    summary: string;
+    changes: ThermomixAskChange[];
+    base: Array<{ id: string; step: ThermomixStepSetting }>;
+    baseEditable: EditableStep[];
+    baseDirty: Set<number>;
+    baseSavedConversion: ThermomixConversion | null;
+    baseSavedMessage: string | null;
+    baseValidationFlags: Record<number, ThermomixFlag[]>;
+    accepted: Set<string>;
+  } | null>(null);
+  const [askAppliedNotice, setAskAppliedNotice] = useState<string | null>(null);
 
   const queryModelRaw = searchParams.get("model");
   const queryModel = isThermomixModel(queryModelRaw) ? queryModelRaw : null;
@@ -323,6 +357,13 @@ export function ThermomixReviewPage() {
       setRegenerateConfirm(false);
       setRegenerateError(null);
       setHasStoredConversion(false);
+      setAskSheetOpen(false);
+      setAskSheetStage("typing");
+      setAskSheetError(null);
+      setAskRequestText("");
+      setAskReview(null);
+      setAskAppliedNotice(null);
+      askRequestSeq.current += 1;
       try {
         setLoadingMessage("Loading recipe…");
         const [loadedRecipe, loadedSettings] = await Promise.all([
@@ -430,6 +471,7 @@ export function ThermomixReviewPage() {
   }
 
   function updateStep(stepIndex: number, patch: Partial<EditableStep>) {
+    setAskReview(null);
     setSteps((prev) =>
       prev.map((step) => (step.stepIndex === stepIndex ? { ...step, ...patch } : step))
     );
@@ -440,6 +482,165 @@ export function ThermomixReviewPage() {
     setCookidooMessage(null);
     setCookidooError(null);
     clearLearningMessage(stepIndex);
+  }
+
+  function openAskSheet(prefill?: string) {
+    setAskSheetStage("typing");
+    setAskSheetError(null);
+    if (prefill !== undefined) setAskRequestText(prefill);
+    setAskSheetOpen(true);
+  }
+
+  function closeAskSheet() {
+    setAskSheetOpen(false);
+    setAskSheetStage("typing");
+    setAskSheetError(null);
+  }
+
+  async function onAskSubmit() {
+    if (!recipe || !model) return;
+    const request = askRequestText.trim();
+    if (!request) return;
+    const seq = (askRequestSeq.current += 1);
+    const usedIds = new Set<string>();
+    const baseEditable = steps.map((step, index) => {
+      let id =
+        step.stableId && !usedIds.has(step.stableId)
+          ? step.stableId
+          : `ask-${index}-${newId().slice(0, 8)}`;
+      while (usedIds.has(id)) id = `ask-${index}-${newId().slice(0, 8)}`;
+      usedIds.add(id);
+      return { ...step, stableId: id };
+    });
+    const base = baseEditable.map((step) => ({
+      id: step.stableId!,
+      step: editableToSetting(step),
+    }));
+    setAskSheetStage("loading");
+    setAskSheetError(null);
+    try {
+      const result = await askThermomixChangeRequest({
+        recipeId: recipe.id,
+        model,
+        request,
+        steps: base,
+      });
+      if (seq !== askRequestSeq.current) return;
+      if (result.status === "no_changes") {
+        setAskSheetStage("no_changes");
+        return;
+      }
+      setAskReview({
+        request,
+        summary: result.summary,
+        changes: result.changes,
+        base,
+        baseEditable,
+        baseDirty: new Set(dirtySteps),
+        baseSavedConversion: savedConversion,
+        baseSavedMessage: savedMessage,
+        baseValidationFlags: validationFlags,
+        accepted: new Set(),
+      });
+      setSteps(baseEditable);
+      setAskAppliedNotice(null);
+      setAskSheetOpen(false);
+      setAskSheetStage("typing");
+      setAskSheetError(null);
+    } catch (err) {
+      if (seq !== askRequestSeq.current) return;
+      setAskSheetStage("error");
+      setAskSheetError(friendlyAskChangeError(err));
+    }
+  }
+
+  function applyAskAccepted(nextAccepted: Set<string>) {
+    if (!askReview || !recipe) return;
+    let applied: Array<{ id: string; step: ThermomixStepSetting }>;
+    try {
+      applied = applyThermomixAskChanges(askReview.base, askReview.changes, nextAccepted);
+    } catch {
+      return;
+    }
+    const editable = applied.map(({ id, step }) => settingToEditable(step, recipe.steps, id));
+    const affectedIds = new Set<string>();
+    for (const change of askReview.changes) {
+      if (!nextAccepted.has(change.id)) continue;
+      for (const entry of [...change.before, ...change.after]) affectedIds.add(entry.id);
+    }
+    const affectedIndexes = editable
+      .filter((step) => step.stableId && affectedIds.has(step.stableId))
+      .map((step) => step.stepIndex);
+    setAskReview({ ...askReview, accepted: nextAccepted });
+    setSteps(editable);
+    setValidationFlags(Object.fromEntries(editable.map((step) => [step.stepIndex, step.flags])));
+    setDirtySteps(new Set([...askReview.baseDirty, ...affectedIndexes]));
+    setSavedConversion(null);
+    setSavedMessage(null);
+    setCookidooMessage(null);
+    setCookidooError(null);
+    setLearningMessages({});
+    setLearningErrors({});
+    setAskAppliedNotice(null);
+  }
+
+  function onAcceptAskChange(changeId: string) {
+    if (!askReview) return;
+    const next = new Set(askReview.accepted);
+    next.add(changeId);
+    applyAskAccepted(next);
+  }
+
+  function onRejectAskChange(changeId: string) {
+    if (!askReview) return;
+    const next = new Set(askReview.accepted);
+    next.delete(changeId);
+    applyAskAccepted(next);
+  }
+
+  function onAcceptAllAskChanges() {
+    if (!askReview || !recipe) return;
+    const allAccepted = new Set(askReview.changes.map((change) => change.id));
+    let applied: Array<{ id: string; step: ThermomixStepSetting }>;
+    try {
+      applied = applyThermomixAskChanges(askReview.base, askReview.changes, allAccepted);
+    } catch {
+      return;
+    }
+    const editable = applied.map(({ id, step }) => settingToEditable(step, recipe.steps, id));
+    const affectedIds = new Set<string>();
+    for (const change of askReview.changes) {
+      for (const entry of [...change.before, ...change.after]) affectedIds.add(entry.id);
+    }
+    const affectedIndexes = editable
+      .filter((step) => step.stableId && affectedIds.has(step.stableId))
+      .map((step) => step.stepIndex);
+    setSteps(editable);
+    setValidationFlags(Object.fromEntries(editable.map((step) => [step.stepIndex, step.flags])));
+    setDirtySteps(new Set([...askReview.baseDirty, ...affectedIndexes]));
+    setSavedConversion(null);
+    setSavedMessage(null);
+    setCookidooMessage(null);
+    setCookidooError(null);
+    setLearningMessages({});
+    setLearningErrors({});
+    setAskReview(null);
+    setAskAppliedNotice("Changes applied to the edit form. Save Thermomix version to keep them.");
+  }
+
+  function onDiscardAllAskChanges() {
+    if (!askReview) return;
+    setSteps(askReview.baseEditable);
+    setValidationFlags(askReview.baseValidationFlags);
+    setDirtySteps(new Set(askReview.baseDirty));
+    setSavedConversion(askReview.baseSavedConversion);
+    setSavedMessage(askReview.baseSavedMessage);
+    setCookidooMessage(null);
+    setCookidooError(null);
+    setLearningMessages({});
+    setLearningErrors({});
+    setAskReview(null);
+    setAskAppliedNotice(null);
   }
 
   function onTechniqueChange(step: EditableStep, value: string) {
@@ -602,6 +803,11 @@ export function ThermomixReviewPage() {
       setValidationFlags(
         Object.fromEntries(savedEditable.map((step) => [step.stepIndex, step.flags]))
       );
+      setAskReview(null);
+      setAskAppliedNotice(null);
+      setAskSheetOpen(false);
+      setAskSheetStage("typing");
+      setAskSheetError(null);
       setSavedMessage("Thermomix version saved.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save the Thermomix version.");
@@ -635,6 +841,11 @@ export function ThermomixReviewPage() {
       setSteps(editable);
       setValidationFlags(Object.fromEntries(editable.map((step) => [step.stepIndex, step.flags])));
       setDirtySteps(new Set());
+      setAskReview(null);
+      setAskAppliedNotice(null);
+      setAskSheetOpen(false);
+      setAskSheetStage("typing");
+      setAskSheetError(null);
       setSavedMessage("Thermomix version regenerated.");
     } catch (err) {
       setRegenerateError(
@@ -743,6 +954,66 @@ export function ThermomixReviewPage() {
   );
   const cookidooEnabled = settings?.cookidooEnabled === true;
 
+  const askAffectedIds = new Set<string>();
+  const askAffectedIngredientRefs = new Set<number>();
+  const askBlocksBefore = new Map<string, ThermomixAskChange[]>();
+  const askBlocksTop: ThermomixAskChange[] = [];
+  if (askReview) {
+    for (const change of askReview.changes) {
+      for (const entry of [...change.before, ...change.after]) {
+        askAffectedIds.add(entry.id);
+        for (const ref of entry.step.ingredientRefs ?? []) askAffectedIngredientRefs.add(ref);
+      }
+    }
+    for (const change of askReview.changes) {
+      const accepted = askReview.accepted.has(change.id);
+      let anchorId: string | null = null;
+      if (change.kind === "inserted") {
+        if (accepted) {
+          anchorId = change.after[0]?.id ?? null;
+        } else if (change.placeAfterStepId) {
+          const anchorIndex = steps.findIndex((step) => step.stableId === change.placeAfterStepId);
+          anchorId =
+            anchorIndex >= 0
+              ? (steps[anchorIndex + 1]?.stableId ?? null)
+              : (steps[0]?.stableId ?? null);
+        } else {
+          anchorId = steps[0]?.stableId ?? null;
+        }
+      } else if (change.kind === "removed") {
+        if (accepted) {
+          const originalIndex = change.before[0]?.stepIndex ?? 0;
+          anchorId =
+            steps.find((step) => step.stepIndex >= originalIndex)?.stableId ??
+            steps[steps.length - 1]?.stableId ??
+            null;
+        } else {
+          anchorId = change.before[0]?.id ?? null;
+        }
+      } else {
+        anchorId = accepted ? (change.after[0]?.id ?? null) : (change.before[0]?.id ?? null);
+      }
+      if (anchorId && steps.some((step) => step.stableId === anchorId)) {
+        const existing = askBlocksBefore.get(anchorId) ?? [];
+        existing.push(change);
+        askBlocksBefore.set(anchorId, existing);
+      } else {
+        askBlocksTop.push(change);
+      }
+    }
+  }
+  const ingredientNames = recipe.ingredients.map((ingredient) => ingredient.name);
+  const askCard = (change: ThermomixAskChange) => (
+    <AskChangeReviewCard
+      key={change.id}
+      change={change}
+      accepted={askReview?.accepted.has(change.id) ?? false}
+      ingredientNames={ingredientNames}
+      onAccept={() => onAcceptAskChange(change.id)}
+      onReject={() => onRejectAskChange(change.id)}
+    />
+  );
+
   return (
     <main className="panel tm-editor">
       <div className="hero-block">
@@ -768,7 +1039,38 @@ export function ThermomixReviewPage() {
         recipe.
       </p>
 
+      {askReview && (
+        <section className="tm-ask-review" aria-label="Proposed changes">
+          <div className="tm-ask-review-copy">
+            <h2 className="section-label">Review changes</h2>
+            <p className="tm-ask-review-request">You asked: “{askReview.request}”</p>
+            <p className="tm-ask-review-summary">{askReview.summary}</p>
+          </div>
+          <div className="toolbar tm-ask-review-actions">
+            <button className="btn" type="button" onClick={onAcceptAllAskChanges}>
+              Accept all
+            </button>
+            <button className="btn secondary" type="button" onClick={onDiscardAllAskChanges}>
+              Discard all
+            </button>
+            <button
+              className="btn secondary"
+              type="button"
+              onClick={() => openAskSheet(askReview.request)}
+            >
+              Ask again
+            </button>
+          </div>
+        </section>
+      )}
+      {askAppliedNotice && (
+        <p className="success tm-ask-applied" role="status">
+          {askAppliedNotice}
+        </p>
+      )}
+
       <div className="form-grid tm-review">
+        {askBlocksTop.map(askCard)}
         {steps.map((step, index) => {
           const sourceIndexes = step.sourceStepIndexes?.length
             ? step.sourceStepIndexes
@@ -789,202 +1091,224 @@ export function ThermomixReviewPage() {
           const speedChoices = uniqueOptions(SPEED_OPTIONS, step.speed);
           const temperatureChoices = temperatureOptions.map(String);
           const currentTemp = step.temperature === "varoma" ? "varoma" : step.temperature.trim();
+          const blocks = step.stableId ? askBlocksBefore.get(step.stableId) : undefined;
+          const affected = Boolean(step.stableId && askAffectedIds.has(step.stableId));
           return (
-            <section key={step.stepIndex} className="tm-step-review">
-              {sectionTitle && sectionTitle !== previousTitle && (
-                <h3 className="section-label">{sectionTitle}</h3>
-              )}
-              <div className="tm-step-head">
-                <h2 className="section-label">Step {index + 1}</h2>
-                <ThermomixStepBadges setting={step} />
-                <ThermomixStepChips setting={previewSetting} />
-              </div>
-              <p className="tm-original-step">{step.text}</p>
-              <ThermomixOriginalSteps recipeSteps={recipe.steps} setting={step} />
-              <div className="tm-fields">
-                <div className="field">
-                  <label htmlFor={`tm-${step.stepIndex}-technique`}>Technique</label>
-                  <select
-                    id={`tm-${step.stepIndex}-technique`}
-                    value={step.techniqueId ?? ""}
-                    onChange={(event) => onTechniqueChange(step, event.target.value)}
-                  >
-                    <option value="">No technique (needs settings)</option>
-                    {techniquesForModel.map((technique) => (
-                      <option key={technique.id} value={technique.id}>
-                        {technique.label}
-                        {technique.status === "UNVERIFIED" ? " (unverified)" : ""}
-                      </option>
-                    ))}
-                  </select>
+            <Fragment key={step.stableId ?? step.stepIndex}>
+              {blocks?.map(askCard)}
+              <section
+                className={`tm-step-review${affected ? " tm-step-review--ask-affected" : ""}`}
+              >
+                {sectionTitle && sectionTitle !== previousTitle && (
+                  <h3 className="section-label">{sectionTitle}</h3>
+                )}
+                <div className="tm-step-head">
+                  <h2 className="section-label">Step {index + 1}</h2>
+                  <ThermomixStepBadges setting={step} />
+                  <ThermomixStepChips setting={previewSetting} />
                 </div>
-                <div className="field tm-time-field">
-                  <span id={`tm-${step.stepIndex}-time-label`}>Time</span>
-                  <div
-                    className="tm-time-inputs"
-                    role="group"
-                    aria-labelledby={`tm-${step.stepIndex}-time-label`}
-                  >
-                    <label htmlFor={`tm-${step.stepIndex}-time-min`}>Min</label>
-                    <input
-                      id={`tm-${step.stepIndex}-time-min`}
-                      type="number"
-                      min="0"
-                      step="1"
-                      inputMode="numeric"
-                      value={step.timeMinutes}
-                      placeholder="0"
+                <p className="tm-original-step">{step.text}</p>
+                <ThermomixOriginalSteps recipeSteps={recipe.steps} setting={step} />
+                <div className="tm-fields">
+                  <div className="field">
+                    <label htmlFor={`tm-${step.stepIndex}-technique`}>Technique</label>
+                    <select
+                      id={`tm-${step.stepIndex}-technique`}
+                      value={step.techniqueId ?? ""}
+                      onChange={(event) => onTechniqueChange(step, event.target.value)}
+                    >
+                      <option value="">No technique (needs settings)</option>
+                      {techniquesForModel.map((technique) => (
+                        <option key={technique.id} value={technique.id}>
+                          {technique.label}
+                          {technique.status === "UNVERIFIED" ? " (unverified)" : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="field tm-time-field">
+                    <span id={`tm-${step.stepIndex}-time-label`}>Time</span>
+                    <div
+                      className="tm-time-inputs"
+                      role="group"
+                      aria-labelledby={`tm-${step.stepIndex}-time-label`}
+                    >
+                      <label htmlFor={`tm-${step.stepIndex}-time-min`}>Min</label>
+                      <input
+                        id={`tm-${step.stepIndex}-time-min`}
+                        type="number"
+                        min="0"
+                        step="1"
+                        inputMode="numeric"
+                        value={step.timeMinutes}
+                        placeholder="0"
+                        onChange={(event) =>
+                          updateStep(step.stepIndex, { timeMinutes: event.target.value })
+                        }
+                      />
+                      <label htmlFor={`tm-${step.stepIndex}-time-sec`}>Sec</label>
+                      <input
+                        id={`tm-${step.stepIndex}-time-sec`}
+                        type="number"
+                        min="0"
+                        max="59"
+                        step="1"
+                        inputMode="numeric"
+                        value={step.timeSeconds}
+                        placeholder="0"
+                        onChange={(event) =>
+                          updateStep(step.stepIndex, { timeSeconds: event.target.value })
+                        }
+                      />
+                    </div>
+                  </div>
+                  <div className="field">
+                    <label htmlFor={`tm-${step.stepIndex}-temperature`}>Temperature</label>
+                    <select
+                      id={`tm-${step.stepIndex}-temperature`}
+                      value={currentTemp}
                       onChange={(event) =>
-                        updateStep(step.stepIndex, { timeMinutes: event.target.value })
+                        updateStep(step.stepIndex, { temperature: event.target.value })
                       }
-                    />
-                    <label htmlFor={`tm-${step.stepIndex}-time-sec`}>Sec</label>
-                    <input
-                      id={`tm-${step.stepIndex}-time-sec`}
-                      type="number"
-                      min="0"
-                      max="59"
-                      step="1"
-                      inputMode="numeric"
-                      value={step.timeSeconds}
-                      placeholder="0"
+                    >
+                      <option value="">None</option>
+                      <option value="varoma">Varoma</option>
+                      {temperatureChoices.map((temperature) => (
+                        <option key={temperature} value={temperature}>
+                          {temperature}°C
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label htmlFor={`tm-${step.stepIndex}-speed`}>Speed</label>
+                    <select
+                      id={`tm-${step.stepIndex}-speed`}
+                      value={step.speed}
                       onChange={(event) =>
-                        updateStep(step.stepIndex, { timeSeconds: event.target.value })
+                        updateStep(step.stepIndex, { speed: event.target.value })
                       }
-                    />
+                    >
+                      <option value="">None</option>
+                      {speedChoices.map((speed) => (
+                        <option key={speed} value={speed}>
+                          {speed === "spoon" ? "Gentle stir (spoon)" : speed}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="field tm-checkbox">
+                    <label htmlFor={`tm-${step.stepIndex}-reverse`}>
+                      <input
+                        id={`tm-${step.stepIndex}-reverse`}
+                        type="checkbox"
+                        checked={step.reverse}
+                        onChange={(event) =>
+                          updateStep(step.stepIndex, { reverse: event.target.checked })
+                        }
+                      />{" "}
+                      Reverse
+                    </label>
                   </div>
                 </div>
-                <div className="field">
-                  <label htmlFor={`tm-${step.stepIndex}-temperature`}>Temperature</label>
-                  <select
-                    id={`tm-${step.stepIndex}-temperature`}
-                    value={currentTemp}
-                    onChange={(event) =>
-                      updateStep(step.stepIndex, { temperature: event.target.value })
-                    }
-                  >
-                    <option value="">None</option>
-                    <option value="varoma">Varoma</option>
-                    {temperatureChoices.map((temperature) => (
-                      <option key={temperature} value={temperature}>
-                        {temperature}°C
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="field">
-                  <label htmlFor={`tm-${step.stepIndex}-speed`}>Speed</label>
-                  <select
-                    id={`tm-${step.stepIndex}-speed`}
-                    value={step.speed}
-                    onChange={(event) => updateStep(step.stepIndex, { speed: event.target.value })}
-                  >
-                    <option value="">None</option>
-                    {speedChoices.map((speed) => (
-                      <option key={speed} value={speed}>
-                        {speed === "spoon" ? "Gentle stir (spoon)" : speed}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="field tm-checkbox">
-                  <label htmlFor={`tm-${step.stepIndex}-reverse`}>
-                    <input
-                      id={`tm-${step.stepIndex}-reverse`}
-                      type="checkbox"
-                      checked={step.reverse}
-                      onChange={(event) =>
-                        updateStep(step.stepIndex, { reverse: event.target.checked })
-                      }
-                    />{" "}
-                    Reverse
-                  </label>
-                </div>
-              </div>
-              {step.mode && (
-                <p className="tm-mode-note" data-tm-mode-note="">
-                  Uses {thermomixModeLabel(step.mode)} mode
-                </p>
-              )}
+                {step.mode && (
+                  <p className="tm-mode-note" data-tm-mode-note="">
+                    Uses {thermomixModeLabel(step.mode)} mode
+                  </p>
+                )}
 
-              {dirty && (
-                <div className="tm-learning">
-                  <p className="hint">Changed the settings for this step?</p>
-                  <div className="toolbar">
-                    {step.techniqueId && (
+                {dirty && (
+                  <div className="tm-learning">
+                    <p className="hint">Changed the settings for this step?</p>
+                    <div className="toolbar">
+                      {step.techniqueId && (
+                        <button
+                          className="btn secondary"
+                          type="button"
+                          disabled={learningBusy === step.stepIndex}
+                          onClick={() => void onRemember(step)}
+                        >
+                          Remember these settings for “{techniqueLabel(step.techniqueId)}” on{" "}
+                          {model}
+                        </button>
+                      )}
                       <button
                         className="btn secondary"
                         type="button"
                         disabled={learningBusy === step.stepIndex}
-                        onClick={() => void onRemember(step)}
-                      >
-                        Remember these settings for “{techniqueLabel(step.techniqueId)}” on {model}
-                      </button>
-                    )}
-                    <button
-                      className="btn secondary"
-                      type="button"
-                      disabled={learningBusy === step.stepIndex}
-                      onClick={() => {
-                        setCustomOpen((current) =>
-                          current === step.stepIndex ? null : step.stepIndex
-                        );
-                        setCustomLabel("");
-                      }}
-                    >
-                      Save as new technique…
-                    </button>
-                  </div>
-                  {customOpen === step.stepIndex && (
-                    <form
-                      className="toolbar tm-custom-form"
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        void onSaveCustomTechnique(step);
-                      }}
-                    >
-                      <label htmlFor={`tm-${step.stepIndex}-custom-label`}>Technique label</label>
-                      <input
-                        id={`tm-${step.stepIndex}-custom-label`}
-                        value={customLabel}
-                        maxLength={60}
-                        placeholder="e.g. Gentle fold"
-                        onChange={(event) => setCustomLabel(event.target.value)}
-                        required
-                      />
-                      <button
-                        className="btn"
-                        type="submit"
-                        disabled={learningBusy === step.stepIndex || !customLabel.trim()}
-                      >
-                        Save technique
-                      </button>
-                      <button
-                        className="btn secondary"
-                        type="button"
                         onClick={() => {
-                          setCustomOpen(null);
+                          setCustomOpen((current) =>
+                            current === step.stepIndex ? null : step.stepIndex
+                          );
                           setCustomLabel("");
                         }}
                       >
-                        Cancel
+                        Save as new technique…
                       </button>
-                    </form>
-                  )}
-                </div>
-              )}
-              {learningMessages[step.stepIndex] && (
-                <p className="success">{learningMessages[step.stepIndex]}</p>
-              )}
-              {learningErrors[step.stepIndex] && (
-                <p className="error">{learningErrors[step.stepIndex]}</p>
-              )}
-            </section>
+                    </div>
+                    {customOpen === step.stepIndex && (
+                      <form
+                        className="toolbar tm-custom-form"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          void onSaveCustomTechnique(step);
+                        }}
+                      >
+                        <label htmlFor={`tm-${step.stepIndex}-custom-label`}>Technique label</label>
+                        <input
+                          id={`tm-${step.stepIndex}-custom-label`}
+                          value={customLabel}
+                          maxLength={60}
+                          placeholder="e.g. Gentle fold"
+                          onChange={(event) => setCustomLabel(event.target.value)}
+                          required
+                        />
+                        <button
+                          className="btn"
+                          type="submit"
+                          disabled={learningBusy === step.stepIndex || !customLabel.trim()}
+                        >
+                          Save technique
+                        </button>
+                        <button
+                          className="btn secondary"
+                          type="button"
+                          onClick={() => {
+                            setCustomOpen(null);
+                            setCustomLabel("");
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      </form>
+                    )}
+                  </div>
+                )}
+                {learningMessages[step.stepIndex] && (
+                  <p className="success">{learningMessages[step.stepIndex]}</p>
+                )}
+                {learningErrors[step.stepIndex] && (
+                  <p className="error">{learningErrors[step.stepIndex]}</p>
+                )}
+              </section>
+            </Fragment>
           );
         })}
       </div>
-      <p className="hint">
-        Ingredients: {recipe.ingredients.map((ingredient) => ingredient.name).join(", ")}
+      <p className="hint tm-ask-ingredients">
+        Ingredients:{" "}
+        {recipe.ingredients.map((ingredient, index) => (
+          <Fragment key={index}>
+            <span
+              className={`tm-ask-ingredient${
+                askAffectedIngredientRefs.has(index) ? " tm-ask-ingredient--affected" : ""
+              }`}
+            >
+              {ingredient.name}
+            </span>
+            {index < recipe.ingredients.length - 1 ? ", " : ""}
+          </Fragment>
+        ))}
       </p>
 
       {savedMessage && <p className="success">{savedMessage}</p>}
@@ -1012,6 +1336,18 @@ export function ThermomixReviewPage() {
           />
         )}
         <div className="toolbar tm-actions tm-actions-compact">
+          <button
+            ref={askButtonRef}
+            className="btn secondary tm-ask-change-trigger"
+            type="button"
+            aria-haspopup="dialog"
+            disabled={
+              saving || copyBusy || regenerating || learningBusy !== null || steps.length === 0
+            }
+            onClick={() => openAskSheet()}
+          >
+            Ask for a change
+          </button>
           <button
             className="btn tm-save-primary"
             type="button"
@@ -1122,6 +1458,17 @@ export function ThermomixReviewPage() {
           </p>
         )}
       </div>
+      {askSheetOpen && (
+        <AskChangeSheet
+          request={askRequestText}
+          stage={askSheetStage}
+          error={askSheetError}
+          returnFocusRef={askButtonRef}
+          onRequestChange={setAskRequestText}
+          onSubmit={() => void onAskSubmit()}
+          onClose={closeAskSheet}
+        />
+      )}
     </main>
   );
 }

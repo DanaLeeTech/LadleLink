@@ -17,6 +17,12 @@ import type {
 import { THERMOMIX_MODELS, isThermomixModel, thermomixSourceStepIndexes } from "@ladlelink/types";
 import { isMeasurementRegion } from "@ladlelink/units";
 import type { RecipeStore } from "../db/store.js";
+import {
+  AskChangeError,
+  askThermomixChange,
+  classifyAskChangeError,
+  normaliseAskChangeSteps,
+} from "../thermomix/ask-change.js";
 import { testAiConnection } from "../thermomix/ai/index.js";
 import type { AiFetch } from "../thermomix/ai/index.js";
 import {
@@ -69,6 +75,8 @@ export interface ThermomixRouterOptions {
   fetchImpl?: AiFetch;
   fallbackState?: Set<string>;
   cookidooFactory?: (config: CookidooAdapterConfig) => CookidooAdapter;
+  /** Enables deterministic mock fixtures for tests only. */
+  askChangeFixtures?: boolean;
 }
 
 function settingsResponse(store: RecipeStore): ThermomixSettingsResponse {
@@ -254,6 +262,10 @@ export function thermomixRouter(store: RecipeStore, options: ThermomixRouterOpti
   const fetchImpl = options.fetchImpl;
   const fallbackState = options.fallbackState ?? new Set<string>();
   const cookidooFactory = options.cookidooFactory ?? createCookidooAdapter;
+  const askChangeFixtureMode =
+    options.askChangeFixtures === true ||
+    (process.env.THERMOMIX_ASK_CHANGE_FIXTURES === "1" &&
+      (process.env.NODE_ENV === "test" || process.env.THERMOMIX_SANDBOX === "1"));
 
   function requireEnabled(res: import("express").Response) {
     const settings = store.getThermomixSettings();
@@ -852,6 +864,84 @@ export function thermomixRouter(store: RecipeStore, options: ThermomixRouterOpti
           store.getThermomixSecret("cookidooPassword"),
         ]),
       });
+    }
+  });
+
+  router.post("/conversions/:recipeId/ask-change", async (req, res) => {
+    const settings = requireEnabled(res);
+    if (!settings) return;
+    const recipe = store.get(req.params.recipeId);
+    if (!recipe) {
+      res.status(404).json({ error: "Recipe not found." });
+      return;
+    }
+    const body = (
+      req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {}
+    ) as Record<string, unknown>;
+    const model = resolveModel(body.model, settings.defaultModel, res);
+    if (!model) return;
+    if (typeof body.request !== "string" || !body.request.trim()) {
+      res.status(400).json({ code: "invalid_request", error: "Describe what you want to change." });
+      return;
+    }
+    if (body.request.trim().length > 2000) {
+      res.status(400).json({
+        code: "invalid_request",
+        error: "Keep the request under 2000 characters.",
+      });
+      return;
+    }
+    const recipeSteps = normaliseAskChangeSteps(body.steps);
+    if (!recipeSteps.ok) {
+      res.status(400).json({ code: "invalid_request", error: recipeSteps.error });
+      return;
+    }
+    if (body.fixture !== undefined && body.fixture !== null && typeof body.fixture !== "string") {
+      res.status(400).json({ code: "invalid_request", error: "Mock fixture must be text." });
+      return;
+    }
+    if (typeof body.fixture === "string" && body.fixture.trim() && !askChangeFixtureMode) {
+      res.status(400).json({ code: "invalid_request", error: "Mock fixtures are not enabled." });
+      return;
+    }
+    const apiKey = store.getThermomixSecret("aiApiKey");
+    if (!askChangeFixtureMode && !apiKey) {
+      res
+        .status(400)
+        .json({ code: "no_key", error: "No AI API key is saved. Add one in Settings." });
+      return;
+    }
+    try {
+      const library = currentLibrary(store);
+      const result = await askThermomixChange({
+        recipe: {
+          title: recipe.title,
+          servings: recipe.servings,
+          ingredients: recipe.ingredients,
+          steps: recipe.steps,
+        },
+        model,
+        request: body.request.trim(),
+        steps: recipeSteps.steps,
+        settings,
+        apiKey,
+        library,
+        fetchImpl,
+        fallbackState,
+        fixtureMode: askChangeFixtureMode,
+        fixture: typeof body.fixture === "string" ? body.fixture : null,
+      });
+      res.json(result);
+    } catch (err) {
+      const classified = classifyAskChangeError(err);
+      const safe =
+        err instanceof AskChangeError
+          ? classified
+          : {
+              ...classified,
+              message: classified.message,
+            };
+      res.status(safe.status).json({ code: safe.code, error: safe.message });
     }
   });
 

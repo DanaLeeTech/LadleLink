@@ -455,6 +455,79 @@ export interface ThermomixConversionDraft {
   cached?: boolean;
 }
 
+export const THERMOMIX_ASK_CHANGE_KINDS = [
+  "changed",
+  "inserted",
+  "removed",
+  "moved",
+  "split",
+] as const;
+
+export type ThermomixAskChangeKind = (typeof THERMOMIX_ASK_CHANGE_KINDS)[number];
+
+export interface ThermomixAskChangeField {
+  field: string;
+  label: string;
+  from: string;
+  to: string;
+}
+
+export interface ThermomixAskChangeStep {
+  id: string;
+  stepIndex: number;
+  step: ThermomixStepSetting;
+}
+
+export interface ThermomixAskChange {
+  id: string;
+  kind: ThermomixAskChangeKind;
+  title: string;
+  stepIds: string[];
+  stepIndexes: number[];
+  before: ThermomixAskChangeStep[];
+  after: ThermomixAskChangeStep[];
+  placeAfterStepId?: string | null;
+  fields: ThermomixAskChangeField[];
+}
+
+export interface ThermomixAskChangeChangesResult {
+  status: "changes";
+  summary: string;
+  changes: ThermomixAskChange[];
+  steps: ThermomixStepSetting[];
+}
+
+export interface ThermomixAskChangeNoChangesResult {
+  status: "no_changes";
+  summary: string;
+  changes: [];
+}
+
+export type ThermomixAskChangeResult =
+  ThermomixAskChangeChangesResult | ThermomixAskChangeNoChangesResult;
+
+export const THERMOMIX_ASK_CHANGE_ERROR_CODES = [
+  "invalid_request",
+  "no_key",
+  "out_of_credits",
+  "ai_unavailable",
+  "timeout",
+  "malformed_response",
+  "invalid_diff",
+  "whole_recipe_rewrite",
+] as const;
+
+export type ThermomixAskChangeErrorCode = (typeof THERMOMIX_ASK_CHANGE_ERROR_CODES)[number];
+
+export function isThermomixAskChangeErrorCode(
+  value: unknown
+): value is ThermomixAskChangeErrorCode {
+  return (
+    typeof value === "string" &&
+    (THERMOMIX_ASK_CHANGE_ERROR_CODES as readonly string[]).includes(value)
+  );
+}
+
 /** Plain-text settings snippet such as `5 min/120°C/speed 1/reverse`. */
 export function formatThermomixSnippet(
   setting: Partial<
