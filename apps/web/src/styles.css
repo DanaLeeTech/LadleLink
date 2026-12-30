@@ -3780,12 +3780,12 @@ html {
 .tm-ask-toggle-btn {
   appearance: none;
   min-height: 44px;
-  padding: 0.25rem 0.65rem;
+  padding: 4px 10px;
   border: none;
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.2;
   cursor: pointer;
@@ -3796,7 +3796,10 @@ html {
 }
 .tm-ask-toggle-btn:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: -3px;
+  outline-offset: -4px;
+}
+.tm-ask-toggle-btn[aria-pressed="true"]:focus-visible {
+  outline-color: var(--paper);
 }
 .tm-ask-step-card {
   display: grid;
@@ -3968,44 +3971,6 @@ html {
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     line-clamp: 2;
-  }
-  .tm-ask-toggle {
-    flex: 0 0 auto;
-    gap: 0.2rem;
-    margin-left: 0;
-    border: none;
-    border-radius: 0;
-    overflow: visible;
-  }
-  .tm-ask-toggle-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0;
-    background: transparent;
-  }
-  .tm-ask-toggle-btn[aria-pressed="true"] {
-    background: transparent;
-    color: var(--ink);
-  }
-  .tm-ask-toggle-label {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 26px;
-    padding: 0.12rem 0.5rem;
-    border: 1.5px solid var(--control-border);
-    border-radius: 999px;
-    font-size: 0.72rem;
-    font-weight: 700;
-    line-height: 1.1;
-  }
-  .tm-ask-toggle-btn[aria-pressed="true"] .tm-ask-toggle-label {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--paper);
   }
   .tm-ask-step-card {
     gap: 0.15rem;

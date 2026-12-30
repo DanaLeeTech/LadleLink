@@ -57,9 +57,7 @@ export function AskChangeReviewCard({ change, recipeSteps, onAccept, onReject }:
               aria-pressed={view === choice}
               onClick={() => setView(choice)}
             >
-              <span className="tm-ask-toggle-label">
-                {choice === "before" ? "Before" : "After"}
-              </span>
+              {choice === "before" ? "Before" : "After"}
             </button>
           ))}
         </div>
