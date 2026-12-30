@@ -645,4 +645,122 @@ describe("Thermomix ask-change endpoint", () => {
       assert.deepEqual(storedAfter, storedBefore);
     });
   });
+
+  it("saves split, removed and inserted user-edited step counts and reloads them", async () => {
+    await withServer({ askChangeFixtures: true }, async ({ baseUrl, recipeId }) => {
+      const path = `/api/thermomix/conversions/${recipeId}`;
+      const reload = async () => {
+        const res = await jsonRequest(baseUrl, `${path}?model=TM7`, "GET");
+        assert.equal(res.status, 200);
+        return (res.data.conversion as { steps: ThermomixStepSetting[] }).steps;
+      };
+
+      const splitSteps = [
+        {
+          ...initialSteps[0]!,
+          stepIndex: 0,
+          text: "Chop the garlic and set aside.",
+          sourceStepIndexes: [0],
+        },
+        {
+          ...initialSteps[0]!,
+          stepIndex: 1,
+          text: "Chop the onions.",
+          sourceStepIndexes: [0],
+        },
+        { ...initialSteps[1]!, stepIndex: 2, sourceStepIndexes: [1] },
+        { ...initialSteps[2]!, stepIndex: 3, sourceStepIndexes: [2] },
+        { ...initialSteps[3]!, stepIndex: 4, sourceStepIndexes: [3] },
+      ];
+      const splitSave = await jsonRequest(baseUrl, path, "PUT", {
+        model: "TM7",
+        steps: splitSteps,
+        editedByUser: true,
+      });
+      assert.equal(splitSave.status, 200);
+      assert.deepEqual(
+        (await reload()).map((step) => step.text),
+        [
+          "Chop the garlic and set aside.",
+          "Chop the onions.",
+          "Add the stock and simmer for 5 minutes.",
+          "Blend until smooth at speed 8.",
+          "Serve hot.",
+        ]
+      );
+
+      const removedSteps = [
+        { ...initialSteps[0]!, stepIndex: 0, sourceStepIndexes: [0] },
+        { ...initialSteps[2]!, stepIndex: 1, sourceStepIndexes: [2] },
+        { ...initialSteps[3]!, stepIndex: 2, sourceStepIndexes: [3] },
+      ];
+      const removeSave = await jsonRequest(baseUrl, path, "PUT", {
+        model: "TM7",
+        steps: removedSteps,
+        editedByUser: true,
+      });
+      assert.equal(removeSave.status, 200);
+      assert.deepEqual(
+        (await reload()).map((step) => step.text),
+        ["Chop the garlic and onion.", "Blend until smooth at speed 8.", "Serve hot."]
+      );
+
+      const insertedStep: ThermomixStepSetting = {
+        stepIndex: 1,
+        text: "Add the tomato paste.",
+        techniqueId: null,
+        sourceStepIndexes: [0],
+        ingredientRefs: [1],
+        reverse: false,
+        flags: [],
+      };
+      const insertedSteps = [
+        { ...initialSteps[0]!, stepIndex: 0, sourceStepIndexes: [0] },
+        insertedStep,
+        { ...initialSteps[1]!, stepIndex: 2, sourceStepIndexes: [1] },
+        { ...initialSteps[2]!, stepIndex: 3, sourceStepIndexes: [2] },
+        { ...initialSteps[3]!, stepIndex: 4, sourceStepIndexes: [3] },
+      ];
+      const insertSave = await jsonRequest(baseUrl, path, "PUT", {
+        model: "TM7",
+        steps: insertedSteps,
+        editedByUser: true,
+      });
+      assert.equal(insertSave.status, 200);
+      assert.deepEqual(
+        (await reload()).map((step) => step.text),
+        [
+          "Chop the garlic and onion.",
+          "Add the tomato paste.",
+          "Add the stock and simmer for 5 minutes.",
+          "Blend until smooth at speed 8.",
+          "Serve hot.",
+        ]
+      );
+
+      for (const [steps, pattern] of [
+        [
+          [{ stepIndex: 0, techniqueId: null, sourceStepIndexes: [4] }],
+          /Source step index is out of range/,
+        ],
+        [
+          [
+            { stepIndex: 0, techniqueId: null },
+            { stepIndex: 0, techniqueId: null },
+          ],
+          /appears more than once/,
+        ],
+        [
+          [{ stepIndex: 0, techniqueId: null, ingredientRefs: ["x"] }],
+          /Ingredient references must be ingredient indexes/,
+        ],
+        [[{ stepIndex: 0, techniqueId: null, ingredientRefs: [-1] }], /Ingredient references/],
+        [[], /Add at least one step/],
+      ] as Array<[unknown[], RegExp]>) {
+        const res = await jsonRequest(baseUrl, path, "PUT", { model: "TM7", steps });
+        assert.equal(res.status, 400, JSON.stringify(steps));
+        assert.match((res.data.error as string) ?? "", pattern);
+      }
+    });
+  });
 });

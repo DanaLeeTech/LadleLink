@@ -14,7 +14,7 @@ import type {
   ThermomixSettingsResponse,
   ThermomixStepSetting,
 } from "@ladlelink/types";
-import { THERMOMIX_MODELS, isThermomixModel, thermomixSourceStepIndexes } from "@ladlelink/types";
+import { THERMOMIX_MODELS, isThermomixModel } from "@ladlelink/types";
 import { isMeasurementRegion } from "@ladlelink/units";
 import type { RecipeStore } from "../db/store.js";
 import {
@@ -203,20 +203,6 @@ function versionsFor(
     reviewerKey: reviewerCacheKey(reviewer),
     reviewerPromptVersion: reviewerPromptVersionFor(reviewer),
   };
-}
-
-function missingCoveredRecipeStep(
-  steps: Array<{ stepIndex: number; sourceStepIndexes?: number[] }>,
-  recipeStepCount: number
-): number | null {
-  const covered = new Set<number>();
-  for (const step of steps) {
-    for (const index of thermomixSourceStepIndexes(step)) covered.add(index);
-  }
-  for (let index = 0; index < recipeStepCount; index += 1) {
-    if (!covered.has(index)) return index;
-  }
-  return null;
 }
 
 function addNeedsSettingsFlags(steps: ThermomixStepSetting[]): ThermomixStepSetting[] {
@@ -669,19 +655,15 @@ export function thermomixRouter(store: RecipeStore, options: ThermomixRouterOpti
       res.status(400).json({ error: "Steps must be a list." });
       return;
     }
-    const parsedSteps = parseThermomixStepsInput(body.steps, recipe.steps.length);
+    const parsedSteps = parseThermomixStepsInput(body.steps, recipe.steps.length, {
+      allowDifferentStepCount: true,
+    });
     if (!parsedSteps.ok) {
       res.status(400).json({ error: parsedSteps.error });
       return;
     }
-    const missingStep = missingCoveredRecipeStep(parsedSteps.steps, recipe.steps.length);
-    if (missingStep !== null) {
-      res.status(400).json({
-        error:
-          parsedSteps.steps.length === 0
-            ? `Expected ${recipe.steps.length} steps covering the recipe; missing step ${missingStep + 1}.`
-            : `Steps must cover all ${recipe.steps.length} recipe steps; missing step ${missingStep + 1}.`,
-      });
+    if (parsedSteps.steps.length === 0) {
+      res.status(400).json({ error: "Add at least one step." });
       return;
     }
     const library = currentLibrary(store);

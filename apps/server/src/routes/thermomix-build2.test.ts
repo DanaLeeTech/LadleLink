@@ -370,7 +370,7 @@ describe("Thermomix conversion cache and versions", () => {
       const invalidBodies: Array<[unknown, RegExp]> = [
         [{ model: "TM99", steps: [] }, /Thermomix model/],
         [{ model: "TM31", steps: "nope" }, /Steps must be a list/],
-        [{ model: "TM31", steps: [] }, /Expected 2 steps/],
+        [{ model: "TM31", steps: [] }, /Add at least one step/],
         [
           {
             model: "TM31",

@@ -408,6 +408,33 @@ describe("Thermomix validation", () => {
     );
     assert.equal(stored[0]!.subSteps?.[0]!.techniqueId, "sauté");
   });
+
+  it("keeps the step count cap unless a different step count is explicitly allowed", () => {
+    const over = parseThermomixStepsInput(
+      [
+        { stepIndex: 0, techniqueId: null },
+        { stepIndex: 1, techniqueId: null },
+      ],
+      1
+    );
+    assert.equal(over.ok, false);
+    if (!over.ok) assert.match(over.error, /Expected at most 1 steps/);
+
+    const allowed = parseThermomixStepsInput(
+      [{ stepIndex: 0, techniqueId: null, sourceStepIndexes: [0] }],
+      1,
+      { allowDifferentStepCount: true }
+    );
+    assert.equal(allowed.ok, true);
+
+    const badSource = parseThermomixStepsInput(
+      [{ stepIndex: 0, techniqueId: null, sourceStepIndexes: [1] }],
+      1,
+      { allowDifferentStepCount: true }
+    );
+    assert.equal(badSource.ok, false);
+    if (!badSource.ok) assert.match(badSource.error, /Source step index is out of range/);
+  });
 });
 
 describe("Thermomix manual-backed per-model limits", () => {

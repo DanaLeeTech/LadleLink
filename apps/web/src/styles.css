@@ -3387,33 +3387,52 @@ html {
   min-height: 44px;
 }
 @media (max-width: 719px) {
+  .tm-editor.panel {
+    padding-left: 0.7rem;
+    padding-right: 0.7rem;
+  }
+  .tm-action-bar {
+    padding-left: 0.3rem;
+    padding-right: 0.3rem;
+  }
   .tm-action-bar .tm-actions-compact {
-    flex-wrap: wrap;
-    row-gap: 0.35rem;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
   }
   .tm-action-bar .tm-save-primary {
     order: 1;
     flex: 1 1 auto;
     min-width: 0;
-    padding-left: 0.45rem;
-    padding-right: 0.45rem;
-    font-size: 0.82rem;
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+    font-size: 0.68rem;
   }
   .tm-action-bar .tm-ask-change-trigger {
     order: 2;
-    flex: 1 1 auto;
-    min-width: 0;
-    padding-left: 0.45rem;
-    padding-right: 0.45rem;
-    font-size: 0.8rem;
-  }
-  .tm-action-bar .tm-actions-compact > a.btn {
-    order: 3;
     flex: 0 0 auto;
+    padding-left: 0.3rem;
+    padding-right: 0.3rem;
+    font-size: 0.68rem;
   }
   .tm-action-bar .tm-more-actions {
+    order: 3;
+    margin-left: 0;
+  }
+  .tm-action-bar .tm-actions-compact > a.btn {
     order: 4;
-    margin-left: auto;
+    flex: 0 0 auto;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding-left: 0.35rem;
+    padding-right: 0.35rem;
+    font-size: 0.68rem;
+  }
+}
+@media (max-width: 339px) {
+  .tm-action-bar .tm-actions-compact {
+    flex-wrap: wrap;
   }
 }
 .tm-ask-overlay {
@@ -3843,11 +3862,6 @@ html {
 }
 .tm-ask-card-actions .btn {
   min-width: 5.25rem;
-}
-.tm-ask-resolved-steps {
-  display: grid;
-  gap: 0.65rem;
-  min-width: 0;
 }
 .tm-ask-ingredients {
   line-height: 1.8;

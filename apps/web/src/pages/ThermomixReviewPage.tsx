@@ -587,9 +587,17 @@ export function ThermomixReviewPage() {
     setCookidooError(null);
     setLearningMessages({});
     setLearningErrors({});
-    if (closeReview) {
+    const allDecided = askReview.changes.every((change) => nextDecisions[change.id]);
+    if (closeReview || allDecided) {
       setAskReview(null);
-      setAskAppliedNotice("Changes applied to the edit form. Save Thermomix version to keep them.");
+      const acceptedAny = askReview.changes.some(
+        (change) => nextDecisions[change.id] === "accepted"
+      );
+      setAskAppliedNotice(
+        acceptedAny
+          ? "Changes applied to the edit form. Save Thermomix version to keep them."
+          : null
+      );
     } else {
       setAskReview({ ...askReview, decisions: nextDecisions });
       setAskAppliedNotice(null);
@@ -1159,35 +1167,11 @@ export function ThermomixReviewPage() {
 
   function renderAskCard(change: ThermomixAskChange) {
     if (!review) return null;
-    const decision = review.decisions[change.id] ?? null;
-    let resolvedSteps: ReactNode = null;
-    if (decision) {
-      const entries = decision === "accepted" ? change.after : change.before;
-      if (entries.length === 0) {
-        resolvedSteps = (
-          <p className="tm-ask-empty">
-            {change.kind === "removed" ? "This step will be removed." : "No step to show."}
-          </p>
-        );
-      } else {
-        resolvedSteps = entries.map((entry) => {
-          const formIndex = steps.findIndex((step) => step.stableId === entry.id);
-          if (formIndex < 0) return null;
-          return (
-            <Fragment key={`${entry.id}-${entry.stepIndex}`}>
-              {renderEditableStep(steps[formIndex]!, formIndex)}
-            </Fragment>
-          );
-        });
-      }
-    }
     return (
       <AskChangeReviewCard
         key={`${askReviewEpoch}-${change.id}`}
         change={change}
-        decision={decision}
         recipeSteps={activeRecipe.steps}
-        resolvedSteps={resolvedSteps}
         onAccept={() => onAcceptAskChange(change.id)}
         onReject={() => onRejectAskChange(change.id)}
       />
@@ -1196,55 +1180,45 @@ export function ThermomixReviewPage() {
 
   const reviewRows: ReactNode[] = [];
   if (review) {
-    const baseList = review.baseEditable;
-    const baseIds = new Set(
-      baseList.map((step) => step.stableId).filter((id): id is string => Boolean(id))
+    const pendingBefore = new Map<string, ThermomixAskChange[]>();
+    const pendingAfter = new Map<string, ThermomixAskChange[]>();
+    const startCards: ThermomixAskChange[] = [];
+    const unplacedCards: ThermomixAskChange[] = [];
+    const stepIds = new Set(
+      steps.map((step) => step.stableId).filter((id): id is string => Boolean(id))
     );
-    const beforeCards = new Map<string, ThermomixAskChange[]>();
-    const afterCards = new Map<string, ThermomixAskChange[]>();
-    const topCards: ThermomixAskChange[] = [];
-    const hiddenBaseIds = new Set<string>();
     for (const change of review.changes) {
+      if (review.decisions[change.id]) continue;
       const anchorBefore = change.before[0];
-      if (anchorBefore && baseIds.has(anchorBefore.id)) {
-        for (const entry of change.before) hiddenBaseIds.add(entry.id);
-        const list = beforeCards.get(anchorBefore.id) ?? [];
+      if (anchorBefore && stepIds.has(anchorBefore.id)) {
+        const list = pendingBefore.get(anchorBefore.id) ?? [];
         list.push(change);
-        beforeCards.set(anchorBefore.id, list);
-      } else if (change.placeAfterStepId && baseIds.has(change.placeAfterStepId)) {
-        const list = afterCards.get(change.placeAfterStepId) ?? [];
+        pendingBefore.set(anchorBefore.id, list);
+      } else if (change.placeAfterStepId && stepIds.has(change.placeAfterStepId)) {
+        const list = pendingAfter.get(change.placeAfterStepId) ?? [];
         list.push(change);
-        afterCards.set(change.placeAfterStepId, list);
+        pendingAfter.set(change.placeAfterStepId, list);
+      } else if (!anchorBefore && !change.placeAfterStepId) {
+        startCards.push(change);
       } else {
-        topCards.push(change);
+        unplacedCards.push(change);
       }
     }
-    for (const change of topCards) reviewRows.push(renderAskCard(change));
-    baseList.forEach((baseStep, baseIndex) => {
-      const baseId = baseStep.stableId;
-      if (!baseId) {
-        reviewRows.push(
-          <Fragment key={`review-step-${baseIndex}`}>
-            {renderEditableStep(baseStep, baseIndex)}
-          </Fragment>
-        );
-        return;
-      }
-      const cards = beforeCards.get(baseId);
+    for (const change of unplacedCards) reviewRows.push(renderAskCard(change));
+    for (const change of startCards) reviewRows.push(renderAskCard(change));
+    steps.forEach((step, index) => {
+      const baseId = step.stableId;
+      const cards = baseId ? pendingBefore.get(baseId) : undefined;
       if (cards) {
         for (const change of cards) reviewRows.push(renderAskCard(change));
-      } else if (!hiddenBaseIds.has(baseId)) {
-        const formIndex = steps.findIndex((step) => step.stableId === baseId);
+      } else {
         reviewRows.push(
-          <Fragment key={`review-step-${baseId}`}>
-            {renderEditableStep(
-              formIndex >= 0 ? steps[formIndex]! : baseStep,
-              formIndex >= 0 ? formIndex : baseIndex
-            )}
+          <Fragment key={`review-step-${baseId ?? index}`}>
+            {renderEditableStep(step, index)}
           </Fragment>
         );
       }
-      const afterChanges = afterCards.get(baseId);
+      const afterChanges = baseId ? pendingAfter.get(baseId) : undefined;
       if (afterChanges) {
         for (const change of afterChanges) reviewRows.push(renderAskCard(change));
       }
@@ -1276,7 +1250,7 @@ export function ThermomixReviewPage() {
         recipe.
       </p>
 
-      {review && (
+      {review && review.changes.some((change) => !review.decisions[change.id]) && (
         <section className="tm-ask-review" aria-label="Proposed changes">
           <h2 className="tm-ask-review-title">Review changes for “{review.request}”</h2>
           <p className="tm-ask-review-summary">

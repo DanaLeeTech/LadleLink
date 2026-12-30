@@ -132,10 +132,16 @@ export function parseThermomixSubStepsInput(
 /** Read reviewed/edited conversion steps from a PUT body. */
 export function parseThermomixStepsInput(
   value: unknown,
-  expectedStepCount?: number
+  expectedStepCount?: number,
+  options: { allowDifferentStepCount?: boolean } = {}
 ): { ok: true; steps: ThermomixStepInput[] } | { ok: false; error: string } {
   if (!Array.isArray(value)) return { ok: false, error: "Steps must be a list." };
-  if (expectedStepCount !== undefined && value.length > expectedStepCount) {
+  const allowDifferentStepCount = options.allowDifferentStepCount === true;
+  if (
+    !allowDifferentStepCount &&
+    expectedStepCount !== undefined &&
+    value.length > expectedStepCount
+  ) {
     return {
       ok: false,
       error: `Expected at most ${expectedStepCount} steps but received ${value.length}.`,
@@ -155,7 +161,11 @@ export function parseThermomixStepsInput(
     if (seen.has(stepIndex)) {
       return { ok: false, error: `Step ${stepIndex} appears more than once.` };
     }
-    if (expectedStepCount !== undefined && stepIndex >= expectedStepCount) {
+    if (
+      !allowDifferentStepCount &&
+      expectedStepCount !== undefined &&
+      stepIndex >= expectedStepCount
+    ) {
       return { ok: false, error: `Step ${stepIndex} is out of range.` };
     }
     seen.add(stepIndex);
