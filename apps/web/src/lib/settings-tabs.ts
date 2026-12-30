@@ -8,6 +8,7 @@ export const SETTINGS_TABS = [
   { id: "general", label: "General" },
   { id: "thermomix", label: "Thermomix" },
   { id: "backup", label: "Backup" },
+  { id: "devices", label: "Devices" },
 ] as const satisfies readonly SettingsTabDefinition[];
 
 export type SettingsTabId = (typeof SETTINGS_TABS)[number]["id"];

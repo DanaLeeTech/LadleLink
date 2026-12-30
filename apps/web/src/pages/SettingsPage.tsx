@@ -16,6 +16,7 @@ import { resetDemoData } from "../data/demo-repository";
 import { useRepository } from "../data/RepositoryProvider";
 import { importSummary, parseBackupPayload } from "../data/recipe-validation";
 import type { DataSourceMode, SyncStatus } from "../data/repository";
+import { ConnectPhoneSection } from "../components/ConnectPhoneSection";
 import { ThermomixSettingsSection } from "../components/ThermomixSettingsSection";
 import { SettingsTabs, settingsPanelId, settingsTabId } from "../components/SettingsTabs";
 import { SETTINGS_TABS, resolveSettingsTab } from "../lib/settings-tabs";
@@ -30,10 +31,16 @@ export function SettingsPage() {
   const native = repo.isNative();
   const demo = isDemoMode();
   const showThermomix = !native && !__DEMO_MODE__ && !demo;
+  const showDevices = !native && !__DEMO_MODE__ && !demo;
 
   const availableTabs = useMemo(
-    () => SETTINGS_TABS.filter((tab) => tab.id !== "thermomix" || showThermomix),
-    [showThermomix]
+    () =>
+      SETTINGS_TABS.filter((tab) => {
+        if (tab.id === "thermomix") return showThermomix;
+        if (tab.id === "devices") return showDevices;
+        return true;
+      }),
+    [showThermomix, showDevices]
   );
   const availableIds = useMemo(() => availableTabs.map((tab) => tab.id), [availableTabs]);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -685,6 +692,18 @@ export function SettingsPage() {
           </details>
         )}
       </div>
+
+      {showDevices && (
+        <div
+          role="tabpanel"
+          id={settingsPanelId("devices")}
+          aria-labelledby={settingsTabId("devices")}
+          className="settings-tabpanel"
+          hidden={activeTab !== "devices"}
+        >
+          <ConnectPhoneSection />
+        </div>
+      )}
     </main>
   );
 }

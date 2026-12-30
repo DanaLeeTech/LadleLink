@@ -3810,3 +3810,23 @@ html {
   font-weight: 700;
   line-height: 1.55;
 }
+
+/* Connect a phone */
+.connect-phone-qr {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: #ffffff;
+}
+.connect-phone-qr img {
+  display: block;
+  width: min(260px, 100%);
+  height: auto;
+}
+.connect-phone-address {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
