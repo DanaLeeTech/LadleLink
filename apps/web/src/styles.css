@@ -3718,17 +3718,10 @@ html {
 .tm-ask-card--split {
   border-color: var(--ask-split-border);
 }
-.tm-ask-card .tm-flags {
-  display: none;
-}
-.tm-ask-card:hover .tm-flags,
-.tm-ask-card:focus-within .tm-flags {
-  display: grid;
-}
 .tm-ask-card-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.5rem;
 }
 .tm-ask-kind {
@@ -3779,7 +3772,7 @@ html {
 .tm-ask-toggle-hit {
   display: inline-flex;
   flex: 0 0 auto;
-  align-items: center;
+  align-items: flex-start;
   min-height: 44px;
   margin-left: auto;
 }
@@ -3994,19 +3987,11 @@ html {
     font-size: 0.68rem;
   }
   .tm-ask-card-title {
-    display: -webkit-box;
     flex: 1 1 auto;
     min-width: 0;
-    overflow: hidden;
-    font-size: 0.66rem;
+    font-size: 0.78rem;
     line-height: 1.25;
-    text-overflow: ellipsis;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-  }
-  .tm-ask-toggle-hit {
-    align-items: flex-start;
+    overflow-wrap: anywhere;
   }
   .tm-ask-step-card {
     gap: 0.15rem;
