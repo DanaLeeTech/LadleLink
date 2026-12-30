@@ -278,7 +278,7 @@ describe("Thermomix ask-change endpoint", () => {
       assert.equal(after.length, 2);
       assert.equal(after[0]!.id, "step-0");
       assert.notEqual(after[1]!.id, "step-0");
-      assert.equal(after[0]!.step.text, "Chop the garlic.");
+      assert.equal(after[0]!.step.text, "Chop the garlic and set aside.");
       assert.equal(after[1]!.step.text, "Chop the onions.");
       const proposed = res.data.steps as ThermomixStepSetting[];
       assert.equal(proposed.length, 5);

@@ -10,7 +10,7 @@ import type {
 import { readToken } from "../auth-context";
 
 export const ASK_CHANGE_KIND_LABELS: Record<ThermomixAskChangeKind, string> = {
-  changed: "Changed",
+  changed: "Modified",
   inserted: "Added",
   removed: "Removed",
   moved: "Moved",
@@ -18,7 +18,53 @@ export const ASK_CHANGE_KIND_LABELS: Record<ThermomixAskChangeKind, string> = {
 };
 
 export function askChangeKindLabel(kind: ThermomixAskChangeKind): string {
-  return ASK_CHANGE_KIND_LABELS[kind] ?? "Changed";
+  return ASK_CHANGE_KIND_LABELS[kind] ?? "Modified";
+}
+
+export type AskChangeDecision = "accepted" | "rejected";
+
+function stepNumber(entry: ThermomixAskChangeStep | undefined): number | null {
+  return entry ? entry.stepIndex + 1 : null;
+}
+
+function countWord(count: number): string {
+  if (count === 2) return "two";
+  if (count === 3) return "three";
+  return String(count);
+}
+
+/** Short plain-English summary built from the step numbers, e.g. "Step 2 becomes step 3, text edited". */
+export function askChangeSummary(change: ThermomixAskChange): string {
+  const beforeN = stepNumber(change.before[0]);
+  const afterN = stepNumber(change.after[0]);
+  if (change.kind === "split") {
+    const count = change.after.length;
+    return `Step ${beforeN ?? afterN ?? 1} is split into ${countWord(count)} steps`;
+  }
+  if (change.kind === "removed") return `Step ${beforeN ?? 1} is removed`;
+  if (change.kind === "inserted") {
+    const count = change.after.length;
+    if (count === 1) return `New step added as step ${afterN ?? 1}`;
+    return `${count} new steps added from step ${afterN ?? 1}`;
+  }
+  if (change.kind === "moved") {
+    return `Step ${beforeN ?? "?"} moves to step ${afterN ?? "?"}`;
+  }
+  const beforeText = change.before[0]?.step.text ?? "";
+  const afterText = change.after[0]?.step.text ?? "";
+  const parts: string[] = [];
+  if (beforeText !== afterText) parts.push("text edited");
+  const fieldNames = [
+    ...new Set(change.fields.map((field) => field.label.trim().toLowerCase())),
+  ].filter(Boolean);
+  if (fieldNames.length === 1) parts.push(`${fieldNames[0]} changed`);
+  else if (fieldNames.length > 1) parts.push(`${fieldNames.join(", ")} changed`);
+  const detail = parts.length ? parts.join(" and ") : "changed";
+  if (beforeN !== null && afterN !== null && beforeN !== afterN) {
+    return `Step ${beforeN} becomes step ${afterN}, ${detail}`;
+  }
+  if (detail === "text edited") return `Step ${beforeN ?? afterN ?? 1} text edited`;
+  return `Step ${beforeN ?? afterN ?? 1} ${detail}`;
 }
 
 export class ThermomixAskChangeRequestError extends Error {

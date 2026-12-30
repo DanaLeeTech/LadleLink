@@ -4,6 +4,7 @@ import type { ThermomixAskChange, ThermomixStepSetting } from "@ladlelink/types"
 import {
   applyThermomixAskChanges,
   askChangeKindLabel,
+  askChangeSummary,
   friendlyAskChangeError,
   parseThermomixAskChangeResult,
   ThermomixAskChangeRequestError,
@@ -63,7 +64,7 @@ function splitGarlic(): ThermomixAskChange {
     stepIndexes: [0, 1],
     before: [{ id: "s0", stepIndex: 0, step: base[0]!.step }],
     after: [
-      { id: "s0", stepIndex: 0, step: step(0, "Chop the garlic.") },
+      { id: "s0", stepIndex: 0, step: step(0, "Chop the garlic and set aside.") },
       { id: "s0-split-1", stepIndex: 1, step: step(1, "Chop the onions.") },
     ],
     fields: [],
@@ -114,7 +115,7 @@ describe("Thermomix ask-change client helpers", () => {
       applied.map((item) => item.step.stepIndex),
       [0, 1, 2, 3, 4]
     );
-    assert.equal(applied[0]!.step.text, "Chop the garlic.");
+    assert.equal(applied[0]!.step.text, "Chop the garlic and set aside.");
     assert.equal(applied[1]!.step.text, "Chop the onions.");
   });
 
@@ -208,6 +209,44 @@ describe("Thermomix ask-change client helpers", () => {
       })
     );
     assert.equal(askChangeKindLabel("inserted"), "Added");
+    assert.equal(askChangeKindLabel("changed"), "Modified");
+    assert.equal(askChangeKindLabel("split"), "Split");
+    assert.equal(askChangeKindLabel("moved"), "Moved");
+    assert.equal(askChangeKindLabel("removed"), "Removed");
+  });
+
+  it("builds short step-number summaries for each change kind", () => {
+    assert.equal(askChangeSummary(splitGarlic()), "Step 1 is split into two steps");
+    const shifted: ThermomixAskChange = {
+      ...changedSpeed(),
+      before: [{ id: "s2", stepIndex: 1, step: base[1]!.step }],
+      after: [{ id: "s2", stepIndex: 2, step: step(2, "Blend until smooth at speed 4.", "4") }],
+    };
+    assert.equal(askChangeSummary(shifted), "Step 2 becomes step 3, text edited and speed changed");
+    assert.equal(askChangeSummary(changedSpeed()), "Step 3 text edited and speed changed");
+    assert.equal(askChangeSummary(movedStock()), "Step 2 moves to step 3");
+    const removed: ThermomixAskChange = {
+      id: "rm",
+      kind: "removed",
+      title: "Remove step 2",
+      stepIds: ["s1"],
+      stepIndexes: [1],
+      before: [{ id: "s1", stepIndex: 1, step: base[1]!.step }],
+      after: [],
+      fields: [],
+    };
+    assert.equal(askChangeSummary(removed), "Step 2 is removed");
+    const inserted: ThermomixAskChange = {
+      id: "ins",
+      kind: "inserted",
+      title: "Add a step",
+      stepIds: [],
+      stepIndexes: [],
+      before: [],
+      after: [{ id: "new", stepIndex: 1, step: step(1, "New step.") }],
+      fields: [],
+    };
+    assert.equal(askChangeSummary(inserted), "New step added as step 2");
   });
 
   it("gives friendly messages for error codes", () => {

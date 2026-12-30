@@ -1,107 +1,143 @@
+import { useState, type ReactNode } from "react";
 import type { ThermomixAskChange, ThermomixAskChangeStep } from "@ladlelink/types";
-import { formatThermomixSnippet } from "@ladlelink/types";
-import { askChangeKindLabel } from "../lib/thermomix-ask-change";
+import {
+  thermomixDisplayStepText,
+  ThermomixOriginalSteps,
+  ThermomixStepChips,
+} from "./ThermomixStepChips";
+import {
+  askChangeKindLabel,
+  askChangeSummary,
+  type AskChangeDecision,
+} from "../lib/thermomix-ask-change";
 
 interface Props {
   change: ThermomixAskChange;
-  accepted: boolean;
-  ingredientNames: string[];
+  decision: AskChangeDecision | null;
+  recipeSteps: string[];
+  resolvedSteps?: ReactNode;
   onAccept: () => void;
   onReject: () => void;
 }
 
-function MiniStep({ entry, tone }: { entry: ThermomixAskChangeStep; tone: "before" | "after" }) {
-  const snippet = formatThermomixSnippet(entry.step);
+function ReviewStepCard({
+  entry,
+  recipeSteps,
+}: {
+  entry: ThermomixAskChangeStep;
+  recipeSteps: string[];
+}) {
+  const text = thermomixDisplayStepText(entry.step, recipeSteps);
   return (
-    <div className={`tm-ask-mini-step tm-ask-mini-step--${tone}`}>
-      <div className="tm-ask-mini-head">
+    <div className="tm-ask-step-card">
+      <div className="tm-ask-step-head">
         <span className="tm-step-badge">Step {entry.stepIndex + 1}</span>
-        {snippet && <span className="tm-ask-snippet">{snippet}</span>}
+        <ThermomixStepChips setting={entry.step} />
       </div>
-      <p className="tm-ask-mini-text">{entry.step.text ?? ""}</p>
+      <p className="tm-ask-step-text">{text}</p>
+      <ThermomixOriginalSteps recipeSteps={recipeSteps} setting={entry.step} />
     </div>
   );
 }
 
 export function AskChangeReviewCard({
   change,
-  accepted,
-  ingredientNames,
+  decision,
+  recipeSteps,
+  resolvedSteps,
   onAccept,
   onReject,
 }: Props) {
-  const usedRefs = new Set<number>();
-  for (const entry of [...change.before, ...change.after]) {
-    for (const ref of entry.step.ingredientRefs ?? []) usedRefs.add(ref);
-  }
-  const usedNames = ingredientNames.filter((_name, index) => usedRefs.has(index));
+  const [view, setView] = useState<"before" | "after">("after");
+  const resolved = decision !== null;
+  const kindLabel = askChangeKindLabel(change.kind);
+  const summary = askChangeSummary(change);
   return (
     <section
-      className={`tm-ask-change-card tm-ask-change-card--${change.kind}`}
-      aria-label={`${askChangeKindLabel(change.kind)}: ${change.title}`}
+      className={`tm-ask-card tm-ask-card--${change.kind}${resolved ? " tm-ask-card--resolved" : ""}`}
+      aria-label={`${kindLabel}: ${summary}`}
     >
-      <div className="tm-ask-change-head">
-        <span className={`tm-ask-kind tm-ask-kind--${change.kind}`}>
-          {askChangeKindLabel(change.kind)}
-        </span>
-        <h3 className="tm-ask-change-title">{change.title}</h3>
+      <div className="tm-ask-card-head">
+        <span className={`tm-ask-kind tm-ask-kind--${change.kind}`}>{kindLabel}</span>
+        <h3 className="tm-ask-card-title">{summary}</h3>
+        {!resolved && (
+          <div className="tm-ask-toggle" role="group" aria-label="Before or after the change">
+            {(["before", "after"] as const).map((choice) => (
+              <button
+                key={choice}
+                type="button"
+                className="tm-ask-toggle-btn"
+                aria-pressed={view === choice}
+                onClick={() => setView(choice)}
+              >
+                {choice === "before" ? "Before" : "After"}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
-      {change.fields.length > 0 && (
-        <ul className="tm-ask-fields" aria-label="Setting changes">
-          {change.fields.map((field) => (
-            <li key={field.field} className="tm-ask-field">
-              {field.label}: {field.from} → {field.to}
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="tm-ask-compare">
-        <div className="tm-ask-compare-col">
-          <h4 className="tm-ask-compare-label">Before</h4>
-          {change.before.length > 0 ? (
+      {resolved ? (
+        <div className="tm-ask-resolved-steps">{resolvedSteps}</div>
+      ) : (
+        <>
+          {view === "after" ? (
+            change.after.length === 0 ? (
+              <p className="tm-ask-empty">This step will be removed.</p>
+            ) : (
+              change.after.map((entry) => (
+                <ReviewStepCard
+                  key={`after-${entry.id}-${entry.stepIndex}`}
+                  entry={entry}
+                  recipeSteps={recipeSteps}
+                />
+              ))
+            )
+          ) : change.before.length === 0 ? (
+            <p className="tm-ask-empty">Nothing here before.</p>
+          ) : (
             change.before.map((entry) => (
-              <MiniStep key={`before-${entry.id}-${entry.stepIndex}`} entry={entry} tone="before" />
+              <ReviewStepCard
+                key={`before-${entry.id}-${entry.stepIndex}`}
+                entry={entry}
+                recipeSteps={recipeSteps}
+              />
             ))
-          ) : (
-            <p className="tm-ask-none">Nothing here before.</p>
           )}
-        </div>
-        <div className="tm-ask-compare-col">
-          <h4 className="tm-ask-compare-label">After</h4>
-          {change.after.length > 0 ? (
-            change.after.map((entry) => (
-              <MiniStep key={`after-${entry.id}-${entry.stepIndex}`} entry={entry} tone="after" />
-            ))
-          ) : (
-            <p className="tm-ask-none">Removed.</p>
+          {view === "after" && change.fields.length > 0 && (
+            <ul className="tm-ask-fields" aria-label="Setting changes">
+              {change.fields.map((field) => (
+                <li key={field.field} className="tm-ask-field">
+                  {field.label}: {field.from} → {field.to}
+                </li>
+              ))}
+            </ul>
           )}
-        </div>
-      </div>
-      {usedNames.length > 0 && (
-        <p className="tm-ask-uses">
-          <strong>Uses:</strong> {usedNames.join(", ")}
-        </p>
+        </>
       )}
-      <div className="tm-ask-change-actions">
-        <span className="tm-ask-change-status">
-          {accepted ? "Will be applied" : "Kept as it was"}
-        </span>
-        <button
-          className={`btn ${accepted ? "" : "secondary"} tm-ask-accept`}
-          type="button"
-          aria-pressed={accepted}
-          onClick={onAccept}
-        >
-          Accept
-        </button>
-        <button
-          className="btn secondary tm-ask-reject"
-          type="button"
-          aria-pressed={!accepted}
-          onClick={onReject}
-        >
-          Reject
-        </button>
+      <div className="tm-ask-card-foot">
+        {decision && (
+          <span className="tm-ask-card-status">
+            {decision === "accepted" ? "Will be applied" : "Won't be applied"}
+          </span>
+        )}
+        <div className="tm-ask-card-actions">
+          <button
+            className={`btn tm-ask-accept${decision === "accepted" ? "" : " secondary"}`}
+            type="button"
+            aria-pressed={decision === "accepted"}
+            onClick={onAccept}
+          >
+            Accept
+          </button>
+          <button
+            className={`btn tm-ask-reject${decision === "rejected" ? "" : " secondary"}`}
+            type="button"
+            aria-pressed={decision === "rejected"}
+            onClick={onReject}
+          >
+            Reject
+          </button>
+        </div>
       </div>
     </section>
   );

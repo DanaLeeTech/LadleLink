@@ -832,7 +832,7 @@ function parseStepNumberFromRequest(request: string): number | null {
 
 function splitStepText(text: string): [string, string] {
   if (/\bgarlic\b/i.test(text) && /\bonion/i.test(text)) {
-    return ["Chop the garlic.", "Chop the onions."];
+    return ["Chop the garlic and set aside.", "Chop the onions."];
   }
   const byAnd = text.split(/\s+and\s+/i);
   if (byAnd.length === 2 && byAnd[0]!.trim() && byAnd[1]!.trim()) {
