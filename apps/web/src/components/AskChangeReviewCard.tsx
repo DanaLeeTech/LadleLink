@@ -48,18 +48,20 @@ export function AskChangeReviewCard({ change, recipeSteps, onAccept, onReject }:
         <h3 className="tm-ask-card-title" title={summary}>
           {summary}
         </h3>
-        <div className="tm-ask-toggle" role="group" aria-label="Before or after the change">
-          {(["before", "after"] as const).map((choice) => (
-            <button
-              key={choice}
-              type="button"
-              className="tm-ask-toggle-btn"
-              aria-pressed={view === choice}
-              onClick={() => setView(choice)}
-            >
-              {choice === "before" ? "Before" : "After"}
-            </button>
-          ))}
+        <div className="tm-ask-toggle-hit">
+          <div className="tm-ask-toggle" role="group" aria-label="Before or after the change">
+            {(["before", "after"] as const).map((choice) => (
+              <button
+                key={choice}
+                type="button"
+                className="tm-ask-toggle-btn"
+                aria-pressed={view === choice}
+                onClick={() => setView(choice)}
+              >
+                {choice === "before" ? "Before" : "After"}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
       {view === "after" ? (
