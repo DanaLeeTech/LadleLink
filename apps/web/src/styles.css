@@ -2880,12 +2880,12 @@ textarea::placeholder {
   flex-wrap: wrap;
   gap: 0.6rem;
   margin: 1rem -0.25rem 0;
-  padding: 0.6rem 0.25rem calc(0.6rem + env(safe-area-inset-bottom, 0px));
+  padding: 0.6rem 0.25rem;
 }
 
 .tm-action-bar {
   bottom: 0;
-  padding-bottom: calc(0.7rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: 0.7rem;
 }
 
 html {
@@ -3299,6 +3299,15 @@ html {
 .tm-action-bar {
   gap: 0.35rem;
   padding: 0.45rem 0.6rem;
+  padding-bottom: 0.45rem;
+}
+
+/* Safe-area padding only when the page opts into edge-to-edge layout (viewport-fit=cover). */
+html.viewport-fit-cover .editor-save-bar {
+  padding-bottom: calc(0.6rem + env(safe-area-inset-bottom, 0px));
+}
+
+html.viewport-fit-cover .tm-action-bar {
   padding-bottom: calc(0.45rem + env(safe-area-inset-bottom, 0px));
 }
 .tm-action-bar .tm-actions-compact {
