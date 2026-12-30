@@ -2868,11 +2868,24 @@ textarea::placeholder {
 .editor-save-bar,
 .tm-action-bar {
   position: sticky;
-  bottom: 0;
+  bottom: env(safe-area-inset-bottom, 0px);
   z-index: 20;
   background: var(--paper);
   border-top: 1px solid var(--control-border);
   box-shadow: 0 -6px 18px rgb(42 20 28 / 0.14);
+}
+
+.editor-save-bar::after,
+.tm-action-bar::after {
+  content: "";
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: env(safe-area-inset-bottom, 0px);
+  background: var(--bg-bottom);
+  pointer-events: none;
+  z-index: -1;
 }
 
 .editor-save-bar {
@@ -2884,7 +2897,6 @@ textarea::placeholder {
 }
 
 .tm-action-bar {
-  bottom: 0;
   padding-bottom: 0.7rem;
 }
 
@@ -3302,14 +3314,6 @@ html {
   padding-bottom: 0.45rem;
 }
 
-/* Safe-area padding only when the page opts into edge-to-edge layout (viewport-fit=cover). */
-html.viewport-fit-cover .editor-save-bar {
-  padding-bottom: calc(0.6rem + env(safe-area-inset-bottom, 0px));
-}
-
-html.viewport-fit-cover .tm-action-bar {
-  padding-bottom: calc(0.45rem + env(safe-area-inset-bottom, 0px));
-}
 .tm-action-bar .tm-actions-compact {
   display: flex;
   flex-wrap: nowrap;
