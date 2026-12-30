@@ -45,7 +45,9 @@ export function AskChangeReviewCard({ change, recipeSteps, onAccept, onReject }:
     >
       <div className="tm-ask-card-head">
         <span className={`tm-ask-kind tm-ask-kind--${change.kind}`}>{kindLabel}</span>
-        <h3 className="tm-ask-card-title">{summary}</h3>
+        <h3 className="tm-ask-card-title" title={summary}>
+          {summary}
+        </h3>
         <div className="tm-ask-toggle" role="group" aria-label="Before or after the change">
           {(["before", "after"] as const).map((choice) => (
             <button
@@ -55,7 +57,9 @@ export function AskChangeReviewCard({ change, recipeSteps, onAccept, onReject }:
               aria-pressed={view === choice}
               onClick={() => setView(choice)}
             >
-              {choice === "before" ? "Before" : "After"}
+              <span className="tm-ask-toggle-label">
+                {choice === "before" ? "Before" : "After"}
+              </span>
             </button>
           ))}
         </div>

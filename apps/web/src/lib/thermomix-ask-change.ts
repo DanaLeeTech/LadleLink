@@ -258,9 +258,23 @@ function cloneStep(step: ThermomixStepSetting): ThermomixStepSetting {
   return JSON.parse(JSON.stringify(step)) as ThermomixStepSetting;
 }
 
+/** Accepted changes always apply; undecided ones apply only when saving (includeUndecided). Rejected ones never apply. */
+export function askChangeIdsToApply(
+  changes: ThermomixAskChange[],
+  decisions: Record<string, AskChangeDecision>,
+  includeUndecided: boolean
+): string[] {
+  return changes
+    .filter((change) => {
+      const decision = decisions[change.id];
+      return decision === "accepted" || (includeUndecided && !decision);
+    })
+    .map((change) => change.id);
+}
+
 /**
- * Apply only the accepted proposed changes to a snapshot of the edit form steps.
- * Unaccepted changes leave their steps exactly as they were; steps are renumbered.
+ * Apply the selected proposed changes to a snapshot of the edit form steps.
+ * Unselected changes leave their steps exactly as they were; steps are renumbered.
  */
 export function applyThermomixAskChanges(
   base: Array<{ id: string; step: ThermomixStepSetting }>,

@@ -2380,7 +2380,7 @@ textarea::placeholder {
 }
 
 .tm-flag--warning {
-  border-left-color: #b26a00;
+  border-left-color: var(--warning-border);
 }
 
 .tm-flag--error {
@@ -2494,7 +2494,7 @@ textarea::placeholder {
   gap: 0.55rem;
   margin: 0.75rem 0 0;
   padding: 0.7rem 0.8rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius);
   background: var(--paper);
   box-shadow: 0 8px 24px rgb(42 20 28 / 0.16);
@@ -3316,6 +3316,9 @@ html {
   flex: 1 1 auto;
   min-width: 0;
 }
+.tm-save-short {
+  display: none;
+}
 .tm-more-actions .icon-btn {
   min-width: 44px;
   padding-left: 0.6rem;
@@ -3403,16 +3406,22 @@ html {
     order: 1;
     flex: 1 1 auto;
     min-width: 0;
-    padding-left: 0.25rem;
-    padding-right: 0.25rem;
-    font-size: 0.68rem;
+    padding-left: 0.4rem;
+    padding-right: 0.4rem;
+    font-size: 0.8125rem;
+  }
+  .tm-action-bar .tm-save-full {
+    display: none;
+  }
+  .tm-action-bar .tm-save-short {
+    display: inline;
   }
   .tm-action-bar .tm-ask-change-trigger {
     order: 2;
     flex: 0 0 auto;
-    padding-left: 0.3rem;
-    padding-right: 0.3rem;
-    font-size: 0.68rem;
+    padding-left: 0.45rem;
+    padding-right: 0.45rem;
+    font-size: 0.8125rem;
   }
   .tm-action-bar .tm-more-actions {
     order: 3;
@@ -3425,9 +3434,9 @@ html {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding-left: 0.35rem;
-    padding-right: 0.35rem;
-    font-size: 0.68rem;
+    padding-left: 0.45rem;
+    padding-right: 0.45rem;
+    font-size: 0.8125rem;
   }
 }
 @media (max-width: 339px) {
@@ -3875,6 +3884,218 @@ html {
   color: var(--pill-ink);
   font-weight: 700;
   line-height: 1.55;
+}
+
+.tm-ask-unchanged {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.45rem 0.65rem;
+  border: 1px dashed var(--control-border);
+  border-radius: var(--radius);
+  color: var(--ink);
+}
+.tm-ask-unchanged .tm-step-badge {
+  flex: 0 0 auto;
+}
+.tm-ask-unchanged-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.tm-ask-unchanged-label {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+@media (max-width: 719px) {
+  .form-grid.tm-review {
+    gap: 0.5rem;
+  }
+  .tm-ask-review {
+    margin: 0.25rem 0;
+    padding: 0.35rem 0.5rem;
+    gap: 0.2rem;
+  }
+  .tm-ask-review-title {
+    font-size: 0.78rem;
+    line-height: 1.2;
+  }
+  .tm-ask-review-summary {
+    font-size: 0.7rem;
+    line-height: 1.2;
+  }
+  .tm-ask-review-actions {
+    gap: 0.3rem;
+    margin-top: 0.05rem;
+  }
+  .tm-ask-review-actions .btn {
+    padding: 0.25rem 0.4rem;
+    font-size: 0.8125rem;
+  }
+  .tm-ask-again {
+    padding: 0.25rem 0.2rem;
+    font-size: 0.8rem;
+  }
+  .tm-ask-card {
+    gap: 0.25rem;
+    padding: 0.5rem;
+    border-radius: 0.55rem;
+  }
+  .tm-ask-card-head {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .tm-ask-kind {
+    flex: 0 0 auto;
+    padding: 0.1rem 0.4rem;
+    font-size: 0.68rem;
+  }
+  .tm-ask-card-title {
+    display: -webkit-box;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.78rem;
+    line-height: 1.2;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .tm-ask-toggle {
+    flex: 0 0 auto;
+    gap: 0.2rem;
+    margin-left: 0;
+    border: none;
+    border-radius: 0;
+    overflow: visible;
+  }
+  .tm-ask-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    background: transparent;
+  }
+  .tm-ask-toggle-btn[aria-pressed="true"] {
+    background: transparent;
+    color: var(--ink);
+  }
+  .tm-ask-toggle-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 26px;
+    padding: 0.12rem 0.5rem;
+    border: 1.5px solid var(--control-border);
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  .tm-ask-toggle-btn[aria-pressed="true"] .tm-ask-toggle-label {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--paper);
+  }
+  .tm-ask-step-card {
+    gap: 0.15rem;
+    padding: 0.3rem 0.4rem;
+  }
+  .tm-ask-step-head {
+    align-items: center;
+    gap: 0.2rem;
+  }
+  .tm-ask-step-head .tm-step-badge {
+    padding: 0.05rem 0.35rem;
+    font-size: 0.64rem;
+  }
+  .tm-ask-step-head .tm-chips {
+    gap: 0.15rem;
+  }
+  .tm-ask-card .tm-chip {
+    min-width: 0;
+    gap: 0;
+    padding: 0.06rem 0.3rem;
+    border-radius: 0.35rem;
+  }
+  .tm-ask-card .tm-chip-label {
+    font-size: 0.54rem;
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+  }
+  .tm-ask-card .tm-chip-value {
+    font-size: 0.72rem;
+    line-height: 1.1;
+  }
+  .tm-ask-step-text {
+    font-size: 0.8rem;
+    line-height: 1.25;
+  }
+  .tm-ask-step-card .tm-original-ref {
+    gap: 0;
+    padding: 0.05rem 0.35rem;
+    border-left-width: 3px;
+  }
+  .tm-ask-step-card .tm-original-summary {
+    min-height: 22px;
+    font-size: 0.68rem;
+  }
+  .tm-ask-step-card .tm-original-summary::before {
+    margin-right: 0.3rem;
+  }
+  .tm-ask-step-card .tm-original-ref-text {
+    font-size: 0.74rem;
+    line-height: 1.3;
+  }
+  .tm-ask-fields {
+    gap: 0.2rem;
+  }
+  .tm-ask-field {
+    padding: 0.04rem 0.32rem;
+    font-size: 0.66rem;
+    line-height: 1.2;
+  }
+  .tm-ask-empty {
+    font-size: 0.76rem;
+  }
+  .tm-ask-card-foot {
+    gap: 0.25rem;
+  }
+  .tm-ask-card-status {
+    font-size: 0.7rem;
+  }
+  .tm-ask-card-actions {
+    gap: 0.25rem;
+  }
+  .tm-ask-card-actions .btn {
+    min-width: 0;
+    padding: 0.2rem 0.5rem;
+    font-size: 0.74rem;
+  }
+  .tm-ask-unchanged {
+    gap: 0.4rem;
+    padding: 0.4rem 0.5rem;
+  }
+  .tm-ask-unchanged .tm-step-badge {
+    padding: 0.1rem 0.4rem;
+    font-size: 0.68rem;
+  }
+  .tm-ask-unchanged-text {
+    font-size: 0.78rem;
+  }
+  .tm-ask-unchanged-label {
+    font-size: 0.7rem;
+  }
 }
 
 /* Connect a phone */

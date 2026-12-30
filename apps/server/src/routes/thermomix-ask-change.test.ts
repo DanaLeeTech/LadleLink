@@ -280,6 +280,28 @@ describe("Thermomix ask-change endpoint", () => {
       assert.notEqual(after[1]!.id, "step-0");
       assert.equal(after[0]!.step.text, "Chop the garlic and set aside.");
       assert.equal(after[1]!.step.text, "Chop the onions.");
+      assert.equal(after[0]!.step.techniqueId, "chop_fine");
+      assert.equal(after[0]!.step.timeSec, 3);
+      assert.equal(after[0]!.step.speed, "7");
+      assert.equal(after[0]!.step.temperature, undefined);
+      assert.equal(after[0]!.step.reverse, false);
+      assert.deepEqual(after[0]!.step.ingredientRefs, [1]);
+      assert.equal(after[1]!.step.techniqueId, "chop_coarse");
+      assert.equal(after[1]!.step.timeSec, 5);
+      assert.equal(after[1]!.step.speed, "5");
+      assert.equal(after[1]!.step.temperature, undefined);
+      assert.equal(after[1]!.step.reverse, false);
+      assert.deepEqual(after[1]!.step.ingredientRefs, [0]);
+      const fields = changes[0]!.fields as Array<{
+        label: string;
+        from: string;
+        to: string;
+      }>;
+      assert.ok(
+        fields.some(
+          (field) => field.label === "Step 2 time" && field.from === "4 s" && field.to === "5 s"
+        )
+      );
       const proposed = res.data.steps as ThermomixStepSetting[];
       assert.equal(proposed.length, 5);
       assert.deepEqual(
@@ -293,6 +315,43 @@ describe("Thermomix ask-change endpoint", () => {
           `untouched step ${index} changed`
         );
       }
+
+      const noRefs = initialSteps.map((step, index) =>
+        index === 0 ? { ...step, ingredientRefs: undefined } : step
+      );
+      const derived = await jsonRequest(
+        baseUrl,
+        `/api/thermomix/conversions/${recipeId}/ask-change`,
+        "POST",
+        {
+          model: "TM7",
+          request: "Chop the garlic first and set it aside, then chop the onions.",
+          steps: noRefs,
+        }
+      );
+      assert.equal(derived.status, 200);
+      const derivedAfter = (derived.data.changes as Array<Record<string, unknown>>)[0]!
+        .after as Array<{
+        step: ThermomixStepSetting;
+      }>;
+      assert.deepEqual(derivedAfter[0]!.step.ingredientRefs, [1]);
+      assert.deepEqual(derivedAfter[1]!.step.ingredientRefs, [0]);
+
+      const splitOther = await jsonRequest(
+        baseUrl,
+        `/api/thermomix/conversions/${recipeId}/ask-change`,
+        "POST",
+        { model: "TM7", request: "Split step 2 into two steps", steps: initialSteps }
+      );
+      assert.equal(splitOther.status, 200);
+      const otherAfter = (splitOther.data.changes as Array<Record<string, unknown>>)[0]!
+        .after as Array<{
+        step: ThermomixStepSetting;
+      }>;
+      assert.equal(otherAfter[0]!.step.text, "Add the stock.");
+      assert.equal(otherAfter[1]!.step.text, "Simmer for 5 minutes.");
+      assert.deepEqual(otherAfter[0]!.step.ingredientRefs, [2]);
+      assert.deepEqual(otherAfter[1]!.step.ingredientRefs ?? [], []);
     });
   });
 
@@ -592,6 +651,11 @@ describe("Thermomix ask-change endpoint", () => {
       assert.equal(calls[0]!.body.model, "main-model");
       assert.match(calls[0]!.headers.get("authorization") ?? "", /^Bearer main-secret-key-1234$/);
       assert.doesNotMatch(JSON.stringify(ok.data), /main-secret-key-1234/);
+      const promptText = JSON.stringify(calls[0]!.body.messages);
+      assert.match(
+        promptText,
+        /When a step is split, give each new step settings that suit its action, and reassign ingredientRefs so each new step lists only the ingredients it uses\./
+      );
 
       const invalid = await jsonRequest(
         baseUrl,

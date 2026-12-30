@@ -37,6 +37,7 @@ import { useRepository } from "../data/RepositoryProvider";
 import { isDemoMode } from "../data/demo";
 import {
   applyThermomixAskChanges,
+  askChangeIdsToApply,
   askThermomixChangeRequest,
   friendlyAskChangeError,
   type AskChangeDecision,
@@ -328,6 +329,7 @@ export function ThermomixReviewPage() {
   } | null>(null);
   const [askReviewEpoch, setAskReviewEpoch] = useState(0);
   const [askAppliedNotice, setAskAppliedNotice] = useState<string | null>(null);
+  const [askManualEdits, setAskManualEdits] = useState<Record<string, EditableStep>>({});
 
   const queryModelRaw = searchParams.get("model");
   const queryModel = isThermomixModel(queryModelRaw) ? queryModelRaw : null;
@@ -365,6 +367,7 @@ export function ThermomixReviewPage() {
       setAskRequestText("");
       setAskReview(null);
       setAskAppliedNotice(null);
+      setAskManualEdits({});
       askRequestSeq.current += 1;
       try {
         setLoadingMessage("Loading recipe…");
@@ -473,7 +476,11 @@ export function ThermomixReviewPage() {
   }
 
   function updateStep(stepIndex: number, patch: Partial<EditableStep>) {
-    setAskReview(null);
+    const current = steps.find((step) => step.stepIndex === stepIndex);
+    if (askReview && current?.stableId) {
+      const stableId = current.stableId;
+      setAskManualEdits((prev) => ({ ...prev, [stableId]: { ...current, ...patch } }));
+    }
     setSteps((prev) =>
       prev.map((step) => (step.stepIndex === stepIndex ? { ...step, ...patch } : step))
     );
@@ -546,6 +553,7 @@ export function ThermomixReviewPage() {
       });
       setAskReviewEpoch((value) => value + 1);
       setSteps(baseEditable);
+      setAskManualEdits({});
       setAskAppliedNotice(null);
       setAskSheetOpen(false);
       setAskSheetStage("typing");
@@ -557,30 +565,61 @@ export function ThermomixReviewPage() {
     }
   }
 
+  function buildReviewSteps(
+    reviewState: NonNullable<typeof askReview>,
+    decisions: Record<string, AskChangeDecision>,
+    includeUndecided: boolean,
+    manualEdits: Record<string, EditableStep> = askManualEdits
+  ): EditableStep[] {
+    if (!recipe) return [];
+    const applied = applyThermomixAskChanges(
+      reviewState.base,
+      reviewState.changes,
+      askChangeIdsToApply(reviewState.changes, decisions, includeUndecided)
+    );
+    return applied.map(({ id, step }) => {
+      const edited = manualEdits[id];
+      if (edited) return { ...edited, stepIndex: step.stepIndex, stableId: id };
+      return settingToEditable(step, recipe.steps, id);
+    });
+  }
+
+  function dirtyIndexesFor(
+    editable: EditableStep[],
+    reviewState: NonNullable<typeof askReview>,
+    decisions: Record<string, AskChangeDecision>
+  ): Set<number> {
+    const dirtyIds = new Set<string>();
+    reviewState.baseEditable.forEach((step, index) => {
+      if (reviewState.baseDirty.has(index) && step.stableId) dirtyIds.add(step.stableId);
+    });
+    for (const change of reviewState.changes) {
+      if (decisions[change.id] !== "accepted") continue;
+      for (const entry of [...change.before, ...change.after]) dirtyIds.add(entry.id);
+    }
+    for (const id of Object.keys(askManualEdits)) dirtyIds.add(id);
+    return new Set(
+      editable
+        .filter((step) => step.stableId && dirtyIds.has(step.stableId))
+        .map((step) => step.stepIndex)
+    );
+  }
+
   function applyAskDecisions(
     nextDecisions: Record<string, AskChangeDecision>,
     closeReview = false
   ) {
     if (!askReview || !recipe) return;
-    const acceptedIds = Object.keys(nextDecisions).filter((id) => nextDecisions[id] === "accepted");
-    let applied: Array<{ id: string; step: ThermomixStepSetting }>;
+    let editable: EditableStep[];
     try {
-      applied = applyThermomixAskChanges(askReview.base, askReview.changes, acceptedIds);
+      editable = buildReviewSteps(askReview, nextDecisions, false);
     } catch {
       return;
     }
-    const editable = applied.map(({ id, step }) => settingToEditable(step, recipe.steps, id));
-    const affectedIds = new Set<string>();
-    for (const change of askReview.changes) {
-      if (nextDecisions[change.id] !== "accepted") continue;
-      for (const entry of [...change.before, ...change.after]) affectedIds.add(entry.id);
-    }
-    const affectedIndexes = editable
-      .filter((step) => step.stableId && affectedIds.has(step.stableId))
-      .map((step) => step.stepIndex);
+    const dirty = dirtyIndexesFor(editable, askReview, nextDecisions);
     setSteps(editable);
     setValidationFlags(Object.fromEntries(editable.map((step) => [step.stepIndex, step.flags])));
-    setDirtySteps(new Set([...askReview.baseDirty, ...affectedIndexes]));
+    setDirtySteps(dirty);
     setSavedConversion(null);
     setSavedMessage(null);
     setCookidooMessage(null);
@@ -590,6 +629,7 @@ export function ThermomixReviewPage() {
     const allDecided = askReview.changes.every((change) => nextDecisions[change.id]);
     if (closeReview || allDecided) {
       setAskReview(null);
+      setAskManualEdits({});
       const acceptedAny = askReview.changes.some(
         (change) => nextDecisions[change.id] === "accepted"
       );
@@ -623,9 +663,18 @@ export function ThermomixReviewPage() {
 
   function onRejectAllAskChanges() {
     if (!askReview) return;
-    setSteps(askReview.baseEditable);
-    setValidationFlags(askReview.baseValidationFlags);
-    setDirtySteps(new Set(askReview.baseDirty));
+    if (!recipe) return;
+    const rejectedAll: Record<string, AskChangeDecision> = {};
+    for (const change of askReview.changes) rejectedAll[change.id] = "rejected";
+    let restored: EditableStep[];
+    try {
+      restored = buildReviewSteps(askReview, rejectedAll, false);
+    } catch {
+      restored = askReview.baseEditable;
+    }
+    setSteps(restored);
+    setValidationFlags(Object.fromEntries(restored.map((step) => [step.stepIndex, step.flags])));
+    setDirtySteps(dirtyIndexesFor(restored, askReview, rejectedAll));
     setSavedConversion(askReview.baseSavedConversion);
     setSavedMessage(askReview.baseSavedMessage);
     setCookidooMessage(null);
@@ -633,6 +682,7 @@ export function ThermomixReviewPage() {
     setLearningMessages({});
     setLearningErrors({});
     setAskReview(null);
+    setAskManualEdits({});
     setAskAppliedNotice(null);
   }
 
@@ -783,9 +833,18 @@ export function ThermomixReviewPage() {
     setCookidooMessage(null);
     setCookidooError(null);
     try {
+      let stepsToSave = steps;
+      if (askReview) {
+        try {
+          stepsToSave = buildReviewSteps(askReview, askReview.decisions, true);
+        } catch (applyErr) {
+          setError(applyErr instanceof Error ? applyErr.message : "Could not apply that change.");
+          return;
+        }
+      }
       const saved = await saveThermomixConversion(recipe.id, {
         model,
-        steps: steps.map(editableToSetting),
+        steps: stepsToSave.map(editableToSetting),
         editedByUser: true,
       });
       setSavedConversion(saved);
@@ -797,6 +856,7 @@ export function ThermomixReviewPage() {
         Object.fromEntries(savedEditable.map((step) => [step.stepIndex, step.flags]))
       );
       setAskReview(null);
+      setAskManualEdits({});
       setAskAppliedNotice(null);
       setAskSheetOpen(false);
       setAskSheetStage("typing");
@@ -835,6 +895,7 @@ export function ThermomixReviewPage() {
       setValidationFlags(Object.fromEntries(editable.map((step) => [step.stepIndex, step.flags])));
       setDirtySteps(new Set());
       setAskReview(null);
+      setAskManualEdits({});
       setAskAppliedNotice(null);
       setAskSheetOpen(false);
       setAskSheetStage("typing");
@@ -857,7 +918,16 @@ export function ThermomixReviewPage() {
     setCopyBusy(true);
     setError(null);
     try {
-      const copySteps = steps.map((step) =>
+      let stepsForCopy = steps;
+      if (askReview) {
+        try {
+          stepsForCopy = buildReviewSteps(askReview, askReview.decisions, true);
+        } catch (applyErr) {
+          setError(applyErr instanceof Error ? applyErr.message : "Could not apply that change.");
+          return;
+        }
+      }
+      const copySteps = stepsForCopy.map((step) =>
         formatThermomixStepText(step.text, editableToSetting(step))
       );
       const input: RecipeInput = {
@@ -1204,6 +1274,10 @@ export function ThermomixReviewPage() {
         unplacedCards.push(change);
       }
     }
+    const affectedIds = new Set<string>();
+    for (const change of review.changes) {
+      for (const entry of [...change.before, ...change.after]) affectedIds.add(entry.id);
+    }
     for (const change of unplacedCards) reviewRows.push(renderAskCard(change));
     for (const change of startCards) reviewRows.push(renderAskCard(change));
     steps.forEach((step, index) => {
@@ -1211,6 +1285,18 @@ export function ThermomixReviewPage() {
       const cards = baseId ? pendingBefore.get(baseId) : undefined;
       if (cards) {
         for (const change of cards) reviewRows.push(renderAskCard(change));
+      } else if (baseId && !affectedIds.has(baseId)) {
+        reviewRows.push(
+          <div
+            key={`review-unchanged-${baseId}`}
+            className="tm-ask-unchanged"
+            aria-label={`Step ${index + 1} unchanged`}
+          >
+            <span className="tm-step-badge">Step {index + 1}</span>
+            <span className="tm-ask-unchanged-text">{step.text}</span>
+            <span className="tm-ask-unchanged-label">Unchanged</span>
+          </div>
+        );
       } else {
         reviewRows.push(
           <Fragment key={`review-step-${baseId ?? index}`}>
@@ -1344,12 +1430,22 @@ export function ThermomixReviewPage() {
           <button
             className="btn tm-save-primary"
             type="button"
+            aria-label="Save Thermomix version"
             disabled={
               saving || copyBusy || regenerating || learningBusy !== null || steps.length === 0
             }
             onClick={() => void onSaveVersion()}
           >
-            {saving ? "Saving…" : "Save Thermomix version"}
+            {saving ? (
+              "Saving…"
+            ) : (
+              <>
+                <span className="tm-save-full">Save Thermomix version</span>
+                <span className="tm-save-short" aria-hidden="true">
+                  Save
+                </span>
+              </>
+            )}
           </button>
           <button
             className="btn secondary tm-desktop-action"

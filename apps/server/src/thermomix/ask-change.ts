@@ -334,6 +334,7 @@ function buildAskChangePrompt(
     "Each change has a short plain-English title that uses words from the request, a kind, and afterSteps containing complete replacement or new step objects.",
     "Kinds: changed = one after step; split = two or more after steps replacing one source step; removed = no after steps; moved = one after step placed after placeAfterStepId (never itself, null = start); inserted = one or more after steps placed after placeAfterStepId.",
     "Copy every step field from the existing step and change only what the request asks for. Do not output partial patches, flags or stepIndex.",
+    "When a step is split, give each new step settings that suit its action, and reassign ingredientRefs so each new step lists only the ingredients it uses.",
     "Keep valid Thermomix settings for the selected model and use technique ids from the library.",
     "If the request needs no change, return changes: [] and a short summary saying no changes are needed.",
     ...(techniques ? [`Available technique ids for ${model}:\n${techniques}`] : []),
@@ -727,7 +728,7 @@ function stepFieldChanges(
   const techniqueLabel = (value: string | null) =>
     value ? (library.techniques.find((t) => t.id === value)?.label ?? value) : "Manual";
   const durationLabel = (value: number | undefined) =>
-    value === undefined ? "None" : `${value} sec`;
+    value === undefined ? "None" : `${value} s`;
   const temperatureLabel = (value: number | "varoma" | undefined) =>
     value === undefined ? "None" : value === "varoma" ? "Varoma" : `${value}°C`;
   const add = (field: string, label: string, from: string, to: string) => {
@@ -846,6 +847,114 @@ function splitStepText(text: string): [string, string] {
   return [`${text.trim()} (part 1)`, `${text.trim()} (part 2)`];
 }
 
+function chopTechniqueId(
+  library: TechniqueLibrary,
+  model: ThermomixModel,
+  preferred: "fine" | "coarse"
+): string | null {
+  const order =
+    preferred === "fine"
+      ? ["chop_fine", "chop_coarse", "pulse_chop"]
+      : ["chop_coarse", "chop_fine", "pulse_chop"];
+  for (const id of order) {
+    if (
+      library.techniques.some(
+        (technique) => technique.id === id && technique.models.includes(model)
+      )
+    ) {
+      return id;
+    }
+  }
+  return null;
+}
+
+function chopPatchForText(
+  text: string,
+  library: TechniqueLibrary,
+  model: ThermomixModel
+): Partial<ThermomixStepSetting> | null {
+  const lower = text.toLowerCase();
+  if (!/\b(chop|dice|mince|peel)\b/.test(lower)) return null;
+  const fine = /\bgarlic\b/.test(lower);
+  const coarse = /\bonion/.test(lower);
+  if (fine) {
+    const techniqueId = chopTechniqueId(library, model, "fine");
+    return {
+      text,
+      ...(techniqueId ? { techniqueId } : {}),
+      timeSec: 3,
+      temperature: undefined,
+      speed: "7",
+      reverse: false,
+    };
+  }
+  if (coarse || /\b(chop|dice|mince)\b/.test(lower)) {
+    const techniqueId = chopTechniqueId(library, model, "coarse");
+    return {
+      text,
+      ...(techniqueId ? { techniqueId } : {}),
+      timeSec: 5,
+      temperature: undefined,
+      speed: "5",
+      reverse: false,
+    };
+  }
+  return null;
+}
+
+function ingredientIndexesInText(text: string, ingredients: Ingredient[]): number[] {
+  const words = new Set(tokensOf(text));
+  const indexes: number[] = [];
+  ingredients.forEach((ingredient, index) => {
+    const nameTokens = tokensOf(ingredient.name);
+    if (nameTokens.length > 0 && nameTokens.every((token) => words.has(token))) {
+      indexes.push(index);
+    }
+  });
+  return indexes;
+}
+
+function splitIngredientRefs(
+  originalRefs: number[] | undefined,
+  ingredients: Ingredient[],
+  parts: string[]
+): number[][] {
+  const mentioned = parts.map((part) => new Set(ingredientIndexesInText(part, ingredients)));
+  const source =
+    originalRefs && originalRefs.length > 0
+      ? [...new Set(originalRefs)]
+      : [...new Set(mentioned.flatMap((set) => [...set]))];
+  const result: number[][] = parts.map(() => []);
+  const leftovers: number[] = [];
+  for (const ref of source) {
+    const index = mentioned.findIndex((set) => set.has(ref));
+    if (index >= 0) result[index]!.push(ref);
+    else leftovers.push(ref);
+  }
+  leftovers.forEach((ref, index) => {
+    if (parts.length > 0) result[index % parts.length]!.push(ref);
+  });
+  return result.map((refs) => [...new Set(refs)].sort((a, b) => a - b));
+}
+
+function splitAfterSteps(
+  target: AskChangeInputStep,
+  parts: [string, string],
+  recipe: AskChangeRecipe,
+  model: ThermomixModel,
+  library: TechniqueLibrary
+): Record<string, unknown>[] {
+  const refs = splitIngredientRefs(target.step.ingredientRefs, recipe.ingredients, parts);
+  return parts.map((text, index) => {
+    const chop = chopPatchForText(text, library, model);
+    const patch: Partial<ThermomixStepSetting> = {
+      ...(chop ?? { text }),
+      ingredientRefs: refs[index] ?? [],
+    };
+    return afterStepForAi(target.step, patch);
+  });
+}
+
 function fixtureStepById(
   steps: AskChangeInputStep[],
   predicate: (step: AskChangeInputStep, index: number) => boolean
@@ -896,7 +1005,12 @@ function fixtureMoveStock(steps: AskChangeInputStep[]): Record<string, unknown> 
   };
 }
 
-function fixtureSplitGarlicOnion(steps: AskChangeInputStep[]): Record<string, unknown> | null {
+function fixtureSplitGarlicOnion(
+  steps: AskChangeInputStep[],
+  recipe: AskChangeRecipe,
+  model: ThermomixModel,
+  library: TechniqueLibrary
+): Record<string, unknown> | null {
   const target =
     fixtureStepById(
       steps,
@@ -906,41 +1020,38 @@ function fixtureSplitGarlicOnion(steps: AskChangeInputStep[]): Record<string, un
     steps[0] ??
     null;
   if (!target) return null;
-  const [first, second] = splitStepText(target.step.text ?? "Chop the ingredients.");
+  const parts = splitStepText(target.step.text ?? "Chop the ingredients.");
   return {
     id: "split-garlic-onion",
     kind: "split",
     stepIds: [target.id],
     title: "Split the garlic and onion into separate steps",
     placeAfterStepId: null,
-    afterSteps: [
-      afterStepForAi(target.step, { text: first }),
-      afterStepForAi(target.step, { text: second }),
-    ],
+    afterSteps: splitAfterSteps(target, parts, recipe, model, library),
   };
 }
 
 function fixtureSplitStep(
   steps: AskChangeInputStep[],
-  request: string
+  request: string,
+  recipe: AskChangeRecipe,
+  model: ThermomixModel,
+  library: TechniqueLibrary
 ): Record<string, unknown> | null {
   const requested = parseStepNumberFromRequest(request);
   if (requested !== null && steps[requested]) {
     const target = steps[requested]!;
-    const [first, second] = splitStepText(target.step.text ?? "Step");
+    const parts = splitStepText(target.step.text ?? "Step");
     return {
       id: "split-step",
       kind: "split",
       stepIds: [target.id],
       title: `Split step ${requested + 1} into two steps`,
       placeAfterStepId: null,
-      afterSteps: [
-        afterStepForAi(target.step, { text: first }),
-        afterStepForAi(target.step, { text: second }),
-      ],
+      afterSteps: splitAfterSteps(target, parts, recipe, model, library),
     };
   }
-  return fixtureSplitGarlicOnion(steps);
+  return fixtureSplitGarlicOnion(steps, recipe, model, library);
 }
 
 function fixtureRemoveStep(
@@ -998,7 +1109,10 @@ function fixtureWholeRecipe(steps: AskChangeInputStep[]): Array<Record<string, u
 async function runFixture(
   fixture: AskChangeFixture,
   request: string,
-  steps: AskChangeInputStep[]
+  steps: AskChangeInputStep[],
+  recipe: AskChangeRecipe,
+  model: ThermomixModel,
+  library: TechniqueLibrary
 ): Promise<unknown> {
   if (fixture === "malformed") {
     return "{not valid json";
@@ -1040,7 +1154,7 @@ async function runFixture(
     };
   }
   if (fixture === "split-garlic-onion") {
-    const change = fixtureSplitGarlicOnion(steps);
+    const change = fixtureSplitGarlicOnion(steps, recipe, model, library);
     return {
       summary: change
         ? "Split the garlic and onion into two separate steps."
@@ -1049,7 +1163,7 @@ async function runFixture(
     };
   }
   if (fixture === "split-step") {
-    const change = fixtureSplitStep(steps, request);
+    const change = fixtureSplitStep(steps, request, recipe, model, library);
     return {
       summary: change ? "Split the requested step into two steps." : "No changes needed.",
       changes: change ? [change] : [],
@@ -1401,11 +1515,20 @@ function applyChangesAndValidate(options: {
       return { id, stepIndex: index, step: finalSteps[index]! };
     });
     const fields =
-      (change.kind === "changed" || change.kind === "moved" || change.kind === "split") &&
-      before[0] &&
-      after[0]
-        ? stepFieldChanges(before[0].step, after[0].step, library)
-        : [];
+      change.kind === "split" && before[0]
+        ? after.flatMap((entry) =>
+            stepFieldChanges(before[0]!.step, entry.step, library)
+              .filter(
+                (field) => field.field !== "ingredientRefs" && field.field !== "sourceStepIndexes"
+              )
+              .map((field) => ({
+                ...field,
+                label: `Step ${entry.stepIndex + 1} ${field.label.toLowerCase()}`,
+              }))
+          )
+        : (change.kind === "changed" || change.kind === "moved") && before[0] && after[0]
+          ? stepFieldChanges(before[0].step, after[0].step, library)
+          : [];
     const ids = [...new Set([...before.map((item) => item.id), ...after.map((item) => item.id)])];
     const indexes = [
       ...new Set([...before.map((item) => item.stepIndex), ...after.map((item) => item.stepIndex)]),
@@ -1491,7 +1614,7 @@ export async function askThermomixChange(
     } else {
       fixtureName = detectFixture(request);
     }
-    const fixtureResult = await runFixture(fixtureName, request, steps);
+    const fixtureResult = await runFixture(fixtureName, request, steps, recipe, model, library);
     rawAiText = typeof fixtureResult === "string" ? fixtureResult : JSON.stringify(fixtureResult);
   } else {
     if (!apiKey) {

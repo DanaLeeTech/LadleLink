@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { ThermomixAskChange, ThermomixStepSetting } from "@ladlelink/types";
 import {
   applyThermomixAskChanges,
+  askChangeIdsToApply,
   askChangeKindLabel,
   askChangeSummary,
   friendlyAskChangeError,
@@ -179,6 +180,39 @@ describe("Thermomix ask-change client helpers", () => {
       [0, 1, 2]
     );
     assert.deepEqual(applyThermomixAskChanges(base, [remove], []), base);
+  });
+
+  it("applies accepted and undecided changes on save while leaving rejected ones out", () => {
+    const changes: ThermomixAskChange[] = [
+      { ...splitGarlic(), id: "split" },
+      { ...changedSpeed(), id: "speed" },
+      { ...movedStock(), id: "move" },
+    ];
+    assert.deepEqual(askChangeIdsToApply(changes, {}, true), ["split", "speed", "move"]);
+    assert.deepEqual(askChangeIdsToApply(changes, {}, false), []);
+    assert.deepEqual(
+      askChangeIdsToApply(changes, { split: "accepted", speed: "rejected" }, false),
+      ["split"]
+    );
+    assert.deepEqual(askChangeIdsToApply(changes, { split: "accepted", speed: "rejected" }, true), [
+      "split",
+      "move",
+    ]);
+    const result = applyThermomixAskChanges(
+      base,
+      changes,
+      askChangeIdsToApply(changes, { split: "accepted", speed: "rejected" }, true)
+    );
+    assert.deepEqual(
+      result.map((item) => item.step.text),
+      [
+        "Chop the garlic and set aside.",
+        "Chop the onions.",
+        "Blend until smooth.",
+        "Add the stock and simmer.",
+        "Serve hot.",
+      ]
+    );
   });
 
   it("parses valid results and rejects malformed payloads", () => {
