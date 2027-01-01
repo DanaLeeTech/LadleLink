@@ -7,6 +7,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ThermomixModelFinderJob, ThermomixModelFinderResult } from "@ladlelink/types";
 import { GlobalJobIndicator } from "../components/GlobalJobIndicator";
+import { computeJobNoticeLayout } from "./job-notice-layout";
 import { createJobStore, jobNotices } from "./jobs";
 import { JobsProvider } from "./jobs-context";
 import type { ModelFinderJobsApi } from "./thermomix-jobs-api";
@@ -233,6 +234,83 @@ describe("app job manager", () => {
     } finally {
       store.close();
     }
+  });
+
+  it("reserves bottom space for the notice and stacks it above bottom bars", () => {
+    assert.deepEqual(
+      computeJobNoticeLayout({
+        viewportHeight: 844,
+        noticeHeight: 60,
+        baseBottom: 12,
+        bars: [],
+      }),
+      { bottomOffset: 12, lift: 0, space: 80 }
+    );
+
+    const aboveNav = computeJobNoticeLayout({
+      viewportHeight: 844,
+      noticeHeight: 60,
+      baseBottom: 12,
+      bars: [{ top: 784, bottom: 844 }],
+    });
+    assert.equal(aboveNav.lift, 56);
+    assert.equal(aboveNav.bottomOffset, 68);
+    assert.equal(aboveNav.space, 136);
+
+    const clearStickyBar = computeJobNoticeLayout({
+      viewportHeight: 844,
+      noticeHeight: 60,
+      baseBottom: 12,
+      bars: [{ top: 620, bottom: 680 }],
+    });
+    assert.equal(clearStickyBar.lift, 0);
+    assert.equal(clearStickyBar.space, 80);
+
+    const twoBars = computeJobNoticeLayout({
+      viewportHeight: 844,
+      noticeHeight: 60,
+      baseBottom: 12,
+      bars: [
+        { top: 780, bottom: 844 },
+        { top: 706, bottom: 764 },
+      ],
+    });
+    assert.equal(twoBars.bottomOffset, 146);
+    assert.equal(twoBars.space, 214);
+
+    const tallNotice = computeJobNoticeLayout({
+      viewportHeight: 844,
+      noticeHeight: 180,
+      baseBottom: 48,
+      bars: [],
+    });
+    assert.equal(tallNotice.lift, 0);
+    assert.equal(tallNotice.space, 236);
+  });
+
+  it("wires notice space to the page, scroll padding and shared bottom bars", () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const css = readFileSync(join(here, "../styles.css"), "utf8");
+    const indicator = readFileSync(join(here, "../components/GlobalJobIndicator.tsx"), "utf8");
+    assert.match(css, /body\s*\{[^}]*padding-bottom:\s*var\(--job-notice-space, 0px\);/);
+    assert.match(css, /scroll-padding-bottom:\s*calc\(6rem \+ var\(--job-notice-space, 0px\)\);/);
+    assert.match(css, /scroll-margin-bottom:\s*var\(--job-notice-space, 0px\);/);
+    assert.match(
+      css,
+      /\.global-jobs\s*\{[^}]*var\(--job-notice-base\)[^}]*var\(--job-notice-lift, 0px\)[^}]*env\(safe-area-inset-bottom, 0px\)/
+    );
+    assert.match(css, /\.global-jobs\s*\{[^}]*z-index:\s*35;/);
+    assert.match(
+      css,
+      /\.job-notice-safe-probe\s*\{[^}]*height:\s*env\(safe-area-inset-bottom, 0px\);/
+    );
+    assert.match(indicator, /ResizeObserver/);
+    assert.match(indicator, /observer\.observe\(probe\)/);
+    assert.match(indicator, /MutationObserver/);
+    assert.match(indicator, /cooking-nav/);
+    assert.match(indicator, /editor-save-bar/);
+    assert.match(indicator, /tm-action-bar/);
+    assert.match(indicator, /ad-banner-slot/);
   });
 
   it("keeps Find best models results out of saved settings until Save is pressed", () => {

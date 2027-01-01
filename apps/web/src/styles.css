@@ -2910,11 +2910,33 @@ textarea::placeholder {
   overflow-wrap: anywhere;
 }
 
+body {
+  padding-bottom: var(--job-notice-space, 0px);
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]) {
+  scroll-margin-bottom: var(--job-notice-space, 0px);
+}
+
+.job-notice-safe-probe {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  height: env(safe-area-inset-bottom, 0px);
+  visibility: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+
 .global-jobs {
+  --job-notice-base: 1rem;
   position: fixed;
   right: 1rem;
-  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
-  z-index: 40;
+  bottom: calc(
+    var(--job-notice-base) + var(--job-notice-lift, 0px) + env(safe-area-inset-bottom, 0px)
+  );
+  z-index: 35;
   display: grid;
   gap: 0.5rem;
   width: min(26rem, calc(100vw - 2rem));
@@ -2993,9 +3015,9 @@ textarea::placeholder {
 
 @media (max-width: 480px) {
   .global-jobs {
+    --job-notice-base: 0.75rem;
     left: 0.75rem;
     right: 0.75rem;
-    bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
     width: auto;
   }
 }
@@ -3085,7 +3107,7 @@ textarea::placeholder {
 }
 
 html {
-  scroll-padding-bottom: 6rem;
+  scroll-padding-bottom: calc(6rem + var(--job-notice-space, 0px));
 }
 
 /* WAN-46 round 2 */

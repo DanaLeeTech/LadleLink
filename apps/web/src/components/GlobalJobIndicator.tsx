@@ -1,14 +1,132 @@
+import { useEffect, useRef, type RefObject } from "react";
 import { jobNotices } from "../lib/jobs";
 import { useJobsState, useJobsStore } from "../lib/jobs-context";
+import { computeJobNoticeLayout } from "../lib/job-notice-layout";
+
+/** Bottom-docked bars the notice must stack above (main app and merged app builds). */
+const JOB_NOTICE_BAR_SELECTOR =
+  ".cooking-nav, .editor-save-bar, .tm-action-bar, .ad-banner-slot, [data-job-bottom-bar]";
+
+function clearNoticeSpace(root: HTMLElement) {
+  root.style.removeProperty("--job-notice-space");
+  root.style.removeProperty("--job-notice-lift");
+}
+
+function useJobNoticeSpace(
+  containerRef: RefObject<HTMLDivElement | null>,
+  active: boolean,
+  signature: string
+) {
+  useEffect(() => {
+    const container = containerRef.current;
+    const root = document.documentElement;
+    if (!active || !container) {
+      clearNoticeSpace(root);
+      return;
+    }
+    const element = container;
+
+    let lift = 0;
+    let space = 0;
+    let frame = 0;
+
+    // The probe mirrors env(safe-area-inset-bottom) so ResizeObserver fires when it changes.
+    const probe = document.createElement("div");
+    probe.className = "job-notice-safe-probe";
+    probe.setAttribute("aria-hidden", "true");
+    document.body.appendChild(probe);
+
+    function measure() {
+      if (!element.isConnected) return;
+      // computed bottom = base + current lift + safe-area inset.
+      const baseBottom = Math.max(0, (parseFloat(getComputedStyle(element).bottom) || 0) - lift);
+      const noticeHeight = element.getBoundingClientRect().height;
+      if (noticeHeight <= 0) {
+        clearNoticeSpace(root);
+        return;
+      }
+      const viewportHeight = window.innerHeight;
+      const bars: { top: number; bottom: number }[] = [];
+      for (const bar of document.querySelectorAll<HTMLElement>(JOB_NOTICE_BAR_SELECTOR)) {
+        if (bar === element || bar.contains(element)) continue;
+        const style = getComputedStyle(bar);
+        if (style.position !== "fixed" && style.position !== "sticky") continue;
+        if (style.display === "none" || style.visibility === "hidden") continue;
+        const rect = bar.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) continue;
+        if (rect.bottom <= 0 || rect.top >= viewportHeight) continue;
+        bars.push({ top: rect.top, bottom: rect.bottom });
+      }
+      const layout = computeJobNoticeLayout({
+        viewportHeight,
+        noticeHeight,
+        baseBottom,
+        bars,
+      });
+      if (layout.lift !== lift) {
+        lift = layout.lift;
+        if (lift > 0) root.style.setProperty("--job-notice-lift", `${lift}px`);
+        else root.style.removeProperty("--job-notice-lift");
+      }
+      if (layout.space !== space) {
+        space = layout.space;
+        root.style.setProperty("--job-notice-space", `${space}px`);
+      }
+    }
+
+    function schedule() {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        measure();
+      });
+    }
+
+    measure();
+
+    const observer = new ResizeObserver(schedule);
+    observer.observe(element);
+    observer.observe(probe);
+    window.addEventListener("resize", schedule);
+    window.visualViewport?.addEventListener("resize", schedule);
+    window.addEventListener("scroll", schedule, { passive: true, capture: true });
+    const mutations = new MutationObserver(schedule);
+    mutations.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class", "style", "hidden"],
+    });
+
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      observer.disconnect();
+      mutations.disconnect();
+      probe.remove();
+      window.removeEventListener("resize", schedule);
+      window.visualViewport?.removeEventListener("resize", schedule);
+      window.removeEventListener("scroll", schedule, true);
+      clearNoticeSpace(root);
+    };
+  }, [containerRef, active, signature]);
+}
 
 /** Small global indicator for background jobs that survive page navigation. */
 export function GlobalJobIndicator() {
   const state = useJobsState();
   const store = useJobsStore();
   const notices = jobNotices(state);
+  const ref = useRef<HTMLDivElement>(null);
+  const signature = notices
+    .map(
+      (notice) =>
+        `${notice.key}:${notice.status}:${notice.message}:${notice.progress?.completed ?? ""}/${notice.progress?.total ?? ""}`
+    )
+    .join("|");
+  useJobNoticeSpace(ref, notices.length > 0, signature);
   if (notices.length === 0) return null;
   return (
-    <div className="global-jobs" role="region" aria-label="Background jobs">
+    <div ref={ref} className="global-jobs" role="region" aria-label="Background jobs">
       {notices.map((notice) => {
         const progress = notice.progress;
         const showProgress = Boolean(progress && progress.total > 0);
