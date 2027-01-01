@@ -715,7 +715,8 @@ textarea::placeholder {
 
 .first-run {
   position: relative;
-  padding-top: 2.5rem;
+  padding-top: 5.3rem;
+  padding-bottom: 2.4rem;
 }
 
 .first-run-main {
@@ -769,13 +770,24 @@ textarea::placeholder {
 }
 
 @media (min-width: 720px) {
+  .first-run {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    padding-top: 6.2rem;
+    padding-bottom: 1.75rem;
+  }
+
   .first-run-main {
-    margin-left: auto;
-    margin-right: 0;
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
   }
 
   .first-run-sub {
-    margin: 2.5rem 0 0 0.5rem;
+    grid-column: 1;
+    grid-row: 1;
+    margin: 1.4rem 0 0 0.5rem;
     font-size: 1.1rem;
     text-align: left;
   }

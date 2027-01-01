@@ -193,6 +193,36 @@ describe("first-run empty state", () => {
     assert.ok(arrows.import.tip.x < arrows.add.tip.x);
   });
 
+  it("draws tall outward-bowing desktop curves starting near each button", () => {
+    const layout: FirstRunLayout = {
+      viewportWidth: 1440,
+      viewportHeight: 900,
+      importButton: box(950, 234, 80, 44),
+      addButton: box(1042, 234, 105, 44),
+      mainNote: box(960, 398, 188, 58),
+      secondNote: box(300, 420, 190, 49),
+      card: box(260, 92, 920, 438),
+      hamburger: box(266.8, 30, 18.4, 18.4),
+    };
+    const arrows = computeFirstRunArrows(layout);
+    const points = (d: string) => {
+      const nums = [...d.matchAll(/-?\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
+      const out: { x: number; y: number }[] = [];
+      for (let i = 0; i + 1 < nums.length; i += 2) out.push({ x: nums[i]!, y: nums[i + 1]! });
+      return out;
+    };
+    const left = points(arrows.import.line);
+    const right = points(arrows.add.line);
+    const leftMid = left[Math.floor(left.length / 2)]!;
+    const rightMid = right[Math.floor(right.length / 2)]!;
+    assert.equal(left[0]!.x, 978);
+    assert.equal(right[0]!.x, 1080.5);
+    assert.ok(Math.abs(left[0]!.y - (layout.mainNote.top - 10)) < 0.01);
+    assert.ok(leftMid.x < 978 - 8, "left desktop arrow bows outward left");
+    assert.ok(rightMid.x > 1080.5 + 8, "right desktop arrow bows outward right");
+    assert.ok(layout.importButton.bottom + 7 - left[0]!.y < -70, "tall desktop curve");
+  });
+
   it("styles the notes, glyph, overlay and arrow colours", () => {
     assert.match(css, /:root,\s*\[data-theme="light"\]\s*\{[^}]*--first-run-arrow: #c2557a;/);
     assert.match(css, /\[data-theme="dark"\]\s*\{[^}]*--first-run-arrow: var\(--accent\);/);
@@ -205,7 +235,7 @@ describe("first-run empty state", () => {
     assert.match(css, /\.first-run-sub\s*\{[^}]*font-size: 1\.08rem;[^}]*font-weight: 400;/);
     assert.match(
       css,
-      /\.first-run-sub\s*\{[^}]*margin: 2\.5rem 0 0 0\.5rem;[^}]*text-align: left;/
+      /\.first-run-sub\s*\{[^}]*margin: 1\.4rem 0 0 0\.5rem;[^}]*text-align: left;/
     );
   });
 });

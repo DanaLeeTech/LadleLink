@@ -144,15 +144,19 @@ function arrowHead(tip: Point, incomingFrom: Point): string {
   )}`;
 }
 
-function curvedArrow(start: Point, tip: Point, seed: number, tallBow: boolean): ArrowPath {
+function curvedArrow(
+  start: Point,
+  tip: Point,
+  seed: number,
+  tallBow: boolean,
+  outward: -1 | 1
+): ArrowPath {
   const dy = Math.max(start.y - tip.y, 16);
-  const dx = tip.x - start.x;
-  const out = dx <= 0 ? -1 : 1;
-  const bow = tallBow ? clamp(Math.abs(dx) * 0.85, 16, 40) : clamp(Math.abs(dx) * 0.35, 6, 14);
+  const bow = tallBow ? clamp(dy * 0.27, 12, 30) : clamp(dy * 0.48, 18, 56);
   // The outward control point makes the line bow away from centre before turning
   // straight up under the button; the second keeps the tip and arrowhead upright.
-  const c1 = { x: start.x + out * bow, y: start.y - dy * (tallBow ? 0.18 : 0.35) };
-  const c2 = { x: tip.x, y: tip.y + dy * (tallBow ? 0.55 : 0.5) };
+  const c1 = { x: start.x + outward * bow, y: start.y - dy * (tallBow ? 0.52 : 0.64) };
+  const c2 = { x: tip.x, y: tip.y + dy * (tallBow ? 0.68 : 0.15) };
   const raw: Point[] = [];
   for (let i = 0; i <= CURVE_STEPS; i += 1) {
     raw.push(cubicPoint(start, c1, c2, tip, i / CURVE_STEPS));
@@ -172,20 +176,26 @@ export function computeFirstRunArrows(layout: FirstRunLayout): FirstRunArrows {
     y: addButton.bottom + TIP_GAP,
   };
   const midX = (tipImport.x + tipAdd.x) / 2;
-  const spread = 46;
   const noteLeft = mainNote.left + 8;
   const noteRight = mainNote.right - 8;
-  let startLeftX = clamp(Math.min(tipImport.x + spread, midX - 12), noteLeft, noteRight);
-  let startRightX = clamp(Math.max(tipAdd.x - spread, midX + 12), noteLeft, noteRight);
+  const tallBow = layout.viewportWidth < PHONE_BREAKPOINT;
+  let startLeftX: number;
+  let startRightX: number;
+  if (tallBow) {
+    startLeftX = clamp(Math.min(tipImport.x + 46, midX - 12), noteLeft, noteRight);
+    startRightX = clamp(Math.max(tipAdd.x - 46, midX + 12), noteLeft, noteRight);
+  } else {
+    startLeftX = clamp(tipImport.x - 12, noteLeft, noteRight);
+    startRightX = clamp(tipAdd.x - 14, noteLeft, noteRight);
+  }
   if (startLeftX > startRightX - 8) {
     startLeftX = mainNote.left + mainNote.width * 0.3;
     startRightX = mainNote.left + mainNote.width * 0.7;
   }
   const startY = mainNote.top - 10;
-  const tallBow = layout.viewportWidth < PHONE_BREAKPOINT;
 
-  const importArrow = curvedArrow({ x: startLeftX, y: startY }, tipImport, 0.8, tallBow);
-  const addArrow = curvedArrow({ x: startRightX, y: startY }, tipAdd, 2.1, tallBow);
+  const importArrow = curvedArrow({ x: startLeftX, y: startY }, tipImport, 0.8, tallBow, -1);
+  const addArrow = curvedArrow({ x: startRightX, y: startY }, tipAdd, 2.1, tallBow, 1);
 
   const tipSetup = {
     x: hamburger.left + hamburger.width / 2,
