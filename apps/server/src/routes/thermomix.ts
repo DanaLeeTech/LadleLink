@@ -43,6 +43,10 @@ import {
 import { convertRecipe } from "../thermomix/convert.js";
 import { estimateModelFinder, runModelFinder } from "../thermomix/model-finder.js";
 import {
+  createModelFinderJobService,
+  type ModelFinderJobRunner,
+} from "../thermomix/model-finder-job.js";
+import {
   buildTechniqueLibrary,
   resolveTechnique,
   type TechniqueLibrary,
@@ -77,6 +81,8 @@ export interface ThermomixRouterOptions {
   cookidooFactory?: (config: CookidooAdapterConfig) => CookidooAdapter;
   /** Enables deterministic mock fixtures for tests only. */
   askChangeFixtures?: boolean;
+  /** Test seam for the background Find best models job. */
+  modelFinderRunner?: ModelFinderJobRunner;
 }
 
 function settingsResponse(store: RecipeStore): ThermomixSettingsResponse {
@@ -252,6 +258,8 @@ export function thermomixRouter(store: RecipeStore, options: ThermomixRouterOpti
     options.askChangeFixtures === true ||
     (process.env.THERMOMIX_ASK_CHANGE_FIXTURES === "1" &&
       (process.env.NODE_ENV === "test" || process.env.THERMOMIX_SANDBOX === "1"));
+  const modelFinderRunner = options.modelFinderRunner ?? runModelFinder;
+  const modelFinderJobs = createModelFinderJobService(store, modelFinderRunner);
 
   function requireEnabled(res: import("express").Response) {
     const settings = store.getThermomixSettings();
@@ -367,6 +375,46 @@ export function thermomixRouter(store: RecipeStore, options: ThermomixRouterOpti
     res.json(await estimateModelFinder(settings, apiKey, fetchImpl ?? globalThis.fetch));
   });
 
+  router.post("/models/find/jobs", (req, res) => {
+    const settings = requireEnabled(res);
+    if (!settings) return;
+    const body = (req.body && typeof req.body === "object" ? req.body : {}) as {
+      confirm?: unknown;
+    };
+    if (body.confirm !== true) {
+      res.status(400).json({ error: "Confirm the estimated cost before finding the best models." });
+      return;
+    }
+    const apiKey = store.getThermomixSecret("aiApiKey");
+    if (!apiKey) {
+      res.status(400).json({ error: "No AI API key is saved. Add one in Settings." });
+      return;
+    }
+    const reviewerApiKey = store.getThermomixSecret("reviewerApiKey");
+    const cookidooPassword = store.getThermomixSecret("cookidooPassword");
+    const { job, created } = modelFinderJobs.start(
+      settings,
+      apiKey,
+      reviewerApiKey,
+      [apiKey, reviewerApiKey ?? "", cookidooPassword ?? ""].filter(Boolean),
+      fetchImpl ?? globalThis.fetch
+    );
+    res.status(created ? 202 : 200).json(job);
+  });
+
+  router.get("/models/find/jobs/latest", (_req, res) => {
+    res.json({ job: modelFinderJobs.latest() });
+  });
+
+  router.get("/models/find/jobs/:id", (req, res) => {
+    const job = modelFinderJobs.get(req.params.id);
+    if (!job) {
+      res.status(404).json({ error: "Job not found." });
+      return;
+    }
+    res.json(job);
+  });
+
   router.post("/models/find", async (req, res) => {
     const settings = requireEnabled(res);
     if (!settings) return;
@@ -383,11 +431,12 @@ export function thermomixRouter(store: RecipeStore, options: ThermomixRouterOpti
       return;
     }
     try {
-      const result = await runModelFinder(
+      const result = await modelFinderRunner(
         settings,
         apiKey,
         store.getThermomixSecret("reviewerApiKey"),
-        fetchImpl ?? globalThis.fetch
+        fetchImpl ?? globalThis.fetch,
+        () => undefined
       );
       res.json(result);
     } catch (err) {

@@ -5,8 +5,14 @@ import type { Server } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type {
+  ThermomixModelFinderJob,
+  ThermomixModelFinderProgress,
+  ThermomixModelFinderResult,
+} from "@ladlelink/types";
 import { DEFAULT_THERMOMIX_SETTINGS } from "@ladlelink/types";
 import { openDatabase, RecipeStore, resolvePaths } from "../db/store.js";
+import type { ModelFinderJobRunner } from "../thermomix/model-finder-job.js";
 import { thermomixRouter } from "./thermomix.js";
 
 const tempDirs: string[] = [];
@@ -14,10 +20,32 @@ after(() => {
   for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true });
 });
 
+const SECRET = "test-secret-key-value";
+
+const sampleResult: ThermomixModelFinderResult = {
+  rows: [
+    {
+      converter: "gpt-4o-mini",
+      reviewer: "gpt-4o-mini",
+      qualityScore: 92,
+      costUsd: 0.0123,
+      seconds: 1.2,
+      failures: 0,
+      recipes: 3,
+    },
+  ],
+  recommended: { converter: "gpt-4o-mini", reviewer: "gpt-4o-mini" },
+  recipes: 3,
+};
+
 async function withServer(
+  options: {
+    runner?: ModelFinderJobRunner;
+    dataDir?: string;
+  },
   run: (baseUrl: string, store: RecipeStore) => Promise<void>
 ): Promise<void> {
-  const dataDir = mkdtempSync(join(tmpdir(), "ladlelink-model-finder-"));
+  const dataDir = options.dataDir ?? mkdtempSync(join(tmpdir(), "ladlelink-model-finder-"));
   tempDirs.push(dataDir);
   const paths = resolvePaths(dataDir);
   const db = openDatabase(paths.dbPath);
@@ -28,7 +56,7 @@ async function withServer(
     aiProvider: "abacus",
     aiModel: "gpt-4.1-mini",
   });
-  store.setThermomixSecret("aiApiKey", "test-secret-key-value");
+  store.setThermomixSecret("aiApiKey", SECRET);
   const fetchImpl = (async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.endsWith("/models")) {
@@ -45,7 +73,13 @@ async function withServer(
   }) as typeof fetch;
   const app = express();
   app.use(express.json());
-  app.use("/api/thermomix", thermomixRouter(store, { fetchImpl }));
+  app.use(
+    "/api/thermomix",
+    thermomixRouter(store, {
+      fetchImpl,
+      ...(options.runner ? { modelFinderRunner: options.runner } : {}),
+    })
+  );
   const server: Server = await new Promise((resolve) => {
     const listening = app.listen(0, "127.0.0.1", () => resolve(listening));
   });
@@ -59,9 +93,54 @@ async function withServer(
   }
 }
 
+async function postJson(url: string, body: unknown): Promise<Response> {
+  return fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+async function waitForJob(
+  baseUrl: string,
+  id: string,
+  status: ThermomixModelFinderJob["status"]
+): Promise<ThermomixModelFinderJob> {
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const res = await fetch(`${baseUrl}/api/thermomix/models/find/jobs/${id}`);
+    assert.equal(res.status, 200);
+    const job = (await res.json()) as ThermomixModelFinderJob;
+    if (job.status === status) return job;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error(`Job ${id} did not reach ${status}`);
+}
+
+function deferredRunner() {
+  let calls = 0;
+  let progressFn: ((progress: ThermomixModelFinderProgress) => void) | null = null;
+  let resolveJob: ((result: ThermomixModelFinderResult) => void) | null = null;
+  let rejectJob: ((error: Error) => void) | null = null;
+  const runner: ModelFinderJobRunner = (_settings, _apiKey, _reviewer, _fetch, onProgress) => {
+    calls += 1;
+    progressFn = onProgress;
+    return new Promise<ThermomixModelFinderResult>((resolve, reject) => {
+      resolveJob = resolve;
+      rejectJob = reject;
+    });
+  };
+  return {
+    runner,
+    calls: () => calls,
+    progress: (progress: ThermomixModelFinderProgress) => progressFn?.(progress),
+    resolve: (result: ThermomixModelFinderResult) => resolveJob?.(result),
+    reject: (error: Error) => rejectJob?.(error),
+  };
+}
+
 describe("Find best models routes", () => {
   it("estimates cost without exposing the saved key", async () => {
-    await withServer(async (baseUrl) => {
+    await withServer({}, async (baseUrl) => {
       const res = await fetch(`${baseUrl}/api/thermomix/models/estimate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -77,16 +156,132 @@ describe("Find best models routes", () => {
     });
   });
 
-  it("refuses to run until the cost is confirmed", async () => {
-    await withServer(async (baseUrl) => {
-      const res = await fetch(`${baseUrl}/api/thermomix/models/find`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ confirm: false }),
+  it("refuses to run until the cost is confirmed on the old and job routes", async () => {
+    await withServer({}, async (baseUrl) => {
+      for (const path of ["/api/thermomix/models/find", "/api/thermomix/models/find/jobs"]) {
+        const res = await postJson(`${baseUrl}${path}`, { confirm: false });
+        assert.equal(res.status, 400);
+        const data = (await res.json()) as { error: string };
+        assert.match(data.error, /Confirm/);
+      }
+    });
+  });
+
+  it("starts one background job, reports progress, dedupes starts and does not save settings", async () => {
+    const control = deferredRunner();
+    await withServer({ runner: control.runner }, async (baseUrl, store) => {
+      const settingsBefore = JSON.stringify(store.getThermomixSettings());
+      const startRes = await postJson(`${baseUrl}/api/thermomix/models/find/jobs`, {
+        confirm: true,
       });
-      assert.equal(res.status, 400);
-      const data = (await res.json()) as { error: string };
-      assert.match(data.error, /Confirm/);
+      assert.equal(startRes.status, 202);
+      const startText = await startRes.text();
+      assert.doesNotMatch(startText, /test-secret-key-value/);
+      const started = JSON.parse(startText) as ThermomixModelFinderJob;
+      assert.equal(started.status, "running");
+      assert.equal(control.calls(), 1);
+
+      const secondRes = await postJson(`${baseUrl}/api/thermomix/models/find/jobs`, {
+        confirm: true,
+      });
+      assert.equal(secondRes.status, 200);
+      const second = (await secondRes.json()) as ThermomixModelFinderJob;
+      assert.equal(second.id, started.id);
+      assert.equal(control.calls(), 1);
+
+      control.progress({ completed: 1, total: 2 });
+      const progressRes = await fetch(`${baseUrl}/api/thermomix/models/find/jobs/${started.id}`);
+      assert.equal(progressRes.status, 200);
+      const progressText = await progressRes.text();
+      assert.doesNotMatch(progressText, /test-secret-key-value/);
+      const progressed = JSON.parse(progressText) as ThermomixModelFinderJob;
+      assert.equal(progressed.status, "running");
+      assert.deepEqual(progressed.progress, { completed: 1, total: 2 });
+
+      control.resolve(sampleResult);
+      const done = await waitForJob(baseUrl, started.id, "done");
+      assert.deepEqual(done.result, sampleResult);
+      assert.equal(done.progress.completed, done.progress.total);
+      assert.equal(done.error, null);
+
+      const latestRes = await fetch(`${baseUrl}/api/thermomix/models/find/jobs/latest`);
+      assert.equal(latestRes.status, 200);
+      const latestText = await latestRes.text();
+      assert.doesNotMatch(latestText, /test-secret-key-value/);
+      const latest = JSON.parse(latestText) as { job: ThermomixModelFinderJob };
+      assert.equal(latest.job.id, started.id);
+      assert.deepEqual(latest.job.result, sampleResult);
+
+      const persisted = store.getThermomixModelFinderJob();
+      assert.equal(persisted?.id, started.id);
+      assert.equal(persisted?.status, "done");
+      assert.doesNotMatch(JSON.stringify(persisted), /test-secret-key-value/);
+      assert.equal(JSON.stringify(store.getThermomixSettings()), settingsBefore);
+    });
+  });
+
+  it("scrubs keys from a failed job error and keeps no key in the job record", async () => {
+    const control = deferredRunner();
+    await withServer({ runner: control.runner }, async (baseUrl, store) => {
+      const startRes = await postJson(`${baseUrl}/api/thermomix/models/find/jobs`, {
+        confirm: true,
+      });
+      assert.equal(startRes.status, 202);
+      const started = (await startRes.json()) as ThermomixModelFinderJob;
+      control.reject(new Error(`Provider failed with ${SECRET} in the request`));
+      const failed = await waitForJob(baseUrl, started.id, "failed");
+      assert.equal(failed.status, "failed");
+      assert.ok(failed.error);
+      assert.match(failed.error, /Provider failed/);
+      assert.doesNotMatch(failed.error, /test-secret-key-value/);
+      assert.doesNotMatch(JSON.stringify(failed), /test-secret-key-value/);
+      const persisted = store.getThermomixModelFinderJob();
+      assert.doesNotMatch(JSON.stringify(persisted), /test-secret-key-value/);
+    });
+  });
+
+  it("marks a persisted running job interrupted after restart and never reruns it", async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), "ladlelink-model-finder-restart-"));
+    tempDirs.push(dataDir);
+    const paths = resolvePaths(dataDir);
+    const db = openDatabase(paths.dbPath);
+    const store = new RecipeStore(db, paths.photosDir);
+    const running: ThermomixModelFinderJob = {
+      id: "mfj-before-restart",
+      status: "running",
+      progress: { completed: 1, total: 18 },
+      result: null,
+      error: null,
+      createdAt: "2027-01-02T00:00:00.000Z",
+      updatedAt: "2027-01-02T00:00:01.000Z",
+      finishedAt: null,
+    };
+    store.setThermomixModelFinderJob(running);
+    db.close();
+
+    let calls = 0;
+    const runner: ModelFinderJobRunner = async () => {
+      calls += 1;
+      return sampleResult;
+    };
+    await withServer({ runner, dataDir }, async (baseUrl) => {
+      const latestRes = await fetch(`${baseUrl}/api/thermomix/models/find/jobs/latest`);
+      assert.equal(latestRes.status, 200);
+      const { job } = (await latestRes.json()) as { job: ThermomixModelFinderJob };
+      assert.equal(job.id, running.id);
+      assert.equal(job.status, "failed");
+      assert.equal(job.interrupted, true);
+      assert.match(job.error ?? "", /interrupted/i);
+      assert.equal(calls, 0);
+    });
+  });
+
+  it("keeps the old synchronous find route working with the runner seam", async () => {
+    const runner: ModelFinderJobRunner = async () => sampleResult;
+    await withServer({ runner }, async (baseUrl) => {
+      const res = await postJson(`${baseUrl}/api/thermomix/models/find`, { confirm: true });
+      assert.equal(res.status, 200);
+      assert.deepEqual(await res.json(), sampleResult);
     });
   });
 });

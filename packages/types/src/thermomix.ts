@@ -261,6 +261,39 @@ export interface ThermomixSettingsResponse extends ThermomixSettings {
   reviewerApiKey: ThermomixSecretState;
 }
 
+export interface ThermomixModelFinderRow {
+  converter: string;
+  reviewer: string;
+  qualityScore: number;
+  costUsd: number | null;
+  seconds: number;
+  failures: number;
+  recipes: number;
+}
+
+export interface ThermomixModelFinderResult {
+  rows: ThermomixModelFinderRow[];
+  recommended: { converter: string; reviewer: string } | null;
+  recipes: number;
+}
+
+export interface ThermomixModelFinderProgress {
+  completed: number;
+  total: number;
+}
+
+export interface ThermomixModelFinderJob {
+  id: string;
+  status: "running" | "done" | "failed";
+  progress: ThermomixModelFinderProgress;
+  result: ThermomixModelFinderResult | null;
+  error: string | null;
+  interrupted?: boolean;
+  createdAt: string;
+  updatedAt: string;
+  finishedAt: string | null;
+}
+
 export const DEFAULT_THERMOMIX_SETTINGS: ThermomixSettings = {
   enabled: false,
   defaultModel: "TM7",

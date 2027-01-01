@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, Navigate, Route, Routes, useNavigate, useParams } from "react-router-dom";
 import { DemoBanner } from "./components/DemoBanner";
+import { GlobalJobIndicator } from "./components/GlobalJobIndicator";
 import { RecipeErrorBoundary } from "./components/RecipeErrorBoundary";
 import { ShareListener } from "./components/ShareListener";
 import { useRepository } from "./data/RepositoryProvider";
@@ -158,6 +159,7 @@ export function App() {
           <Route path="/conflicts" element={<ConflictPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        <GlobalJobIndicator />
       </div>
     </>
   );

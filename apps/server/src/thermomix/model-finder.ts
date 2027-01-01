@@ -1,7 +1,11 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { ThermomixSettings, ThermomixStepSetting } from "@ladlelink/types";
+import type {
+  ThermomixModelFinderProgress,
+  ThermomixSettings,
+  ThermomixStepSetting,
+} from "@ladlelink/types";
 import { thermomixSourceStepIndexes } from "@ladlelink/types";
 import type { AiFetch } from "./ai/index.js";
 import { convertRecipe, type ConvertibleRecipe } from "./convert.js";
@@ -162,10 +166,14 @@ export async function runModelFinder(
   settings: ThermomixSettings,
   apiKey: string,
   reviewerApiKey: string | null,
-  fetchImpl: AiFetch = globalThis.fetch
+  fetchImpl: AiFetch = globalThis.fetch,
+  onProgress?: (progress: ThermomixModelFinderProgress) => void
 ): Promise<{ rows: ModelFinderRow[]; recommended: ModelPair | null; recipes: number }> {
   const pairs = candidatePairs(settings);
   const recipes = loadModelFinderRecipes();
+  const total = pairs.length * recipes.length;
+  let completed = 0;
+  onProgress?.({ completed, total });
   const rates = await loadRates(settings, apiKey, fetchImpl);
   const rows: ModelFinderRow[] = [];
   for (const pair of pairs) {
@@ -220,6 +228,8 @@ export async function runModelFinder(
         failures += 1;
         scores.push(0);
       }
+      completed += 1;
+      onProgress?.({ completed, total });
     }
     let cost: number | null = 0;
     for (const item of usage) {

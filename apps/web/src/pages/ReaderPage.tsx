@@ -36,7 +36,6 @@ import {
   thermomixDisplayStepText,
 } from "../components/ThermomixStepChips";
 import { BowlCapacityWarning } from "../components/BowlCapacityWarning";
-import { BowlVolumeEstimate } from "../components/BowlVolumeEstimate";
 import {
   ThermomixAccessoryRow,
   ThermomixIngredientChecklist,
@@ -778,7 +777,7 @@ export function ReaderPage() {
             onChange={setServings}
             aria-label="Cooking servings"
           />
-          {__THERMOMIX_UI__ && thermomixEnabled && isValidServings(servings) && (
+          {__THERMOMIX_UI__ && thermomixView && thermomixEnabled && isValidServings(servings) && (
             <BowlCapacityWarning
               recipe={recipe}
               servings={servings}
@@ -786,12 +785,6 @@ export function ReaderPage() {
               onSetServings={setServings}
             />
           )}
-          {__THERMOMIX_UI__ &&
-            thermomixView &&
-            thermomixConversion &&
-            isValidServings(servings) && (
-              <BowlVolumeEstimate recipe={recipe} servings={servings} model={thermomixModel} />
-            )}
         </div>
 
         <div className="cooking-ingredients-panel">
@@ -1217,16 +1210,13 @@ export function ReaderPage() {
           onChange={setServings}
           aria-label="Servings number"
         />
-        {__THERMOMIX_UI__ && thermomixEnabled && isValidServings(servings) && (
+        {__THERMOMIX_UI__ && thermomixView && thermomixEnabled && isValidServings(servings) && (
           <BowlCapacityWarning
             recipe={recipe}
             servings={servings}
             model={thermomixModel}
             onSetServings={setServings}
           />
-        )}
-        {__THERMOMIX_UI__ && thermomixView && thermomixConversion && isValidServings(servings) && (
-          <BowlVolumeEstimate recipe={recipe} servings={servings} model={thermomixModel} />
         )}
         <div className="scale-buttons" role="group" aria-label="Quick scale servings">
           {QUICK_SCALES.map(({ multiplier, label }) => {

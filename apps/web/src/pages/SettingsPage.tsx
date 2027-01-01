@@ -20,6 +20,8 @@ import { ConnectPhoneSection } from "../components/ConnectPhoneSection";
 import { ThermomixSettingsSection } from "../components/ThermomixSettingsSection";
 import { SettingsTabs, settingsPanelId, settingsTabId } from "../components/SettingsTabs";
 import { SETTINGS_TABS, resolveSettingsTab } from "../lib/settings-tabs";
+import { syncResultMessage } from "../lib/jobs";
+import { useJobsState, useJobsStore } from "../lib/jobs-context";
 
 declare const __DEMO_MODE__: boolean;
 
@@ -27,6 +29,10 @@ type NoticeSource = "load" | "measurement" | "portability" | "datasource" | "tok
 
 export function SettingsPage() {
   const repo = useRepository();
+  const jobStore = useJobsStore();
+  const jobs = useJobsState();
+  const syncJob = jobs.sync;
+  const syncRunning = syncJob.status === "running";
   const { token, setToken } = useAuth();
   const native = repo.isNative();
   const demo = isDemoMode();
@@ -218,17 +224,12 @@ export function SettingsPage() {
       await repo.setDockerConfig({ baseUrl, authToken: nextDockerToken });
       setDockerTokenSaved(nextDockerToken);
       setDockerToken("");
-      const result = await repo.syncNow();
+      await jobStore.startSync(() => repo.syncNow());
       setSyncStatus(await repo.getSyncStatus());
-      if (result.conflicts.length > 0) {
-        setMessage(
-          `Sync done with ${result.conflicts.length} conflict(s). Open Resolve conflicts.`
-        );
-      } else {
-        setMessage(`Synced (pushed ${result.pushed}, pulled ${result.pulled}).`);
-      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Sync failed");
+      if (jobStore.getState().sync.status !== "failed") {
+        setError(err instanceof Error ? err.message : "Sync failed");
+      }
       setSyncStatus(await repo.getSyncStatus());
     } finally {
       setBusy(false);
@@ -387,13 +388,29 @@ export function SettingsPage() {
                 <button
                   className="btn secondary"
                   type="button"
-                  disabled={busy}
+                  disabled={busy || syncRunning}
                   onClick={() => void onSync()}
                 >
                   Sync now
                 </button>
                 {status("datasource")}
               </div>
+
+              {syncJob.status !== "idle" && (
+                <p
+                  className={syncJob.status === "failed" ? "settings-status error" : "meta"}
+                  role={syncJob.status === "failed" ? "alert" : "status"}
+                  aria-live="polite"
+                >
+                  {syncJob.status === "running"
+                    ? "Syncing…"
+                    : syncJob.status === "failed"
+                      ? `Sync failed${syncJob.error ? `: ${syncJob.error}` : "."}`
+                      : syncJob.result
+                        ? syncResultMessage(syncJob.result)
+                        : ""}
+                </p>
+              )}
 
               {syncStatus && (
                 <p className="meta">

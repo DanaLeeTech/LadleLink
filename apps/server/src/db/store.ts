@@ -12,6 +12,7 @@ import type {
   ThermomixConversion,
   ThermomixCustomTechnique,
   ThermomixModel,
+  ThermomixModelFinderJob,
   ThermomixOverride,
   ThermomixProvider,
   ThermomixReviewerOutcome,
@@ -23,6 +24,7 @@ import {
   normaliseStoredThermomixSettings,
   THERMOMIX_AI_KEY_SETTING,
   THERMOMIX_COOKIDOO_PASSWORD_SETTING,
+  THERMOMIX_MODEL_FINDER_JOB_SETTING,
   THERMOMIX_REVIEWER_AI_KEY_SETTING,
   THERMOMIX_SETTINGS_KEY,
 } from "../thermomix/settings.js";
@@ -595,6 +597,35 @@ export class RecipeStore {
   deleteThermomixSecret(key: "aiApiKey" | "reviewerApiKey" | "cookidooPassword"): void {
     const settingKey = this.thermomixSecretSettingKey(key);
     this.db.prepare("DELETE FROM settings WHERE key = ?").run(settingKey);
+  }
+
+  getThermomixModelFinderJob(): ThermomixModelFinderJob | null {
+    const row = this.db
+      .prepare("SELECT value FROM settings WHERE key = ?")
+      .get(THERMOMIX_MODEL_FINDER_JOB_SETTING) as { value: string } | undefined;
+    if (!row) return null;
+    try {
+      const job = JSON.parse(row.value) as Partial<ThermomixModelFinderJob>;
+      if (
+        !job ||
+        typeof job.id !== "string" ||
+        (job.status !== "running" && job.status !== "done" && job.status !== "failed")
+      ) {
+        return null;
+      }
+      return job as ThermomixModelFinderJob;
+    } catch {
+      return null;
+    }
+  }
+
+  setThermomixModelFinderJob(job: ThermomixModelFinderJob): void {
+    this.db
+      .prepare(
+        `INSERT INTO settings (key, value) VALUES (?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value`
+      )
+      .run(THERMOMIX_MODEL_FINDER_JOB_SETTING, JSON.stringify(job));
   }
 
   getThermomixConversion(recipeId: string, model: ThermomixModel): ThermomixConversion | null {

@@ -5,6 +5,7 @@ import { App } from "./App";
 import { AuthProvider } from "./auth-context";
 import { isDemoMode } from "./data/demo";
 import { RepositoryProvider } from "./data/RepositoryProvider";
+import { JobsProvider } from "./lib/jobs-context";
 import { isNativePlatform } from "./data/platform";
 import "./styles.css";
 
@@ -23,7 +24,9 @@ createRoot(document.getElementById("root")!).render(
     <Router>
       <AuthProvider>
         <RepositoryProvider>
-          <App />
+          <JobsProvider>
+            <App />
+          </JobsProvider>
         </RepositoryProvider>
       </AuthProvider>
     </Router>

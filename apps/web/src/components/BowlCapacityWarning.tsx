@@ -1,5 +1,7 @@
 import type { Recipe, ThermomixModel } from "@ladlelink/types";
 import { computeMaxFittingServings } from "@ladlelink/units";
+import { estimateBowlVolume } from "../lib/bowl-volume-estimate";
+import { bowlStatus } from "../lib/bowl-status";
 
 interface BowlCapacityWarningProps {
   recipe: Pick<Recipe, "ingredients" | "steps" | "servings">;
@@ -8,7 +10,7 @@ interface BowlCapacityWarningProps {
   onSetServings: (servings: number) => void;
 }
 
-/** Live bowl-overflow warning shown next to a servings selector. */
+/** One compact bowl card for the Thermomix view: volume estimate and overflow warning. */
 export function BowlCapacityWarning({
   recipe,
   servings,
@@ -23,23 +25,30 @@ export function BowlCapacityWarning({
     recipe.servings,
     servings
   );
-  if (maxFit !== null && servings <= maxFit) return null;
-  const text =
-    maxFit === null
-      ? `Too much for the ${model} bowl even at 1 serving — cook in batches`
-      : `Too much for the ${model} bowl at ${servings} ${servings === 1 ? "serving" : "servings"}; ${maxFit} or fewer fits`;
+  const scaleFactor = recipe.servings > 0 && servings > 0 ? servings / recipe.servings : 1;
+  const estimate = estimateBowlVolume(recipe.ingredients, recipe.steps, model, scaleFactor);
+  const status = bowlStatus({ model, servings, maxFit, estimate });
+  if (status.kind === "none") return null;
+  if (status.kind === "estimate") {
+    return (
+      <div className="tm-volume-estimate" data-testid="tm-volume-estimate">
+        <span className="tm-volume-estimate-text">{status.text}</span>
+      </div>
+    );
+  }
+  const showSet = status.maxFit !== null && servings > status.maxFit;
   return (
-    <div className="tm-bowl-warning" role="status" aria-live="polite">
+    <div className="tm-bowl-warning" role="status" aria-live="polite" data-testid="tm-bowl-warning">
       <span className="tm-bowl-warning-text">
-        <strong>Warning:</strong> {text}
+        <strong>Warning:</strong> {status.text}
       </span>
-      {maxFit !== null && (
+      {showSet && (
         <button
           className="btn secondary tm-bowl-warning-btn"
           type="button"
-          onClick={() => onSetServings(maxFit)}
+          onClick={() => onSetServings(status.maxFit!)}
         >
-          Set to {maxFit} {maxFit === 1 ? "serving" : "servings"}
+          Set to {status.maxFit} {status.maxFit === 1 ? "serving" : "servings"}
         </button>
       )}
     </div>

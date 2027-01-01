@@ -35,6 +35,7 @@ import {
   testThermomixAi,
   testThermomixReviewerAi,
 } from "../lib/thermomix-settings";
+import { useJobsState, useJobsStore } from "../lib/jobs-context";
 
 /** WAN-51: the reviewer always uses the converter's provider and base URL. */
 function withSharedProvider(settings: ThermomixSettings): ThermomixSettings {
@@ -167,6 +168,12 @@ export function ThermomixSettingsSection() {
         {notice.text}
       </p>
     ) : null;
+  const jobStore = useJobsStore();
+  const jobs = useJobsState();
+  const finderJob = jobs.finder;
+  const finderRunning = finderJob.status === "running";
+  const finderResult = finderJob.status === "done" ? finderJob.result : null;
+  const finderJobError = finderJob.status === "failed" ? finderJob.error : null;
   const [aiTesting, setAiTesting] = useState(false);
   const [finderBusy, setFinderBusy] = useState(false);
   const [finderError, setFinderError] = useState<string | null>(null);
@@ -175,18 +182,6 @@ export function ThermomixSettingsSection() {
     calls: number;
     recipes: number;
     pairs: Array<{ converter: string; reviewer: string }>;
-  } | null>(null);
-  const [finderRows, setFinderRows] = useState<Array<{
-    converter: string;
-    reviewer: string;
-    qualityScore: number;
-    costUsd: number | null;
-    seconds: number;
-    failures: number;
-  }> | null>(null);
-  const [finderRecommended, setFinderRecommended] = useState<{
-    converter: string;
-    reviewer: string;
   } | null>(null);
   const [aiTestResult, setAiTestResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [reviewerTesting, setReviewerTesting] = useState(false);
@@ -407,7 +402,6 @@ export function ThermomixSettingsSection() {
   async function onEstimateModels() {
     setFinderBusy(true);
     setFinderError(null);
-    setFinderRows(null);
     try {
       const estimate = await thermomixRequest<{
         estimatedCostUsd: number | null;
@@ -423,29 +417,10 @@ export function ThermomixSettingsSection() {
     }
   }
 
-  async function onFindModels() {
-    setFinderBusy(true);
+  function onFindModels() {
     setFinderError(null);
-    try {
-      const result = await thermomixRequest<{
-        rows: Array<{
-          converter: string;
-          reviewer: string;
-          qualityScore: number;
-          costUsd: number | null;
-          seconds: number;
-          failures: number;
-        }>;
-        recommended: { converter: string; reviewer: string } | null;
-      }>("/api/thermomix/models/find", { method: "POST", body: JSON.stringify({ confirm: true }) });
-      setFinderRows(result.rows);
-      setFinderRecommended(result.recommended);
-      setFinderEstimate(null);
-    } catch (err) {
-      setFinderError(err instanceof Error ? err.message : "Could not compare models.");
-    } finally {
-      setFinderBusy(false);
-    }
+    setFinderEstimate(null);
+    void jobStore.startModelFinder();
   }
 
   async function onTestAi() {
@@ -788,10 +763,10 @@ export function ThermomixSettingsSection() {
                   <button
                     className="btn"
                     type="button"
-                    disabled={finderBusy}
+                    disabled={finderBusy || finderRunning}
                     onClick={() => void onEstimateModels()}
                   >
-                    Find best models
+                    {finderRunning ? "Finding best models…" : "Find best models"}
                   </button>
                   {finderEstimate && (
                     <div className="tm-model-finder-confirm">
@@ -806,7 +781,7 @@ export function ThermomixSettingsSection() {
                       <button
                         className="btn"
                         type="button"
-                        disabled={finderBusy}
+                        disabled={finderBusy || finderRunning}
                         onClick={() => void onFindModels()}
                       >
                         Confirm and run
@@ -814,15 +789,26 @@ export function ThermomixSettingsSection() {
                       <button
                         className="btn"
                         type="button"
-                        disabled={finderBusy}
+                        disabled={finderBusy || finderRunning}
                         onClick={() => setFinderEstimate(null)}
                       >
                         Cancel
                       </button>
                     </div>
                   )}
+                  {finderRunning && (
+                    <p className="hint tm-model-finder-progress" role="status" aria-live="polite">
+                      Finding best models…
+                      {finderJob.progress && finderJob.progress.total > 0
+                        ? ` (${finderJob.progress.completed} of ${finderJob.progress.total})`
+                        : ""}
+                    </p>
+                  )}
                   {finderError && <p role="alert">{finderError}</p>}
-                  {finderRows && (
+                  {finderJobError && (
+                    <p role="alert">{finderJobError || "Could not compare models."}</p>
+                  )}
+                  {finderResult && (
                     <div className="tm-model-finder-results">
                       <table>
                         <thead>
@@ -836,7 +822,7 @@ export function ThermomixSettingsSection() {
                           </tr>
                         </thead>
                         <tbody>
-                          {finderRows.map((row) => (
+                          {finderResult.rows.map((row) => (
                             <tr key={`${row.converter}|${row.reviewer}`}>
                               <td data-label="Converter">{row.converter}</td>
                               <td data-label="Reviewer">{row.reviewer}</td>
@@ -863,11 +849,11 @@ export function ThermomixSettingsSection() {
                           ))}
                         </tbody>
                       </table>
-                      {finderRecommended && (
+                      {finderResult.recommended && (
                         <p className="hint">
-                          Best result: {finderRecommended.converter} with reviewer{" "}
-                          {finderRecommended.reviewer}. Choose Use this pair, then Save Thermomix
-                          settings.
+                          Best result: {finderResult.recommended.converter} with reviewer{" "}
+                          {finderResult.recommended.reviewer}. Choose Use this pair, then Save
+                          Thermomix settings.
                         </p>
                       )}
                     </div>

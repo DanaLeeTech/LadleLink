@@ -23,6 +23,7 @@ export const THERMOMIX_SETTINGS_KEY = "thermomix";
 export const THERMOMIX_AI_KEY_SETTING = "thermomix.aiApiKey";
 export const THERMOMIX_REVIEWER_AI_KEY_SETTING = "thermomix.reviewerApiKey";
 export const THERMOMIX_COOKIDOO_PASSWORD_SETTING = "thermomix.cookidooPassword";
+export const THERMOMIX_MODEL_FINDER_JOB_SETTING = "thermomix.modelFinderJob";
 
 export type SettingsUpdateResult =
   { ok: true; settings: ThermomixSettings } | { ok: false; error: string };
