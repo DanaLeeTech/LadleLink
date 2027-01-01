@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { resolveStoredPhotos, type Recipe } from "@ladlelink/types";
 import { useRepository } from "../data/RepositoryProvider";
 import { isDemoMode } from "../data/demo";
+import { FirstRunEmptyState } from "../components/FirstRunEmptyState";
+import { listEmptyKind } from "../lib/first-run";
 
 function recipeCover(recipe: Recipe): string | null {
   if (isDemoMode()) return null;
@@ -16,6 +18,9 @@ export function ListPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [failedThumbs, setFailedThumbs] = useState<Set<string>>(new Set());
+  const cardRef = useRef<HTMLElement>(null);
+  const importRef = useRef<HTMLAnchorElement>(null);
+  const addRef = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -43,13 +48,14 @@ export function ListPage() {
   }, [q, repo]);
 
   const trimmedQ = q.trim();
+  const emptyKind = listEmptyKind(recipes.length, q, loading);
   const importTo =
     trimmedQ.startsWith("http://") || trimmedQ.startsWith("https://")
       ? `/import?url=${encodeURIComponent(trimmedQ)}`
       : "/import";
 
   return (
-    <main className="panel">
+    <main className="panel" ref={cardRef}>
       <div className="hero-block">
         <h1 className="page-title">Your recipes</h1>
         <p className="lede">
@@ -65,10 +71,10 @@ export function ListPage() {
           onChange={(e) => setQ(e.target.value)}
           aria-label="Search recipes"
         />
-        <Link className="btn" to={importTo}>
+        <Link ref={importRef} className="btn" to={importTo}>
           Import
         </Link>
-        <Link className="btn secondary" to="/new">
+        <Link ref={addRef} className="btn secondary" to="/new">
           Add recipe
         </Link>
       </div>
@@ -76,19 +82,16 @@ export function ListPage() {
       {error && <p className="error">{error}</p>}
       {loading && <p className="empty">Loading…</p>}
 
-      {!loading && recipes.length === 0 && (
+      {emptyKind === "search-empty" && (
         <div className="empty">
-          {trimmedQ ? (
-            <>
-              <p>No recipes match “{trimmedQ}”.</p>
-              <button className="btn secondary" type="button" onClick={() => setQ("")}>
-                Clear search
-              </button>
-            </>
-          ) : (
-            <p>No recipes yet. Import one from a URL or paste, or add one by hand.</p>
-          )}
+          <p>No recipes match “{trimmedQ}”.</p>
+          <button className="btn secondary" type="button" onClick={() => setQ("")}>
+            Clear search
+          </button>
         </div>
+      )}
+      {emptyKind === "first-run" && (
+        <FirstRunEmptyState importRef={importRef} addRef={addRef} cardRef={cardRef} />
       )}
 
       <ul className="recipe-list">

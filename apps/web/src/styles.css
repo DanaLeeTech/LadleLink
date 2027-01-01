@@ -17,6 +17,7 @@
   --warning-bg: #fff4e5;
   --warning-border: #9a5b00;
   --warning-ink: #4a2c00;
+  --first-run-arrow: #c2557a;
   color-scheme: light;
   --ask-changed-bg: #fdeccf;
   --ask-changed-ink: #6b4100;
@@ -68,6 +69,7 @@
   --warning-bg: #453022;
   --warning-border: #e6b06a;
   --warning-ink: #f5eeef;
+  --first-run-arrow: var(--accent);
   color-scheme: dark;
   --ask-changed-bg: #4a3a22;
   --ask-changed-ink: #ffd28a;
@@ -709,6 +711,74 @@ textarea::placeholder {
 .empty {
   padding: 2rem 0;
   color: var(--ink-soft);
+}
+
+.first-run {
+  position: relative;
+  padding-top: 2.5rem;
+}
+
+.first-run-main {
+  margin: 0 auto;
+  width: fit-content;
+  max-width: 100%;
+  font-family: var(--font-body);
+  font-size: 1.45rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--ink);
+}
+
+.first-run-sub {
+  margin: 1.05rem auto 0;
+  width: fit-content;
+  max-width: 100%;
+  font-family: var(--font-body);
+  font-size: 1.08rem;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--ink);
+}
+
+.first-run-menu-icon {
+  display: inline-block;
+  width: 0.66em;
+  height: 0.66em;
+  margin: 0 0.05em;
+  line-height: 1;
+  vertical-align: baseline;
+}
+
+.first-run-arrows {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.first-run-arrows path {
+  fill: none;
+  stroke: var(--first-run-arrow);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (min-width: 720px) {
+  .first-run-main {
+    margin-left: auto;
+    margin-right: 0;
+  }
+
+  .first-run-sub {
+    margin: 2.5rem 0 0;
+    font-size: 1.1rem;
+    text-align: left;
+  }
 }
 
 .servings-row {
