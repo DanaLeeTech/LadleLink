@@ -7,7 +7,7 @@ import { RecipeErrorBoundary } from "./RecipeErrorBoundary.tsx";
 
 function failedBoundary(onDelete?: () => Promise<void>) {
   const boundary = new RecipeErrorBoundary({ children: null, onDelete });
-  boundary.state = { failed: true, deleting: false, error: null };
+  boundary.state = { failed: true, deleting: false, error: null, confirming: false };
   return boundary;
 }
 
@@ -26,6 +26,16 @@ describe("RecipeErrorBoundary", () => {
     assert.match(html, /Delete recipe/);
     assert.match(html, /href="\/"/);
     assert.match(html, /Back to recipes/);
+  });
+
+  it("asks for confirmation before deleting a damaged recipe", () => {
+    const boundary = failedBoundary();
+    boundary.state = { failed: true, deleting: false, error: null, confirming: true };
+    const html = renderFallback(boundary);
+    assert.match(html, /role="dialog"/);
+    assert.match(html, /Delete this recipe\?/);
+    assert.match(html, />Cancel</);
+    assert.match(html, />Delete</);
   });
 
   it("renders children untouched while nothing has failed", () => {

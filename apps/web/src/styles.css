@@ -1331,16 +1331,20 @@ textarea::placeholder {
 }
 
 .more-menu-list {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 0.35rem);
+  position: fixed;
+  left: 0;
+  top: 0;
   z-index: 20;
   display: flex;
   flex-direction: column;
   min-width: 9rem;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
   padding: 0.35rem;
   background: var(--paper);
-  border: 1px solid var(--paper-edge);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
@@ -1914,6 +1918,10 @@ textarea::placeholder {
   justify-content: flex-end;
 }
 
+.delete-recipe-dialog {
+  border-color: var(--control-border);
+}
+
 @media (max-width: 719px) {
   .section-block {
     padding: 0.55rem;
@@ -1972,16 +1980,20 @@ textarea::placeholder {
 }
 
 .tm-popover {
-  position: absolute;
-  top: calc(100% + 0.35rem);
-  right: 0;
+  position: fixed;
+  left: 0;
+  top: 0;
   z-index: 30;
   display: grid;
   gap: 0.75rem;
-  width: min(20rem, 100%);
+  width: min(20rem, calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
   padding: 1rem;
   background: var(--paper);
-  border: 1px solid var(--paper-edge);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
@@ -3422,9 +3434,6 @@ html {
   line-height: 1;
 }
 .tm-more-actions-list {
-  top: auto;
-  bottom: calc(100% + 0.4rem);
-  right: 0;
   min-width: 13rem;
   gap: 0.35rem;
   z-index: 30;

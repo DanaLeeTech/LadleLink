@@ -62,6 +62,7 @@ import { isProduceSize, UnitSelect } from "../components/UnitSelect";
 import { useRepository } from "../data/RepositoryProvider";
 import { isDemoMode } from "../data/demo";
 import { RecipeCardExportModal } from "../components/RecipeCardExportModal";
+import { DeleteRecipeDialog } from "../components/DeleteRecipeDialog";
 import { fetchThermomixConversion, regenerateThermomixVersion } from "../lib/thermomix";
 import {
   createSingleFlightGate,
@@ -76,6 +77,7 @@ import { recipeRegionView, viewIngredients } from "../lib/recipe-view";
 import { defaultTemperatureUnit } from "../lib/temperature";
 import { servingsForMultiplier } from "../lib/recipe-form";
 import { useWakeLock } from "../lib/wake-lock";
+import { usePopoverPosition } from "../lib/popover-position";
 
 /** Units that cannot convert — show as text, not a dropdown. */
 function isFixedReaderUnit(unit: string): boolean {
@@ -107,6 +109,7 @@ export function ReaderPage() {
   const [photoIndex, setPhotoIndex] = useState(0);
   const [failedPhotos, setFailedPhotos] = useState<Set<string>>(new Set());
   const [menuOpen, setMenuOpen] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState(false);
   const [cooking, setCooking] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
@@ -120,6 +123,10 @@ export function ReaderPage() {
   const deleteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const deletingId = useRef<string | null>(null);
   const moreRef = useRef<HTMLDivElement>(null);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+  const desktopDeleteRef = useRef<HTMLButtonElement>(null);
+  const deleteReturnFocusRef = useRef<HTMLElement | null>(null);
   const wakeLock = useWakeLock(cooking);
   const thermomixAvailable = __THERMOMIX_UI__ && !repo.isNative();
   const [thermomixSettings, setThermomixSettings] = useState<ThermomixSettingsResponse | null>(
@@ -138,9 +145,12 @@ export function ReaderPage() {
   const [thermomixPopoverOpen, setThermomixPopoverOpen] = useState(false);
   const thermomixPopoverId = useId();
   const thermomixControlsRef = useRef<HTMLDivElement>(null);
+  const thermomixOptionsButtonRef = useRef<HTMLButtonElement>(null);
   const thermomixPopoverRef = useRef<HTMLDivElement>(null);
   const regenerateGate = useRef(createSingleFlightGate()).current;
   const thermomixEnabled = thermomixAvailable && Boolean(thermomixSettings?.enabled);
+  usePopoverPosition(menuOpen, moreButtonRef, moreMenuRef);
+  usePopoverPosition(thermomixPopoverOpen, thermomixOptionsButtonRef, thermomixPopoverRef);
 
   /** Delete now (page hide / unmount), without waiting for the undo timer. */
   function flushPendingDelete() {
@@ -431,7 +441,16 @@ export function ReaderPage() {
     setStepUnitOverrides((prev) => ({ ...prev, [key]: unit }));
   }
 
+  function requestDelete(trigger: HTMLElement | null) {
+    if (!recipe || deletingId.current) return;
+    deleteReturnFocusRef.current = trigger;
+    setMenuOpen(false);
+    setThermomixPopoverOpen(false);
+    setDeleteConfirmOpen(true);
+  }
+
   function onDelete() {
+    setDeleteConfirmOpen(false);
     setMenuOpen(false);
     if (!recipe || deletingId.current) return;
     deletingId.current = recipe.id;
@@ -943,6 +962,7 @@ export function ReaderPage() {
         {__THERMOMIX_UI__ && thermomixEnabled && (
           <div className="tm-quick" ref={thermomixControlsRef}>
             <button
+              ref={thermomixOptionsButtonRef}
               className="btn secondary tm-icon-btn"
               type="button"
               aria-label="Thermomix options"
@@ -1054,11 +1074,17 @@ export function ReaderPage() {
             )}
           </div>
         )}
-        <button className="btn danger reader-delete" type="button" onClick={onDelete}>
+        <button
+          ref={desktopDeleteRef}
+          className="btn danger reader-delete"
+          type="button"
+          onClick={(event) => requestDelete(event.currentTarget)}
+        >
           Delete
         </button>
         <div className="more-menu" ref={moreRef}>
           <button
+            ref={moreButtonRef}
             type="button"
             className="btn secondary icon-btn"
             aria-label="More actions"
@@ -1072,8 +1098,12 @@ export function ReaderPage() {
             ⋯
           </button>
           {menuOpen && (
-            <div className="more-menu-list" id="recipe-more-menu">
-              <button className="btn danger" type="button" onClick={onDelete}>
+            <div className="more-menu-list" id="recipe-more-menu" ref={moreMenuRef}>
+              <button
+                className="btn danger"
+                type="button"
+                onClick={() => requestDelete(moreButtonRef.current)}
+              >
                 Delete
               </button>
             </div>
@@ -1421,6 +1451,13 @@ export function ReaderPage() {
             </ol>
           </Fragment>
         ))
+      )}
+      {deleteConfirmOpen && (
+        <DeleteRecipeDialog
+          onCancel={() => setDeleteConfirmOpen(false)}
+          onConfirm={onDelete}
+          returnFocus={deleteReturnFocusRef.current}
+        />
       )}
     </main>
   );

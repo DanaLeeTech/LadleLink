@@ -59,6 +59,7 @@ import {
 } from "../lib/thermomix";
 import { fetchThermomixSettings } from "../lib/thermomix-settings";
 import { createSingleFlightGate, isThermomixRegeneratedArrival } from "../lib/thermomix-regenerate";
+import { usePopoverPosition } from "../lib/popover-position";
 
 const COMMON_TEMPERATURES = [
   37, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120,
@@ -282,6 +283,7 @@ export function ThermomixReviewPage() {
   const [moreActionsOpen, setMoreActionsOpen] = useState(false);
   const moreActionsRef = useRef<HTMLDivElement>(null);
   const moreActionsButtonRef = useRef<HTMLButtonElement>(null);
+  const moreActionsMenuRef = useRef<HTMLDivElement>(null);
   const desktopRegenerateRef = useRef<HTMLButtonElement>(null);
   const regenerateReturnRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -307,6 +309,7 @@ export function ThermomixReviewPage() {
       document.removeEventListener("pointerdown", onPointer);
     };
   }, [moreActionsOpen]);
+  usePopoverPosition(moreActionsOpen, moreActionsButtonRef, moreActionsMenuRef);
   const [regenerating, setRegenerating] = useState(false);
   const [regenerateError, setRegenerateError] = useState<string | null>(null);
   const [askSheetOpen, setAskSheetOpen] = useState(false);
@@ -1492,7 +1495,11 @@ export function ThermomixReviewPage() {
               ⋯
             </button>
             {moreActionsOpen && (
-              <div className="more-menu-list tm-more-actions-list" id="tm-more-actions-menu">
+              <div
+                className="more-menu-list tm-more-actions-list"
+                id="tm-more-actions-menu"
+                ref={moreActionsMenuRef}
+              >
                 <button
                   className="btn secondary"
                   type="button"
