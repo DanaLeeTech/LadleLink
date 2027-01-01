@@ -112,6 +112,69 @@ describe("first-run empty state", () => {
     assert.ok(Math.min(...xs) < layout.secondNote.left, "starts left of the setup note");
   });
 
+  it("bows phone button arrows outward and turns them upright under each button", () => {
+    const layout: FirstRunLayout = {
+      viewportWidth: 390,
+      viewportHeight: 844,
+      importButton: box(36, 250, 153, 44),
+      addButton: box(201, 250, 153, 44),
+      mainNote: box(70, 350, 250, 58),
+      secondNote: box(110, 450, 170, 48),
+      card: box(16, 120, 358, 500),
+      hamburger: box(22.8, 30, 18.4, 18.4),
+    };
+    const arrows = computeFirstRunArrows(layout);
+    const points = (d: string) => {
+      const nums = [...d.matchAll(/-?\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
+      const out: { x: number; y: number }[] = [];
+      for (let i = 0; i + 1 < nums.length; i += 2) out.push({ x: nums[i]!, y: nums[i + 1]! });
+      return out;
+    };
+    const left = points(arrows.import.line);
+    const right = points(arrows.add.line);
+    const leftStart = left[0]!;
+    const rightStart = right[0]!;
+    const leftMid = left[Math.floor(left.length / 2)]!;
+    const rightMid = right[Math.floor(right.length / 2)]!;
+    assert.ok(Math.abs(leftStart.y - (layout.mainNote.top - 10)) < 0.01);
+    assert.ok(Math.abs(rightStart.y - (layout.mainNote.top - 10)) < 0.01);
+    assert.ok(leftMid.x < (leftStart.x + arrows.import.tip.x) / 2 - 3, "left arrow bows left");
+    assert.ok(rightMid.x > (rightStart.x + arrows.add.tip.x) / 2 + 3, "right arrow bows right");
+    for (const [pts, tip] of [
+      [left, arrows.import.tip],
+      [right, arrows.add.tip],
+    ] as const) {
+      const prev = pts[pts.length - 2]!;
+      assert.ok(Math.abs(prev.x - tip.x) < 2, "enters the tip upright");
+      assert.ok(prev.y > tip.y + 1, "enters the tip from below");
+      assert.ok(
+        pts.every((p) => p.y < layout.mainNote.top - 8),
+        "stays above the main note"
+      );
+    }
+  });
+
+  it("leaves a visible gap before the desktop setup note", () => {
+    const layout: FirstRunLayout = {
+      viewportWidth: 1440,
+      viewportHeight: 900,
+      importButton: box(955, 260, 80, 44),
+      addButton: box(1047, 260, 100, 44),
+      mainNote: box(900, 360, 247, 58),
+      secondNote: box(300, 450, 190, 48),
+      card: box(260, 130, 920, 520),
+      hamburger: box(266.8, 30, 18.4, 18.4),
+    };
+    const arrows = computeFirstRunArrows(layout);
+    const first = arrows.setup.line
+      .match(/-?\d+(?:\.\d+)?/g)!
+      .slice(0, 2)
+      .map(Number);
+    assert.equal(first[0], 289);
+    assert.ok(layout.secondNote.left - first[0]! >= 8);
+    assert.ok(layout.secondNote.left - first[0]! <= 12);
+  });
+
   it("keeps arrow order at desktop width", () => {
     const layout: FirstRunLayout = {
       viewportWidth: 1440,
@@ -140,5 +203,9 @@ describe("first-run empty state", () => {
     );
     assert.match(css, /\.first-run-main\s*\{[^}]*font-size: 1\.45rem;[^}]*font-weight: 600;/);
     assert.match(css, /\.first-run-sub\s*\{[^}]*font-size: 1\.08rem;[^}]*font-weight: 400;/);
+    assert.match(
+      css,
+      /\.first-run-sub\s*\{[^}]*margin: 2\.5rem 0 0 0\.5rem;[^}]*text-align: left;/
+    );
   });
 });

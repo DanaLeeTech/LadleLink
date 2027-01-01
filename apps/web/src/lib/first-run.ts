@@ -49,10 +49,12 @@ export interface FirstRunArrows {
 }
 
 const TIP_GAP = 7;
+const SETUP_ARROW_GAP = 11;
 const HEAD_LENGTH = 8;
 const HEAD_SPREAD = 0.5;
 const CURVE_STEPS = 28;
 const STRAIGHT_STEP = 9;
+const PHONE_BREAKPOINT = 720;
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
@@ -142,10 +144,15 @@ function arrowHead(tip: Point, incomingFrom: Point): string {
   )}`;
 }
 
-function curvedArrow(start: Point, tip: Point, seed: number): ArrowPath {
+function curvedArrow(start: Point, tip: Point, seed: number, tallBow: boolean): ArrowPath {
   const dy = Math.max(start.y - tip.y, 16);
-  const c1 = { x: start.x + (tip.x - start.x) * 0.12, y: start.y - dy * 0.5 };
-  const c2 = { x: tip.x + (start.x - tip.x) * 0.12, y: tip.y + dy * 0.5 };
+  const dx = tip.x - start.x;
+  const out = dx <= 0 ? -1 : 1;
+  const bow = tallBow ? clamp(Math.abs(dx) * 0.85, 16, 40) : clamp(Math.abs(dx) * 0.35, 6, 14);
+  // The outward control point makes the line bow away from centre before turning
+  // straight up under the button; the second keeps the tip and arrowhead upright.
+  const c1 = { x: start.x + out * bow, y: start.y - dy * (tallBow ? 0.18 : 0.35) };
+  const c2 = { x: tip.x, y: tip.y + dy * (tallBow ? 0.55 : 0.5) };
   const raw: Point[] = [];
   for (let i = 0; i <= CURVE_STEPS; i += 1) {
     raw.push(cubicPoint(start, c1, c2, tip, i / CURVE_STEPS));
@@ -175,9 +182,10 @@ export function computeFirstRunArrows(layout: FirstRunLayout): FirstRunArrows {
     startRightX = mainNote.left + mainNote.width * 0.7;
   }
   const startY = mainNote.top - 10;
+  const tallBow = layout.viewportWidth < PHONE_BREAKPOINT;
 
-  const importArrow = curvedArrow({ x: startLeftX, y: startY }, tipImport, 0.8);
-  const addArrow = curvedArrow({ x: startRightX, y: startY }, tipAdd, 2.1);
+  const importArrow = curvedArrow({ x: startLeftX, y: startY }, tipImport, 0.8, tallBow);
+  const addArrow = curvedArrow({ x: startRightX, y: startY }, tipAdd, 2.1, tallBow);
 
   const tipSetup = {
     x: hamburger.left + hamburger.width / 2,
@@ -185,7 +193,7 @@ export function computeFirstRunArrows(layout: FirstRunLayout): FirstRunArrows {
   };
   const trackX = Math.max(4, card.left - 6);
   const startSetup = {
-    x: secondNote.left - 10,
+    x: secondNote.left - SETUP_ARROW_GAP,
     y: secondNote.top + Math.min(secondNote.height * 0.28, 16),
   };
   const corner = Math.min(12, Math.max(3, (startSetup.x - trackX) / 2));

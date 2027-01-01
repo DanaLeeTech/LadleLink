@@ -775,7 +775,7 @@ textarea::placeholder {
   }
 
   .first-run-sub {
-    margin: 2.5rem 0 0;
+    margin: 2.5rem 0 0 0.5rem;
     font-size: 1.1rem;
     text-align: left;
   }
