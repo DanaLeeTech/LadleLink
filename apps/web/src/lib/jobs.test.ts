@@ -10,6 +10,17 @@ import { GlobalJobIndicator } from "../components/GlobalJobIndicator";
 import { computeJobNoticeLayout } from "./job-notice-layout";
 import { createJobStore, jobNotices } from "./jobs";
 import { JobsProvider } from "./jobs-context";
+import {
+  claimDeferredSyncFailure,
+  friendlySyncMessage,
+  isNetworkError,
+  noteDeferredSyncFailure,
+  requestJobRecheck,
+  retryOnceOnResume,
+  SERVER_RECONNECT_MESSAGE,
+  serverRetryDelayMs,
+  shouldDeferSyncFailure,
+} from "./job-reconnect";
 import type { ModelFinderJobsApi } from "./thermomix-jobs-api";
 
 const result: ThermomixModelFinderResult = {
@@ -322,5 +333,467 @@ describe("app job manager", () => {
     );
     assert.match(resultBlock, /patch\(\{/);
     assert.doesNotMatch(resultBlock, /onSave|saveThermomixSettings|fetch\(/);
+  });
+});
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function installFakeBrowser(initial: { hidden?: boolean; online?: boolean } = {}) {
+  const previous = new Map<string, PropertyDescriptor | undefined>();
+  const doc = new EventTarget() as EventTarget & { visibilityState: string; hidden: boolean };
+  doc.visibilityState = initial.hidden ? "hidden" : "visible";
+  doc.hidden = Boolean(initial.hidden);
+  const win = new EventTarget();
+  const nav = { onLine: initial.online !== false };
+  for (const [key, value] of [
+    ["document", doc],
+    ["window", win],
+    ["navigator", nav],
+  ] as const) {
+    previous.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
+    Object.defineProperty(globalThis, key, { value, configurable: true, writable: true });
+  }
+  return {
+    doc,
+    win,
+    nav,
+    setVisibility(state: "visible" | "hidden") {
+      doc.visibilityState = state;
+      doc.hidden = state === "hidden";
+      doc.dispatchEvent(new Event("visibilitychange"));
+    },
+    setOnline(value: boolean) {
+      nav.onLine = value;
+      win.dispatchEvent(new Event(value ? "online" : "offline"));
+    },
+    restore() {
+      for (const [key, desc] of previous) {
+        if (desc) Object.defineProperty(globalThis, key, desc);
+        else delete (globalThis as { [key: string]: unknown })[key];
+      }
+    },
+  };
+}
+
+const DNS_ERROR =
+  'Unable to resolve host "ladlelink.deelai.xyz": No address associated with hostname';
+
+describe("server job reconnecting", () => {
+  it("classifies network failures separately from server rejections", () => {
+    assert.equal(isNetworkError(new Error(DNS_ERROR)), true);
+    assert.equal(isNetworkError(new Error("Failed to fetch")), true);
+    assert.equal(isNetworkError(new Error("Load failed")), true);
+    assert.equal(isNetworkError(new Error("No AI API key is saved. Add one in Settings.")), false);
+    assert.equal(isNetworkError(new Error("HTTP 400 Bad Request")), false);
+    assert.equal(serverRetryDelayMs(1, 600), 1200);
+    assert.equal(serverRetryDelayMs(2, 600), 2400);
+    assert.equal(serverRetryDelayMs(5, 600), 19200);
+    assert.equal(serverRetryDelayMs(9, 600), 30000);
+  });
+
+  it("keeps polling through DNS failures and never marks the job failed", async () => {
+    const browser = installFakeBrowser();
+    let attempts = 0;
+    const statuses: string[] = [];
+    const transport = api({
+      fetchModelFinderJob: async () => {
+        transport.polls += 1;
+        attempts += 1;
+        if (attempts <= 2) throw new Error(DNS_ERROR);
+        return job({ status: "done", progress: { completed: 18, total: 18 }, result });
+      },
+    });
+    const store = createJobStore({
+      api: transport,
+      pollIntervalMs: 5,
+      serverAvailable: true,
+      storage: memoryStorage(),
+    });
+    try {
+      const unsubscribe = store.subscribe(() => statuses.push(store.getState().finder.status));
+      await store.startModelFinder();
+      assert.equal(store.getState().finder.status, "running");
+      await waitFor(() => store.getState().finder.status === "done");
+      assert.deepEqual(store.getState().finder.result, result);
+      assert.equal(store.getState().finder.error, null);
+      assert.equal(statuses.includes("failed"), false);
+      assert.ok(attempts >= 3);
+      unsubscribe();
+    } finally {
+      store.close();
+      browser.restore();
+    }
+  });
+
+  it("pauses polling while hidden and re-checks immediately on resume", async () => {
+    const browser = installFakeBrowser();
+    let polls = 0;
+    const transport = api({
+      fetchModelFinderJob: async () => {
+        polls += 1;
+        return job({ status: "done", progress: { completed: 18, total: 18 }, result });
+      },
+    });
+    const store = createJobStore({
+      api: transport,
+      pollIntervalMs: 1000,
+      serverAvailable: true,
+      storage: memoryStorage(),
+    });
+    try {
+      await store.startModelFinder();
+      browser.setVisibility("hidden");
+      await sleep(30);
+      assert.equal(polls, 0);
+      browser.setVisibility("visible");
+      await waitFor(() => store.getState().finder.status === "done", 300);
+      assert.equal(polls, 1);
+      assert.deepEqual(store.getState().finder.result, result);
+    } finally {
+      store.close();
+      browser.restore();
+    }
+  });
+
+  it("retries with backoff and shows the gentle reconnecting notice after a visible outage", async () => {
+    const browser = installFakeBrowser();
+    const attemptsAt: number[] = [];
+    const transport = api({
+      fetchModelFinderJob: async () => {
+        attemptsAt.push(Date.now());
+        throw new Error(DNS_ERROR);
+      },
+    });
+    const store = createJobStore({
+      api: transport,
+      pollIntervalMs: 10,
+      serverAvailable: true,
+      storage: memoryStorage(),
+    });
+    try {
+      await store.startModelFinder();
+      await waitFor(() => store.getState().finderConnection?.reconnecting === true, 800);
+      await waitFor(() => attemptsAt.length >= 3, 800);
+      assert.equal(store.getState().finder.status, "running");
+      assert.equal(store.getState().finder.error, null);
+      assert.equal(store.getState().sync.status, "idle");
+      const gaps = attemptsAt.slice(1).map((at, i) => at - attemptsAt[i]!);
+      assert.ok(gaps.length >= 2);
+      assert.ok(gaps[gaps.length - 1]! >= gaps[0]! - 5);
+      const markup = renderToStaticMarkup(
+        createElement(JobsProvider, { store }, createElement(GlobalJobIndicator))
+      );
+      assert.equal(
+        SERVER_RECONNECT_MESSAGE,
+        "Can't reach your server right now — we'll keep checking"
+      );
+      assert.match(markup, /Can&#x27;t reach your server right now — we&#x27;ll keep checking/);
+      assert.doesNotMatch(markup, /Unable to resolve host|No address associated/);
+      assert.equal(jobNotices(store.getState())[0]?.status, "running");
+    } finally {
+      store.close();
+      assert.equal(store.getState().finderConnection?.reconnecting, false);
+      browser.restore();
+    }
+  });
+
+  it("still shows a real server failure", async () => {
+    const browser = installFakeBrowser();
+    const transport = api({
+      fetchModelFinderJob: async () =>
+        job({
+          status: "failed",
+          error: "Provider rejected the saved API key.",
+          finishedAt: "2027-01-02T00:01:00.000Z",
+        }),
+    });
+    const store = createJobStore({
+      api: transport,
+      pollIntervalMs: 5,
+      serverAvailable: true,
+      storage: memoryStorage(),
+    });
+    try {
+      await store.startModelFinder();
+      await waitFor(() => store.getState().finder.status === "failed");
+      assert.match(store.getState().finder.error ?? "", /Provider rejected/);
+      const markup = renderToStaticMarkup(
+        createElement(JobsProvider, { store }, createElement(GlobalJobIndicator))
+      );
+      assert.match(markup, /Find best models failed: Provider rejected the saved API key\./);
+    } finally {
+      store.close();
+      browser.restore();
+    }
+  });
+
+  it("opening Settings reattaches a finished latest job after a stale failure", async () => {
+    const browser = installFakeBrowser();
+    const storage = memoryStorage();
+    const transport = api({
+      startModelFinderJob: async () => {
+        transport.starts += 1;
+        throw new Error("No AI API key is saved. Add one in Settings.");
+      },
+      fetchLatestModelFinderJob: async () =>
+        job({ id: "mfj-done", status: "done", progress: { completed: 18, total: 18 }, result }),
+    });
+    const store = createJobStore({ api: transport, serverAvailable: true, storage });
+    try {
+      await store.startModelFinder();
+      assert.equal(store.getState().finder.status, "failed");
+      assert.equal(store.getState().finder.jobId, null);
+      requestJobRecheck();
+      await waitFor(() => store.getState().finder.status === "done");
+      assert.equal(store.getState().finder.jobId, "mfj-done");
+      assert.deepEqual(store.getState().finder.result, result);
+      assert.equal(transport.starts, 1);
+    } finally {
+      store.close();
+      browser.restore();
+    }
+  });
+
+  it("respects a dismissed notice while keeping the finished result", async () => {
+    const browser = installFakeBrowser();
+    const storage = memoryStorage();
+    storage.setItem("ladlelink.jobs.dismissedFinder", "mfj-done");
+    const transport = api({
+      fetchLatestModelFinderJob: async () =>
+        job({ id: "mfj-done", status: "done", progress: { completed: 18, total: 18 }, result }),
+    });
+    const store = createJobStore({ api: transport, serverAvailable: true, storage });
+    try {
+      requestJobRecheck();
+      await waitFor(() => store.getState().finder.status === "done");
+      assert.equal(store.getState().finder.dismissed, true);
+      assert.deepEqual(store.getState().finder.result, result);
+      assert.equal(jobNotices(store.getState()).length, 0);
+    } finally {
+      store.close();
+      browser.restore();
+    }
+  });
+
+  it("does not replace a finished unsaved result with an older or other latest job", async () => {
+    const browser = installFakeBrowser();
+    let latest = job({
+      id: "mfj-a",
+      status: "done",
+      progress: { completed: 18, total: 18 },
+      result,
+    });
+    const transport = api({
+      fetchLatestModelFinderJob: async () => latest,
+    });
+    const store = createJobStore({
+      api: transport,
+      serverAvailable: true,
+      storage: memoryStorage(),
+    });
+    try {
+      await store.reattachModelFinder();
+      assert.equal(store.getState().finder.jobId, "mfj-a");
+      latest = job({
+        id: "mfj-b",
+        status: "done",
+        progress: { completed: 18, total: 18 },
+        result: { ...result, recipes: 99 },
+      });
+      requestJobRecheck();
+      await sleep(20);
+      assert.equal(store.getState().finder.jobId, "mfj-a");
+      assert.equal(store.getState().finder.result?.recipes, 3);
+    } finally {
+      store.close();
+      browser.restore();
+    }
+  });
+
+  it("initial reattach retries after a network error", async () => {
+    const browser = installFakeBrowser({ hidden: true });
+    let calls = 0;
+    const transport = api({
+      fetchLatestModelFinderJob: async () => {
+        calls += 1;
+        if (calls === 1) throw new Error(DNS_ERROR);
+        return job({ status: "done", progress: { completed: 18, total: 18 }, result });
+      },
+    });
+    const store = createJobStore({
+      api: transport,
+      pollIntervalMs: 5,
+      serverAvailable: true,
+      storage: memoryStorage(),
+    });
+    try {
+      const pending = store.reattachModelFinder();
+      await sleep(20);
+      assert.equal(calls, 0);
+      browser.setVisibility("visible");
+      await pending;
+      assert.equal(store.getState().finder.status, "done");
+      assert.deepEqual(store.getState().finder.result, result);
+      assert.ok(calls >= 2);
+    } finally {
+      store.close();
+      browser.restore();
+    }
+  });
+
+  it("checks the latest job when the start response is lost and never starts a duplicate", async () => {
+    const browser = installFakeBrowser();
+    let latestCalls = 0;
+    const transport = api({
+      startModelFinderJob: async () => {
+        transport.starts += 1;
+        throw new Error(DNS_ERROR);
+      },
+      fetchLatestModelFinderJob: async () => {
+        latestCalls += 1;
+        if (latestCalls === 1) throw new Error(DNS_ERROR);
+        return job({ id: "mfj-running", status: "running", progress: { completed: 3, total: 18 } });
+      },
+      fetchModelFinderJob: async () =>
+        job({ id: "mfj-running", status: "done", progress: { completed: 18, total: 18 }, result }),
+    });
+    const store = createJobStore({
+      api: transport,
+      pollIntervalMs: 5,
+      serverAvailable: true,
+      storage: memoryStorage(),
+    });
+    try {
+      await store.startModelFinder();
+      await waitFor(() => store.getState().finder.status === "done", 800);
+      assert.equal(transport.starts, 1);
+      assert.equal(store.getState().finder.jobId, "mfj-running");
+      assert.deepEqual(store.getState().finder.result, result);
+      assert.equal(store.getState().finder.error, null);
+      assert.ok(latestCalls >= 2);
+    } finally {
+      store.close();
+      browser.restore();
+    }
+  });
+});
+
+describe("sync reconnect", () => {
+  it("defers a hidden sync network error and retries once on resume", async () => {
+    const browser = installFakeBrowser({ hidden: true });
+    let attempts = 0;
+    const store = createJobStore({ serverAvailable: false, storage: memoryStorage() });
+    try {
+      const pending = store.startSync(async () => {
+        attempts += 1;
+        if (attempts === 1) throw new Error(DNS_ERROR);
+        return { conflicts: [], pushed: 2, pulled: 1 };
+      });
+      await waitFor(() => attempts === 1);
+      await sleep(10);
+      assert.equal(store.getState().sync.status, "running");
+      assert.equal(store.getState().sync.error, null);
+      assert.equal(store.getState().syncConnection?.reconnecting, true);
+      assert.match(jobNotices(store.getState())[0]?.message ?? "", /Syncing/);
+      browser.setVisibility("visible");
+      const result = await pending;
+      assert.equal(attempts, 2);
+      assert.deepEqual(result, { conflicts: [], pushed: 2, pulled: 1 });
+      assert.equal(store.getState().sync.status, "done");
+      assert.equal(store.getState().syncConnection?.reconnecting, false);
+    } finally {
+      store.close();
+      browser.restore();
+    }
+  });
+
+  it("retries only once and then shows a friendly network error when still offline in view", async () => {
+    const browser = installFakeBrowser({ hidden: true });
+    let attempts = 0;
+    const store = createJobStore({ serverAvailable: false, storage: memoryStorage() });
+    try {
+      const pending = store.startSync(async () => {
+        attempts += 1;
+        throw new Error("Failed to fetch");
+      });
+      await waitFor(() => attempts === 1);
+      await sleep(10);
+      browser.setVisibility("visible");
+      await assert.rejects(pending, /Couldn't reach your server/);
+      assert.equal(attempts, 2);
+      assert.equal(store.getState().sync.status, "failed");
+      assert.equal(/Failed to fetch/.test(store.getState().sync.error ?? ""), false);
+    } finally {
+      store.close();
+      browser.restore();
+    }
+  });
+
+  it("keeps real provider errors visible and scopes helpers", async () => {
+    const browser = installFakeBrowser();
+    const store = createJobStore({ serverAvailable: false, storage: memoryStorage() });
+    try {
+      await assert.rejects(
+        store.startSync(async () => {
+          throw new Error("HTTP 401: server password rejected");
+        }),
+        /HTTP 401: server password rejected/
+      );
+      assert.equal(store.getState().sync.status, "failed");
+      assert.match(store.getState().sync.error ?? "", /HTTP 401/);
+      assert.equal(shouldDeferSyncFailure(new Error(DNS_ERROR), false), true);
+      assert.equal(shouldDeferSyncFailure(new Error(DNS_ERROR), true), false);
+      assert.equal(shouldDeferSyncFailure(new Error("HTTP 401"), false), false);
+      assert.equal(
+        friendlySyncMessage(new Error(DNS_ERROR), "server"),
+        "Couldn't reach your server. Check your connection and try again."
+      );
+      assert.equal(
+        friendlySyncMessage(new Error(DNS_ERROR), "folder"),
+        "Couldn't reach your synced folder. Check your connection and try again."
+      );
+      assert.equal(friendlySyncMessage(new Error("HTTP 401"), "server"), "HTTP 401");
+    } finally {
+      store.close();
+      browser.restore();
+    }
+  });
+
+  it("runs a resume retry once and lets the job manager claim a deferred background retry", async () => {
+    const browser = installFakeBrowser({ hidden: true });
+    let runs = 0;
+    const cancel = retryOnceOnResume(() => {
+      runs += 1;
+    });
+    try {
+      await sleep(10);
+      assert.equal(runs, 0);
+      browser.setVisibility("visible");
+      assert.equal(runs, 1);
+      browser.setVisibility("hidden");
+      browser.setVisibility("visible");
+      assert.equal(runs, 1);
+      cancel();
+      noteDeferredSyncFailure();
+      assert.equal(claimDeferredSyncFailure(), true);
+      assert.equal(claimDeferredSyncFailure(), false);
+    } finally {
+      browser.restore();
+    }
+  });
+
+  it("keeps server jobs off the phone foreground service and re-checks when Settings opens", () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const reconnectSource = readFileSync(join(here, "./job-reconnect.ts"), "utf8");
+    const jobsSource = readFileSync(join(here, "./jobs.ts"), "utf8");
+    const tabsSource = readFileSync(join(here, "../components/SettingsTabs.tsx"), "utf8");
+    const startAt = jobsSource.indexOf("function startModelFinder(");
+    const deviceAt = jobsSource.indexOf("function startDeviceExecution(");
+    const reattachAt = jobsSource.indexOf("async function reattachModelFinder(");
+    const serverFinder = jobsSource.slice(startAt, deviceAt >= 0 ? deviceAt : reattachAt);
+    assert.doesNotMatch(reconnectSource, /foreground-service|startForeground/);
+    assert.ok(serverFinder.length > 0);
+    assert.doesNotMatch(serverFinder, /foreground-service|startForeground|acquireForeground/);
+    assert.match(tabsSource, /requestJobRecheck\(\)/);
   });
 });

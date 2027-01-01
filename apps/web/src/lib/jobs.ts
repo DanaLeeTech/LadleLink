@@ -5,6 +5,16 @@ import type {
 } from "@ladlelink/types";
 import type { SyncResult } from "../data/repository";
 import { modelFinderJobsApi, type ModelFinderJobsApi } from "../lib/thermomix-jobs-api";
+import {
+  claimDeferredSyncFailure,
+  createServerJobConnection,
+  friendlySyncMessage,
+  isAppForeground,
+  JobWaitCancelled,
+  registerJobRecheck,
+  retryOnceOnResume,
+  shouldDeferSyncFailure,
+} from "./job-reconnect";
 
 export interface ModelFinderClientState {
   status: "idle" | "running" | "done" | "failed";
@@ -26,6 +36,8 @@ export interface SyncJobState {
 export interface JobsState {
   finder: ModelFinderClientState;
   sync: SyncJobState;
+  finderConnection?: { reconnecting: boolean };
+  syncConnection?: { reconnecting: boolean };
 }
 
 export interface JobNotice {
@@ -99,7 +111,7 @@ export interface JobStoreOptions {
 }
 
 export function createJobStore(options: JobStoreOptions = {}) {
-  const api = options.api ?? modelFinderJobsApi;
+  const baseApi = options.api ?? modelFinderJobsApi;
   const pollIntervalMs = options.pollIntervalMs ?? 600;
   const serverAvailable = options.serverAvailable ?? false;
   const storage =
@@ -111,6 +123,19 @@ export function createJobStore(options: JobStoreOptions = {}) {
 
   let state: JobsState = { finder: emptyFinder(), sync: emptySync() };
   const listeners = new Set<() => void>();
+  const connection = createServerJobConnection({
+    baseApi,
+    pollIntervalMs,
+    getFinderState: getFinderState,
+    onReconnectingChange: setFinderReconnecting,
+    onResumeCheck: handleServerJobResume,
+    onHide: clearPollTimer,
+  });
+  const api = connection.api;
+  const unregisterJobRecheck = registerJobRecheck(() => {
+    void recheckServerFinder();
+  });
+  let cancelPendingSyncRetry: (() => void) | null = null;
   let pollTimer: ReturnType<typeof setTimeout> | null = null;
   let startPromise: Promise<void> | null = null;
   let syncPromise: Promise<SyncResult> | null = null;
@@ -141,6 +166,48 @@ export function createJobStore(options: JobStoreOptions = {}) {
     }
   }
 
+  function getFinderState() {
+    return { status: state.finder.status, jobId: state.finder.jobId };
+  }
+
+  function setFinderReconnecting(reconnecting: boolean) {
+    setState({ finderConnection: { reconnecting } });
+  }
+
+  function handleServerJobResume() {
+    if (!serverAvailable) return;
+    if (state.finder.status === "running") {
+      if (state.finder.jobId) {
+        clearPollTimer();
+        void pollFinder(state.finder.jobId);
+      }
+      return;
+    }
+    void recheckServerFinder();
+  }
+
+  async function recheckServerFinder() {
+    if (!serverAvailable) return;
+    const current = state.finder;
+    if (current.status === "running") {
+      if (current.jobId) {
+        clearPollTimer();
+        void pollFinder(current.jobId);
+      }
+      return;
+    }
+    try {
+      const job = await api.fetchLatestModelFinderJob();
+      if (!job) return;
+      const latest = state.finder;
+      if (latest.status === "running" && latest.jobId) return;
+      if (latest.status === "done") return;
+      applyFinderJob(job);
+    } catch {
+      // Keep the current state while the connection keeps retrying.
+    }
+  }
+
   function clearPollTimer() {
     if (pollTimer !== null) {
       clearTimeout(pollTimer);
@@ -163,6 +230,7 @@ export function createJobStore(options: JobStoreOptions = {}) {
 
   function schedulePoll(jobId: string) {
     clearPollTimer();
+    if (!isAppForeground()) return;
     pollTimer = setTimeout(() => {
       pollTimer = null;
       void pollFinder(jobId);
@@ -182,15 +250,10 @@ export function createJobStore(options: JobStoreOptions = {}) {
       if (state.finder.jobId !== jobId) return;
       applyFinderJob(job);
     } catch (err) {
+      if (err instanceof JobWaitCancelled) return;
       if (state.finder.jobId !== jobId) return;
-      clearPollTimer();
-      setState({
-        finder: {
-          ...state.finder,
-          status: "failed",
-          error: err instanceof Error ? err.message : "Could not check the model comparison job.",
-        },
-      });
+      // A polling error never fails a server-side job; keep it alive and retry.
+      schedulePoll(jobId);
     }
   }
 
@@ -261,36 +324,63 @@ export function createJobStore(options: JobStoreOptions = {}) {
 
   function startSync(run: () => Promise<SyncResult>): Promise<SyncResult> {
     if (syncPromise) return syncPromise;
-    setState({ sync: { status: "running", result: null, error: null, dismissed: false } });
-    let started: Promise<SyncResult>;
-    try {
-      started = Promise.resolve(run());
-    } catch (err) {
-      started = Promise.reject(err);
-    }
-    const p = started
-      .then(
-        (result) => {
-          setState({ sync: { status: "done", result, error: null, dismissed: false } });
-          return result;
-        },
-        (err: unknown) => {
+    setState({
+      sync: { status: "running", result: null, error: null, dismissed: false },
+      syncConnection: { reconnecting: false },
+    });
+    let retried = false;
+    const p = (async (): Promise<SyncResult> => {
+      for (;;) {
+        let result: SyncResult;
+        try {
+          let started: Promise<SyncResult>;
+          try {
+            started = Promise.resolve(run());
+          } catch (err) {
+            started = Promise.reject(err);
+          }
+          result = await started;
+        } catch (err) {
+          if (shouldDeferSyncFailure(err) && !retried) {
+            retried = true;
+            claimDeferredSyncFailure();
+            setState({ syncConnection: { reconnecting: true } });
+            await new Promise<void>((resolve) => {
+              cancelPendingSyncRetry = retryOnceOnResume(() => {
+                cancelPendingSyncRetry = null;
+                resolve();
+              });
+            });
+            continue;
+          }
+          const message = friendlySyncMessage(err);
           setState({
-            sync: {
-              status: "failed",
-              result: null,
-              error: err instanceof Error ? err.message : "Sync failed",
-              dismissed: false,
-            },
+            sync: { status: "failed", result: null, error: message, dismissed: false },
+            syncConnection: { reconnecting: false },
           });
-          throw err;
+          throw new Error(message);
         }
-      )
-      .finally(() => {
-        syncPromise = null;
-      });
+        cancelPendingSyncRetry?.();
+        cancelPendingSyncRetry = null;
+        setState({
+          sync: { status: "done", result, error: null, dismissed: false },
+          syncConnection: { reconnecting: false },
+        });
+        return result;
+      }
+    })().finally(() => {
+      syncPromise = null;
+    });
     syncPromise = p;
     return p;
+  }
+
+  function close() {
+    cancelPendingSyncRetry?.();
+    cancelPendingSyncRetry = null;
+    unregisterJobRecheck();
+    connection.close();
+    clearPollTimer();
   }
 
   return {
@@ -306,7 +396,7 @@ export function createJobStore(options: JobStoreOptions = {}) {
     dismissFinder,
     startSync,
     dismissSync,
-    close: clearPollTimer,
+    close,
   };
 }
 

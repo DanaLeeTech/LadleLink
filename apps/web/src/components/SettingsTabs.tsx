@@ -1,4 +1,5 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
+import { requestJobRecheck } from "../lib/job-reconnect";
 import { nextSettingsTabId, type SettingsTabDefinition } from "../lib/settings-tabs";
 
 export function settingsTabId(id: string): string {
@@ -18,6 +19,10 @@ interface SettingsTabsProps {
 export function SettingsTabs({ tabs, activeId, onSelect }: SettingsTabsProps) {
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const available = tabs.map((tab) => tab.id);
+
+  useEffect(() => {
+    requestJobRecheck();
+  }, []);
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLButtonElement>, currentId: string) {
     const nextId = nextSettingsTabId(currentId, event.key, available);

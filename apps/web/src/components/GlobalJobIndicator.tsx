@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { jobNotices } from "../lib/jobs";
 import { useJobsState, useJobsStore } from "../lib/jobs-context";
+import { SERVER_RECONNECT_MESSAGE } from "../lib/job-reconnect";
 import { computeJobNoticeLayout } from "../lib/job-notice-layout";
 
 /** Bottom-docked bars the notice must stack above (main app and merged app builds). */
@@ -129,6 +130,11 @@ export function GlobalJobIndicator() {
     <div ref={ref} className="global-jobs" role="region" aria-label="Background jobs">
       {notices.map((notice) => {
         const progress = notice.progress;
+        const reconnecting =
+          notice.key === "finder" &&
+          notice.status === "running" &&
+          Boolean(state.finderConnection?.reconnecting);
+        const message = reconnecting ? SERVER_RECONNECT_MESSAGE : notice.message;
         const showProgress = Boolean(progress && progress.total > 0);
         const percent = showProgress
           ? Math.min(100, Math.round(((progress?.completed ?? 0) / (progress?.total ?? 1)) * 100))
@@ -136,12 +142,12 @@ export function GlobalJobIndicator() {
         return (
           <div
             key={notice.key}
-            className={`global-job is-${notice.status}`}
+            className={`global-job is-${notice.status}${reconnecting ? " is-reconnecting" : ""}`}
             role={notice.status === "failed" ? "alert" : "status"}
             aria-live="polite"
           >
             <div className="global-job-body">
-              <span className="global-job-text">{notice.message}</span>
+              <span className="global-job-text">{message}</span>
               {showProgress && (
                 <>
                   <span className="global-job-count">

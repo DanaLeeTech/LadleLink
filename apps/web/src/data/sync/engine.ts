@@ -15,6 +15,11 @@ import {
 } from "../local-db";
 import type { RecipeConflict, SyncResult } from "../repository";
 import {
+  friendlySyncMessage,
+  noteDeferredSyncFailure,
+  shouldDeferSyncFailure,
+} from "../../lib/job-reconnect";
+import {
   dockerDeleteRecipe,
   dockerHealth,
   dockerPullSnapshot,
@@ -163,12 +168,18 @@ export async function runSync(): Promise<SyncResult> {
 
     return { conflicts: allConflicts, pushed, pulled };
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Sync failed";
+    if (shouldDeferSyncFailure(err)) {
+      noteDeferredSyncFailure();
+      throw err;
+    }
+    const scope = syncMeta.mode === "docker" ? "server" : "folder";
+    const message = friendlySyncMessage(err, scope);
     await saveSyncMeta({
       ...syncMeta,
       lastError: message,
     });
-    throw err;
+    if (err instanceof Error && err.message === message) throw err;
+    throw new Error(message);
   }
 }
 
