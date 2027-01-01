@@ -14,6 +14,7 @@ function recipeCover(recipe: Recipe): string | null {
 export function ListPage() {
   const repo = useRepository();
   const [recipes, setRecipes] = useState<Recipe[]>([]);
+  const [hasAnyRecipes, setHasAnyRecipes] = useState(false);
   const [q, setQ] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -25,12 +26,16 @@ export function ListPage() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    const query = q.trim();
     const handle = setTimeout(() => {
       repo
-        .listRecipes(q.trim() || undefined)
+        .listRecipes(query || undefined)
         .then((data) => {
           if (!cancelled) {
             setRecipes(data);
+            // The list is filtered by the search query; only an unfiltered load
+            // tells us whether any recipes exist at all.
+            if (!query) setHasAnyRecipes(data.length > 0);
             setError(null);
           }
         })
@@ -48,7 +53,7 @@ export function ListPage() {
   }, [q, repo]);
 
   const trimmedQ = q.trim();
-  const emptyKind = listEmptyKind(recipes.length, q, loading);
+  const emptyKind = listEmptyKind(recipes.length, q, loading, Boolean(error), hasAnyRecipes);
   const importTo =
     trimmedQ.startsWith("http://") || trimmedQ.startsWith("https://")
       ? `/import?url=${encodeURIComponent(trimmedQ)}`
@@ -58,9 +63,11 @@ export function ListPage() {
     <main className="panel" ref={cardRef}>
       <div className="hero-block">
         <h1 className="page-title">Your recipes</h1>
-        <p className="lede">
-          Scale portions, convert units, and import from a URL or pasted text — all on here!
-        </p>
+        {emptyKind === "first-run" && (
+          <p className="lede">
+            Scale portions, convert units, and import from a URL or pasted text — all on here!
+          </p>
+        )}
       </div>
 
       <div className="toolbar toolbar--list">

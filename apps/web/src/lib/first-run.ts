@@ -1,9 +1,19 @@
 export type ListEmptyKind = "none" | "first-run" | "search-empty";
 
-/** Decides which empty state the recipes list shows. Loading never flashes first-run. */
-export function listEmptyKind(recipeCount: number, query: string, loading: boolean): ListEmptyKind {
-  if (loading || recipeCount > 0) return "none";
-  return query.trim() ? "search-empty" : "first-run";
+/**
+ * Decides which empty state the recipes list shows. Loading and errors never flash
+ * first-run, and a filtered list never counts as the first-run state when recipes exist.
+ */
+export function listEmptyKind(
+  recipeCount: number,
+  query: string,
+  loading: boolean,
+  error = false,
+  hasAnyRecipes = recipeCount > 0
+): ListEmptyKind {
+  if (loading || error) return "none";
+  if (query.trim()) return recipeCount > 0 ? "none" : "search-empty";
+  return recipeCount === 0 && !hasAnyRecipes ? "first-run" : "none";
 }
 
 /** First line of the setup note: the wording follows the demo build flag. */

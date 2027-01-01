@@ -19,6 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Recipes list: the intro under **Your recipes** now shows only on the first-run empty list. Once a recipe exists it is removed completely, so the search box and **Import** / **Add recipe** buttons move up with no gap left behind. It stays hidden while loading, on a load error and when a search finds no matches, and returns when the last recipe is deleted. The first-run empty state and other pages are unchanged.
 - Thermomix editor: Ask for a change review card headings stay 12.48 px (0.78rem) on phones and wrap in full with no line clamp, ellipsis or clipping on phones and desktop, so a summary such as "Step 2 becomes step 3, text edited and speed changed" is fully visible. The badge, summary and Before / After pill stay on one row, top-aligned.
 - Thermomix editor: warning flags on Ask for a change review cards always show inline, in both Before and After, on phones and desktop in dark and light mode, so real safety warnings stay visible.
 - Thermomix editor: the Before / After pill on Ask for a change review cards now matches the mockup at about 112 × 27 px on phones and desktop, with 4 px 10 px padding and system-ui text. Each half keeps a 44 px tall touch area via a transparent wrapper and invisible extended hit area, without overlapping headings, content or neighbouring controls, and the joined rounded ends, focus ring and colours are unchanged.

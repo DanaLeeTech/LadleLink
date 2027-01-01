@@ -16,6 +16,7 @@ import {
 
 const here = dirname(fileURLToPath(import.meta.url));
 const css = readFileSync(join(here, "../styles.css"), "utf8");
+const listPage = readFileSync(join(here, "../pages/ListPage.tsx"), "utf8");
 
 function box(left: number, top: number, width: number, height: number): Box {
   return {
@@ -46,8 +47,32 @@ describe("first-run empty state", () => {
     assert.equal(listEmptyKind(1, "", false), "none");
     assert.equal(listEmptyKind(3, "", false), "none");
     assert.equal(listEmptyKind(0, "soup", false), "search-empty");
+    assert.equal(listEmptyKind(1, "soup", false), "none");
     assert.equal(listEmptyKind(0, "", true), "none");
     assert.equal(listEmptyKind(0, "soup", true), "none");
+    assert.equal(listEmptyKind(0, "", false, true), "none");
+    assert.equal(listEmptyKind(0, "soup", false, true), "none");
+  });
+
+  it("never treats a filtered list as first-run when recipes exist", () => {
+    assert.equal(listEmptyKind(0, "soup", false, false, true), "search-empty");
+    assert.equal(listEmptyKind(0, "", false, false, true), "none");
+    assert.equal(listEmptyKind(0, "", false, false, false), "first-run");
+    assert.equal(listEmptyKind(2, "", false, false, true), "none");
+    assert.equal(listEmptyKind(0, "", true, false, true), "none");
+    assert.equal(listEmptyKind(0, "", false, true, true), "none");
+  });
+
+  it("shows the list intro only in the first-run state", () => {
+    assert.match(
+      listPage,
+      /\{emptyKind === "first-run" && \(\s*<p className="lede">\s*Scale portions, convert units, and import from a URL or pasted text — all on here!\s*<\/p>\s*\)\}/s
+    );
+    assert.match(
+      listPage,
+      /listEmptyKind\(\s*recipes\.length,\s*q,\s*loading,\s*Boolean\(error\),\s*hasAnyRecipes\s*\)/s
+    );
+    assert.match(listPage, /if \(!query\) setHasAnyRecipes\(data\.length > 0\)/);
   });
 
   it("uses the full-site wording and the demo wording", () => {
