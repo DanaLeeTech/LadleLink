@@ -735,7 +735,7 @@ describe("recipe-card hide QR codes option", () => {
 
   it("shows the import disclaimer only when hide QR is on", () => {
     const disclaimer =
-      "Downloaded cards still import exactly from the file data; if that data is removed and QR codes are hidden, LadleLink reads the image text and can lose servings, quantities or the title.";
+      "Without QR codes, copies shared through apps that strip file data import by reading the text and may lose servings, quantities or the title.";
     withFakeStorage(() => {
       const offMarkup = cardMarkup();
       assert.equal(offMarkup.includes(disclaimer), false);
