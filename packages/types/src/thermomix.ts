@@ -316,6 +316,116 @@ export interface ThermomixModelFinderProgress {
   total: number;
 }
 
+export interface ThermomixModelPair {
+  converter: string;
+  reviewer: string;
+}
+
+/** Stage 1 tests up to six candidate models, each converting and reviewing with itself. */
+export const MODEL_FINDER_STAGE2_CONVERTER_LIMIT = 3;
+/** Each stage 1 top converter is paired with its two best other models as reviewer. */
+export const MODEL_FINDER_STAGE2_REVIEWER_LIMIT = 2;
+/** Assumed tokens per conversion call (converter + reviewer) when pricing a run. */
+export const MODEL_FINDER_EST_INPUT_TOKENS = 9000;
+export const MODEL_FINDER_EST_OUTPUT_TOKENS = 900;
+
+/** Maximum stage 2 mixed pairs for a given number of stage 1 candidates (3 x 2 = 6 at six). */
+export function modelFinderStage2PairCount(candidateCount: number): number {
+  const count = Math.max(0, Math.floor(candidateCount));
+  return (
+    Math.min(MODEL_FINDER_STAGE2_CONVERTER_LIMIT, count) *
+    Math.min(MODEL_FINDER_STAGE2_REVIEWER_LIMIT, Math.max(0, count - 1))
+  );
+}
+
+/** Maximum pairs across stage 1 and stage 2 (12 at six candidates). */
+export function modelFinderTotalPairCount(candidateCount: number): number {
+  const count = Math.max(0, Math.floor(candidateCount));
+  return count + modelFinderStage2PairCount(count);
+}
+
+/**
+ * Choose stage 2 mixed pairs from stage 1 results: the top three converters, each paired
+ * with the two best other models as reviewer. Never pairs a model with itself or repeats a pair.
+ */
+export function planModelFinderStage2Pairs(
+  stage1Rows: readonly Pick<
+    ThermomixModelFinderRow,
+    "converter" | "reviewer" | "qualityScore" | "costUsd" | "seconds"
+  >[],
+  candidates: readonly string[] = stage1Rows.map((row) => row.converter)
+): ThermomixModelPair[] {
+  const converters: string[] = [];
+  for (const row of sortModelFinderRows(stage1Rows)) {
+    if (!converters.includes(row.converter)) converters.push(row.converter);
+  }
+  const rankedModels = [...converters];
+  for (const model of candidates) {
+    if (!rankedModels.includes(model)) rankedModels.push(model);
+  }
+  const pairs: ThermomixModelPair[] = [];
+  const seen = new Set<string>();
+  for (const converter of converters.slice(0, MODEL_FINDER_STAGE2_CONVERTER_LIMIT)) {
+    const reviewers = rankedModels
+      .filter((model) => model !== converter)
+      .slice(0, MODEL_FINDER_STAGE2_REVIEWER_LIMIT);
+    for (const reviewer of reviewers) {
+      if (converter === reviewer) continue;
+      const key = `${converter}\u0000${reviewer}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      pairs.push({ converter, reviewer });
+    }
+  }
+  return pairs;
+}
+
+/** All pairs used for the pre-run estimate: stage 1 plus the maximum possible stage 2 pairs. */
+export function estimateModelFinderPairs(candidates: readonly string[]): ThermomixModelPair[] {
+  const stage1 = candidates.map((model) => ({ converter: model, reviewer: model }));
+  const assumedRows = candidates.map((model) => ({
+    converter: model,
+    reviewer: model,
+    qualityScore: 0,
+    costUsd: 0,
+    seconds: 0,
+  }));
+  return [...stage1, ...planModelFinderStage2Pairs(assumedRows, candidates)];
+}
+
+/**
+ * Estimate a run's cost, with stage 2 priced at its most expensive possible mixed pair.
+ * Returns null when any candidate model's rate is unknown.
+ */
+export function estimateModelFinderCostUsd(
+  candidates: readonly string[],
+  recipes: number,
+  rates: ReadonlyMap<string, { input: number; output: number }>,
+  stage2Pairs: number = modelFinderStage2PairCount(candidates.length)
+): number | null {
+  if (!rates.size) return null;
+  const modelCosts: number[] = [];
+  for (const model of candidates) {
+    const rate = rates.get(model);
+    if (!rate) return null;
+    modelCosts.push(
+      recipes *
+        (MODEL_FINDER_EST_INPUT_TOKENS * rate.input + MODEL_FINDER_EST_OUTPUT_TOKENS * rate.output)
+    );
+  }
+  let total = modelCosts.reduce((sum, cost) => sum + cost, 0) * 2;
+  if (stage2Pairs > 0) {
+    let mostExpensive = 0;
+    for (let i = 0; i < modelCosts.length; i += 1) {
+      for (let j = 0; j < modelCosts.length; j += 1) {
+        if (i !== j) mostExpensive = Math.max(mostExpensive, modelCosts[i] + modelCosts[j]);
+      }
+    }
+    total += mostExpensive * stage2Pairs;
+  }
+  return Math.round(total * 10000) / 10000;
+}
+
 export interface ThermomixModelFinderJob {
   id: string;
   status: "running" | "done" | "failed";

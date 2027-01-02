@@ -5,7 +5,7 @@ import type {
   ThermomixModelFinderResult,
   ThermomixSettings,
 } from "@ladlelink/types";
-import { orderModelFinderResult } from "@ladlelink/types";
+import { modelFinderTotalPairCount, orderModelFinderResult } from "@ladlelink/types";
 import type { RecipeStore } from "../db/store.js";
 import type { AiFetch } from "./ai/index.js";
 import { candidatePairs, loadModelFinderRecipes, runModelFinder } from "./model-finder.js";
@@ -67,7 +67,9 @@ export function createModelFinderJobService(
     start(settings, apiKey, reviewerApiKey, secretsToScrub, fetchImpl) {
       if (current?.status === "running") return { job: current, created: false };
       const now = new Date().toISOString();
-      const total = candidatePairs(settings).length * loadModelFinderRecipes().length;
+      const total =
+        modelFinderTotalPairCount(candidatePairs(settings).length) *
+        loadModelFinderRecipes().length;
       const job: ThermomixModelFinderJob = {
         id: `mfj-${randomUUID()}`,
         status: "running",

@@ -206,10 +206,16 @@ describe("Find best models routes", () => {
       assert.equal(res.status, 200);
       const text = await res.text();
       assert.doesNotMatch(text, /test-secret-key-value/);
-      const data = JSON.parse(text) as { recipes: number; calls: number; pairs: unknown[] };
+      const data = JSON.parse(text) as {
+        recipes: number;
+        calls: number;
+        pairs: Array<{ converter: string; reviewer: string }>;
+      };
       assert.equal(data.recipes, 3);
-      assert.ok(data.calls > 0);
-      assert.ok(data.pairs.length > 0);
+      assert.equal(data.calls, 72);
+      assert.equal(data.pairs.length, 12);
+      assert.equal(data.pairs.filter((pair) => pair.converter !== pair.reviewer).length, 6);
+      assert.ok(data.pairs.every((pair) => pair.converter !== pair.reviewer || pair.converter));
     });
   });
 
@@ -236,6 +242,7 @@ describe("Find best models routes", () => {
       assert.doesNotMatch(startText, /test-secret-key-value/);
       const started = JSON.parse(startText) as ThermomixModelFinderJob;
       assert.equal(started.status, "running");
+      assert.deepEqual(started.progress, { completed: 0, total: 36 });
       assert.equal(control.calls(), 1);
 
       const secondRes = await postJson(`${baseUrl}/api/thermomix/models/find/jobs`, {
