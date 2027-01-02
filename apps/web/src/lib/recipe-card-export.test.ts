@@ -733,6 +733,26 @@ describe("recipe-card hide QR codes option", () => {
     assert.doesNotMatch(optionHtml, /checked=""/);
   });
 
+  it("shows the import disclaimer only when hide QR is on", () => {
+    const disclaimer =
+      "Downloaded cards still import exactly from the file data; if that data is removed and QR codes are hidden, LadleLink reads the image text and can lose servings, quantities or the title.";
+    withFakeStorage(() => {
+      const offMarkup = cardMarkup();
+      assert.equal(offMarkup.includes(disclaimer), false);
+
+      writeHideQrPreference(true);
+      const onMarkup = cardMarkup();
+      const option = onMarkup.indexOf("recipe-card-hide-qr");
+      const note = onMarkup.indexOf(`>${disclaimer}</p>`);
+      const themes = onMarkup.indexOf("recipe-card-themes");
+      assert.ok(note > option, "disclaimer sits under the option");
+      assert.ok(themes === -1 || note < themes, "disclaimer sits above saved themes");
+
+      writeHideQrPreference(false);
+      assert.equal(cardMarkup().includes(disclaimer), false);
+    });
+  });
+
   it("persists the hide QR choice locally and restores it on reopen", () => {
     withFakeStorage(() => {
       assert.equal(readHideQrPreference(), false);

@@ -560,6 +560,7 @@ export function RecipeCardExportModal({
               <input
                 type="checkbox"
                 checked={hideQr}
+                aria-describedby={hideQr ? "recipe-card-hide-qr-disclaimer" : undefined}
                 onChange={(e) => {
                   const next = e.target.checked;
                   setHideQr(next);
@@ -568,6 +569,13 @@ export function RecipeCardExportModal({
               />
               <span>Hide QR codes</span>
             </label>
+            {hideQr && (
+              <p id="recipe-card-hide-qr-disclaimer" className="recipe-card-hide-qr-disclaimer">
+                Downloaded cards still import exactly from the file data; if that data is removed
+                and QR codes are hidden, LadleLink reads the image text and can lose servings,
+                quantities or the title.
+              </p>
+            )}
 
             {!demo && (
               <div className="recipe-card-themes">

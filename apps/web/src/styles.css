@@ -1708,6 +1708,13 @@ textarea::placeholder {
   height: 1.15rem;
 }
 
+.recipe-card-hide-qr-disclaimer {
+  margin: -0.45rem 0 0.75rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
 .recipe-card-color-field input[type="color"] {
   width: 3rem;
   height: 2.25rem;
