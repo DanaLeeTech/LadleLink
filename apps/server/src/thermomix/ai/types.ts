@@ -1,7 +1,7 @@
 import type { ThermomixProvider } from "@ladlelink/types";
 import {
-  THERMOMIX_ABACUS_BASE_URL,
   THERMOMIX_ABACUS_ROUTER_MODELS,
+  THERMOMIX_PROVIDER_BASE_URLS,
   type ThermomixAiTestCode,
 } from "@ladlelink/types";
 import { scrubThermomixSecrets } from "../settings.js";
@@ -57,20 +57,13 @@ export interface AiRequest {
 
 export const AI_REQUEST_TIMEOUT_MS = 60_000;
 
-const PROVIDER_BASE_URLS: Record<Exclude<ThermomixProvider, "anthropic" | "abacus">, string> = {
-  openai: "https://api.openai.com/v1",
-  openrouter: "https://openrouter.ai/api/v1",
-  "openai-compatible": "",
-};
-
 export function resolveOpenAiBaseUrl(provider: ThermomixProvider, baseUrl?: string): string {
   const trimmed = (baseUrl ?? "").trim().replace(/\/+$/, "");
-  if (provider === "abacus") return trimmed || THERMOMIX_ABACUS_BASE_URL;
-  if (provider === "openai-compatible") {
-    if (!trimmed) throw new Error("Base URL is required for OpenAI-compatible.");
-    return trimmed;
+  if (provider === "openai-compatible" && !trimmed) {
+    throw new Error("Base URL is required for OpenAI-compatible.");
   }
-  return (PROVIDER_BASE_URLS as Record<string, string>)[provider] || PROVIDER_BASE_URLS.openai;
+  if (trimmed) return trimmed;
+  return THERMOMIX_PROVIDER_BASE_URLS[provider] || THERMOMIX_PROVIDER_BASE_URLS.openai;
 }
 
 export function assertExplicitModel(provider: ThermomixProvider, model: string): void {

@@ -190,6 +190,200 @@ describe("Thermomix AI adapters", () => {
     assert.deepEqual(calls[0]!.body.messages, [{ role: "user", content: "Recipe" }]);
   });
 
+  it("sends each provider its own base URL, token parameter and structured output support", async () => {
+    const schema = {
+      type: "object",
+      properties: { ok: { type: "boolean" } },
+      required: ["ok"],
+      additionalProperties: false,
+    };
+    const cases: Array<{
+      provider: ThermomixSettings["aiProvider"];
+      model: string;
+      baseUrl: string;
+      url: string;
+      tokenField: "max_tokens" | "max_completion_tokens";
+      sendTemperature: boolean;
+      schemaMode: "strict" | "plain" | "prompt";
+    }> = [
+      {
+        provider: "openai",
+        model: "gpt-4o-mini",
+        baseUrl: "",
+        url: "https://api.openai.com/v1/chat/completions",
+        tokenField: "max_tokens",
+        sendTemperature: true,
+        schemaMode: "strict",
+      },
+      {
+        provider: "openai",
+        model: "gpt-5-mini",
+        baseUrl: "",
+        url: "https://api.openai.com/v1/chat/completions",
+        tokenField: "max_completion_tokens",
+        sendTemperature: false,
+        schemaMode: "strict",
+      },
+      {
+        provider: "openai",
+        model: "gpt-6-luna",
+        baseUrl: "",
+        url: "https://api.openai.com/v1/chat/completions",
+        tokenField: "max_completion_tokens",
+        sendTemperature: false,
+        schemaMode: "strict",
+      },
+      {
+        provider: "gemini",
+        model: "gemini-2.5-flash-lite",
+        baseUrl: "",
+        url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        tokenField: "max_tokens",
+        sendTemperature: true,
+        schemaMode: "plain",
+      },
+      {
+        provider: "xai",
+        model: "grok-4.3",
+        baseUrl: "",
+        url: "https://api.x.ai/v1/chat/completions",
+        tokenField: "max_tokens",
+        sendTemperature: true,
+        schemaMode: "plain",
+      },
+      {
+        provider: "deepseek",
+        model: "deepseek-flash",
+        baseUrl: "",
+        url: "https://api.deepseek.com/v1/chat/completions",
+        tokenField: "max_tokens",
+        sendTemperature: true,
+        schemaMode: "prompt",
+      },
+      {
+        provider: "openrouter",
+        model: "openai/gpt-4o-mini",
+        baseUrl: "",
+        url: "https://openrouter.ai/api/v1/chat/completions",
+        tokenField: "max_tokens",
+        sendTemperature: true,
+        schemaMode: "plain",
+      },
+      {
+        provider: "mistral",
+        model: "mistral-5-nano",
+        baseUrl: "",
+        url: "https://api.mistral.ai/v1/chat/completions",
+        tokenField: "max_tokens",
+        sendTemperature: true,
+        schemaMode: "plain",
+      },
+      {
+        provider: "groq",
+        model: "openai/gpt-oss-20b",
+        baseUrl: "",
+        url: "https://api.groq.com/openai/v1/chat/completions",
+        tokenField: "max_tokens",
+        sendTemperature: true,
+        schemaMode: "plain",
+      },
+      {
+        provider: "together",
+        model: "zai-org/GLM-5.3-Flash",
+        baseUrl: "",
+        url: "https://api.together.xyz/v1/chat/completions",
+        tokenField: "max_tokens",
+        sendTemperature: true,
+        schemaMode: "plain",
+      },
+      {
+        provider: "fireworks",
+        model: "accounts/fireworks/models/glm-5p3-flash",
+        baseUrl: "",
+        url: "https://api.fireworks.ai/inference/v1/chat/completions",
+        tokenField: "max_tokens",
+        sendTemperature: true,
+        schemaMode: "plain",
+      },
+      {
+        provider: "abacus",
+        model: "gpt-4o-mini",
+        baseUrl: "",
+        url: "https://routellm.abacus.ai/v1/chat/completions",
+        tokenField: "max_tokens",
+        sendTemperature: true,
+        schemaMode: "strict",
+      },
+      {
+        provider: "openai-compatible",
+        model: "custom-model",
+        baseUrl: "https://proxy.example/v1/",
+        url: "https://proxy.example/v1/chat/completions",
+        tokenField: "max_tokens",
+        sendTemperature: true,
+        schemaMode: "strict",
+      },
+      {
+        provider: "gemini",
+        model: "gemini-3.1-flash-lite",
+        baseUrl: "https://proxy.example/gemini/v1",
+        url: "https://proxy.example/gemini/v1/chat/completions",
+        tokenField: "max_tokens",
+        sendTemperature: true,
+        schemaMode: "plain",
+      },
+    ];
+    for (const item of cases) {
+      const { fetchImpl, calls } = captureFetch(() => completion('{"ok":true}'));
+      const text = await callOpenAiCompatible(
+        {
+          provider: item.provider,
+          apiKey: "provider-key-123",
+          model: item.model,
+          baseUrl: item.baseUrl,
+          system: "System rules",
+          user: "Recipe",
+          schema,
+          schemaName: "thermomix_conversion",
+          maxTokens: 123,
+          temperature: 0,
+        },
+        { fetchImpl, timeoutMs: 1000 }
+      );
+      assert.equal(text, '{"ok":true}');
+      assert.equal(calls.length, 1, `${item.provider} ${item.model} calls`);
+      const call = calls[0]!;
+      assert.equal(call.url, item.url, `${item.provider} ${item.model} url`);
+      assert.equal(call.headers.get("authorization"), "Bearer provider-key-123");
+      assert.equal(call.body.model, item.model);
+      assert.equal(call.body[item.tokenField], 123, `${item.provider} token field`);
+      const otherTokenField =
+        item.tokenField === "max_tokens" ? "max_completion_tokens" : "max_tokens";
+      assert.equal(call.body[otherTokenField], undefined);
+      if (item.sendTemperature) assert.equal(call.body.temperature, 0);
+      else assert.equal(call.body.temperature, undefined);
+      const messages = call.body.messages as Array<{ role: string; content: string }>;
+      const systemText = messages[0]!.role === "system" ? messages[0]!.content : "";
+      if (item.schemaMode === "prompt") {
+        assert.equal(call.body.response_format, undefined);
+        assert.match(systemText, /System rules/);
+        assert.match(systemText, /Return only JSON/i);
+        assert.match(systemText, /"required":\["ok"\]/);
+      } else {
+        const format = call.body.response_format as {
+          type: string;
+          json_schema: { name: string; strict?: boolean; schema: unknown };
+        };
+        assert.equal(format.type, "json_schema");
+        assert.equal(format.json_schema.name, "thermomix_conversion");
+        assert.deepEqual(format.json_schema.schema, schema);
+        if (item.schemaMode === "strict") assert.equal(format.json_schema.strict, true);
+        else assert.equal("strict" in format.json_schema, false);
+        assert.equal(systemText, "System rules");
+      }
+    }
+  });
+
   it("resolves OpenAI, OpenRouter and custom OpenAI-compatible base URLs", async () => {
     const cases: Array<[string, string, string]> = [
       ["openai", "", "https://api.openai.com/v1/chat/completions"],

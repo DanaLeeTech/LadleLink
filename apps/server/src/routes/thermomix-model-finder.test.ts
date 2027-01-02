@@ -121,6 +121,23 @@ async function withServer(
         JSON.stringify({
           data: [
             { id: "gpt-4.1-mini", input_token_rate: "0.0000004", output_token_rate: "0.0000016" },
+            { id: "gpt-4o-mini", input_token_rate: "0.0000001", output_token_rate: "0.0000002" },
+            { id: "gpt-5.4-nano", input_token_rate: "0.0000002", output_token_rate: "0.0000012" },
+            {
+              id: "gemini-3.1-flash-lite",
+              input_token_rate: "0.0000003",
+              output_token_rate: "0.0000015",
+            },
+            {
+              id: "zai-org/GLM-5.3-Flash",
+              input_token_rate: "0.0000001",
+              output_token_rate: "0.0000005",
+            },
+            {
+              id: "openai/gpt-4o-mini",
+              input_token_rate: "0.0000001",
+              output_token_rate: "0.0000002",
+            },
           ],
         }),
         { status: 200, headers: { "Content-Type": "application/json" } }

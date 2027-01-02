@@ -4,6 +4,14 @@ import {
   DEFAULT_THERMOMIX_SETTINGS,
   MODEL_FINDER_EST_INPUT_TOKENS,
   MODEL_FINDER_EST_OUTPUT_TOKENS,
+  THERMOMIX_DEFAULT_MODELS,
+  THERMOMIX_PRICE_DATE_LABEL,
+  THERMOMIX_PROVIDER_BASE_URLS,
+  THERMOMIX_PROVIDER_CANDIDATES,
+  THERMOMIX_PROVIDER_KEY_URLS,
+  THERMOMIX_PROVIDER_LABELS,
+  THERMOMIX_PROVIDERS,
+  THERMOMIX_STATIC_MODEL_PRICES,
   estimateModelFinderCostUsd,
   estimateModelFinderPairs,
   modelFinderStage2PairCount,
@@ -11,12 +19,15 @@ import {
   orderModelFinderResult,
   planModelFinderStage2Pairs,
   sortModelFinderRows,
+  thermomixModelFinderCandidates,
   type ThermomixModelFinderRow,
+  type ThermomixProvider,
 } from "@ladlelink/types";
 import {
   candidatePairs,
   estimateModelFinder,
   loadModelFinderRecipes,
+  resolveModelFinder,
   runModelFinder,
 } from "./model-finder.js";
 
@@ -149,7 +160,8 @@ describe("Find best models ordering", () => {
     const result = await runModelFinder(
       {
         ...DEFAULT_THERMOMIX_SETTINGS,
-        aiProvider: "openai",
+        aiProvider: "openai-compatible",
+        aiBaseUrl: "http://mock.test/v1",
         aiModel: "",
         reviewer: { ...DEFAULT_THERMOMIX_SETTINGS.reviewer, enabled: true, model: "" },
       },
@@ -339,7 +351,10 @@ function mockAiFetch(options: {
   chatModels?: Record<string, "pass" | "fail">;
   calls?: Array<{ model: string; schema: string }>;
 }): typeof fetch {
-  return (async (_input: RequestInfo | URL, init?: RequestInit) => {
+  return (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).endsWith("/models")) {
+      return new Response(JSON.stringify({ error: "not supported" }), { status: 404 });
+    }
     const body = init?.body ? JSON.parse(String(init.body)) : {};
     const schema = String(body.response_format?.json_schema?.name ?? "");
     if (options.calls) options.calls.push({ model: String(body.model ?? ""), schema });
@@ -488,7 +503,8 @@ describe("Find best models two-stage runs", () => {
     const one = await runModelFinder(
       {
         ...DEFAULT_THERMOMIX_SETTINGS,
-        aiProvider: "openai",
+        aiProvider: "openai-compatible",
+        aiBaseUrl: "http://mock.test/v1",
         aiModel: "only",
         reviewer: { ...DEFAULT_THERMOMIX_SETTINGS.reviewer, enabled: true, model: "only" },
       },
@@ -509,7 +525,8 @@ describe("Find best models two-stage runs", () => {
     const two = await runModelFinder(
       {
         ...DEFAULT_THERMOMIX_SETTINGS,
-        aiProvider: "openai",
+        aiProvider: "openai-compatible",
+        aiBaseUrl: "http://mock.test/v1",
         aiModel: "a",
         reviewer: { ...DEFAULT_THERMOMIX_SETTINGS.reviewer, enabled: true, model: "b" },
       },
@@ -529,7 +546,8 @@ describe("Find best models two-stage runs", () => {
     const result = await runModelFinder(
       {
         ...DEFAULT_THERMOMIX_SETTINGS,
-        aiProvider: "openai",
+        aiProvider: "openai-compatible",
+        aiBaseUrl: "http://mock.test/v1",
         aiModel: "ok",
         reviewer: { ...DEFAULT_THERMOMIX_SETTINGS.reviewer, enabled: true, model: "bad" },
       },
@@ -545,5 +563,423 @@ describe("Find best models two-stage runs", () => {
     assert.equal(failed?.failures, 3);
     assert.equal(failed?.qualityScore, 0);
     assert.equal(result.recommended?.converter, result.rows[0].converter);
+  });
+});
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+const LIVE_PROVIDERS: readonly ThermomixProvider[] = ["openrouter", "abacus"];
+const STATIC_PROVIDERS: readonly ThermomixProvider[] = THERMOMIX_PROVIDERS.filter(
+  (provider) =>
+    provider !== "openrouter" && provider !== "abacus" && provider !== "openai-compatible"
+);
+
+function settingsFor(provider: ThermomixProvider) {
+  if (provider === "openai-compatible") {
+    return {
+      ...DEFAULT_THERMOMIX_SETTINGS,
+      aiProvider: provider,
+      aiModel: "compat-a",
+      aiBaseUrl: "http://compat.test/v1",
+      reviewer: {
+        ...DEFAULT_THERMOMIX_SETTINGS.reviewer,
+        enabled: true,
+        provider,
+        model: "compat-b",
+        baseUrl: "http://compat.test/v1",
+      },
+    };
+  }
+  const model = THERMOMIX_DEFAULT_MODELS[provider];
+  return {
+    ...DEFAULT_THERMOMIX_SETTINGS,
+    aiProvider: provider,
+    aiModel: model,
+    aiBaseUrl: "",
+    reviewer: {
+      ...DEFAULT_THERMOMIX_SETTINGS.reviewer,
+      enabled: true,
+      provider,
+      model,
+      baseUrl: "",
+    },
+  };
+}
+
+function staticRatesFor(
+  provider: ThermomixProvider
+): Map<string, { input: number; output: number }> {
+  const rates = new Map<string, { input: number; output: number }>();
+  const table = THERMOMIX_STATIC_MODEL_PRICES[provider];
+  if (!table) return rates;
+  for (const [model, price] of Object.entries(table)) {
+    rates.set(model, { input: price.input / 1_000_000, output: price.output / 1_000_000 });
+  }
+  return rates;
+}
+
+describe("Provider catalogue", () => {
+  it("lists the providers in popularity order with labels, base URLs, defaults and key links", () => {
+    assert.deepEqual(
+      [...THERMOMIX_PROVIDERS],
+      [
+        "openai",
+        "gemini",
+        "anthropic",
+        "xai",
+        "deepseek",
+        "openrouter",
+        "mistral",
+        "groq",
+        "together",
+        "fireworks",
+        "abacus",
+        "openai-compatible",
+      ]
+    );
+    assert.equal(THERMOMIX_PROVIDER_LABELS.openai, "OpenAI");
+    assert.equal(THERMOMIX_PROVIDER_LABELS.gemini, "Google Gemini");
+    assert.equal(THERMOMIX_PROVIDER_LABELS.anthropic, "Anthropic");
+    assert.equal(THERMOMIX_PROVIDER_LABELS.xai, "xAI Grok");
+    assert.equal(THERMOMIX_PROVIDER_LABELS.deepseek, "DeepSeek");
+    assert.equal(THERMOMIX_PROVIDER_LABELS.openrouter, "OpenRouter");
+    assert.equal(THERMOMIX_PROVIDER_LABELS.mistral, "Mistral");
+    assert.equal(THERMOMIX_PROVIDER_LABELS.groq, "Groq");
+    assert.equal(THERMOMIX_PROVIDER_LABELS.together, "Together AI");
+    assert.equal(THERMOMIX_PROVIDER_LABELS.fireworks, "Fireworks");
+    assert.equal(THERMOMIX_PROVIDER_LABELS.abacus, "Abacus.AI");
+    assert.equal(
+      THERMOMIX_PROVIDER_BASE_URLS.gemini,
+      "https://generativelanguage.googleapis.com/v1beta/openai"
+    );
+    for (const provider of THERMOMIX_PROVIDERS) {
+      assert.ok(THERMOMIX_PROVIDER_LABELS[provider].length > 0, provider);
+      assert.ok(THERMOMIX_DEFAULT_MODELS[provider].length > 0, provider);
+      if (provider === "openai-compatible") {
+        assert.equal(THERMOMIX_PROVIDER_BASE_URLS[provider], "");
+        assert.equal(THERMOMIX_PROVIDER_KEY_URLS[provider], "");
+      } else {
+        assert.match(THERMOMIX_PROVIDER_BASE_URLS[provider], /^https:\/\//, provider);
+        assert.match(THERMOMIX_PROVIDER_KEY_URLS[provider], /^https:\/\//, provider);
+      }
+    }
+    assert.equal(THERMOMIX_PRICE_DATE_LABEL, "Prices as of 2 January 2027");
+  });
+
+  it("gives every provider up to six unique curated candidates including current models", () => {
+    for (const provider of THERMOMIX_PROVIDERS) {
+      const curated = THERMOMIX_PROVIDER_CANDIDATES[provider];
+      assert.ok(curated.length <= 6, provider);
+      assert.equal(new Set(curated).size, curated.length, provider);
+      if (provider === "openai-compatible") {
+        assert.deepEqual([...curated], []);
+      } else {
+        assert.ok(curated.length > 0, provider);
+      }
+      const table = THERMOMIX_STATIC_MODEL_PRICES[provider];
+      if (table) {
+        for (const model of curated) assert.ok(table[model], `${provider} ${model} priced`);
+      }
+      const withCurrent = thermomixModelFinderCandidates(provider, [
+        "current-converter",
+        "current-reviewer",
+      ]);
+      assert.ok(withCurrent.length <= 6, provider);
+      assert.equal(new Set(withCurrent).size, withCurrent.length, provider);
+      assert.ok(withCurrent.includes("current-converter"), provider);
+      assert.ok(withCurrent.includes("current-reviewer"), provider);
+    }
+    assert.deepEqual(
+      thermomixModelFinderCandidates("openai-compatible", ["b", "a", "a", " ", null]),
+      ["b", "a"]
+    );
+    const openAi = thermomixModelFinderCandidates("openai", ["custom-a", "custom-b"]);
+    assert.ok(openAi.includes("custom-a") && openAi.includes("custom-b"));
+    assert.equal(openAi.length, 6);
+  });
+
+  it("keeps the exact 2 January 2027 static prices per 1M tokens", () => {
+    const expected: Record<string, Record<string, [number, number]>> = {
+      openai: {
+        "gpt-6-luna": [0.1, 0.5],
+        "gpt-4o-mini": [0.15, 0.6],
+        "gpt-4.1-mini": [0.4, 1.6],
+        "gpt-4.1-nano": [0.1, 0.4],
+        "gpt-5-nano": [0.05, 0.4],
+        "gpt-5-mini": [0.25, 2],
+        "gpt-5.4-nano": [0.2, 1.25],
+        "gpt-5.4-mini": [0.75, 4.5],
+      },
+      gemini: {
+        "gemini-2.5-flash-lite": [0.1, 0.4],
+        "gemini-3.1-flash-lite": [0.25, 1.5],
+        "gemini-3.5-flash-lite": [0.3, 2.5],
+        "gemini-helium": [1.5, 7.5],
+        "gemini-4-hydrogen": [1.5, 7.5],
+        "gemini-3.8-flash": [1.5, 7.5],
+      },
+      anthropic: {
+        "claude-haiku-5-5": [0.1, 0.5],
+        "claude-haiku-4.5": [1, 5],
+        "claude-sonnet-5-6": [2, 10],
+      },
+      xai: {
+        "grok-4.7": [2, 6],
+        "grok-4.3": [1.25, 2.5],
+        "grok-4.20": [1.25, 2.5],
+      },
+      deepseek: {
+        "deepseek-flash": [0.3, 1.2],
+        "deepseek-v4-pro": [1.32, 3.96],
+      },
+      mistral: {
+        "mistral-5-nano": [0.105, 0.3],
+        "mistral-5-flash": [0.21, 0.6],
+      },
+      groq: {
+        "openai/gpt-oss-20b": [0.17, 0.36],
+        "openai/gpt-oss-120b": [0.33, 0.71],
+        "qwen/qwen3.8-27b": [0.8, 4],
+      },
+      together: {
+        "deepseek-ai/DeepSeek-V4.1-Flash-1214": [0.24, 0.96],
+        "MiniMaxAI/MiniMax-M3.1-Flash": [0.15, 0.6],
+        "zai-org/GLM-5.3-Flash": [0.15, 0.5],
+        "Qwen/Qwen3.5-9B": [0.17, 0.25],
+      },
+      fireworks: {
+        "accounts/fireworks/models/deepseek-v4p1-flash-1214": [0.15, 0.6],
+        "accounts/fireworks/models/glm-5p3-flash": [0.15, 0.5],
+        "accounts/fireworks/models/qwen3p8-27b": [0.35, 1.5],
+      },
+    };
+    assert.deepEqual(
+      Object.fromEntries(
+        Object.entries(THERMOMIX_STATIC_MODEL_PRICES).map(([provider, table]) => [
+          provider,
+          Object.fromEntries(
+            Object.entries(table ?? {}).map(([model, price]) => [
+              model,
+              [price.input, price.output],
+            ])
+          ),
+        ])
+      ),
+      expected
+    );
+  });
+});
+
+describe("Provider model catalog and estimates", () => {
+  it("queries each provider's /models endpoint with the right auth and drops inaccessible candidates", async () => {
+    for (const provider of THERMOMIX_PROVIDERS) {
+      const settings = settingsFor(provider);
+      const current =
+        provider === "openai-compatible"
+          ? ["compat-a", "compat-b"]
+          : [settings.aiModel, settings.reviewer.model];
+      const candidates = thermomixModelFinderCandidates(provider, current);
+      const accessible = [candidates[0]!, candidates[candidates.length - 1]!];
+      const requests: Array<{ url: string; headers: Headers }> = [];
+      const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        requests.push({ url: String(input), headers: new Headers(init?.headers) });
+        return jsonResponse({
+          data: ["unrelated-model", ...new Set(accessible)].map((id) => ({ id })),
+        });
+      }) as typeof fetch;
+      const resolved = await resolveModelFinder(settings, "secret-key", fetchImpl);
+      assert.deepEqual(resolved.candidates, accessible, provider);
+      assert.equal(requests.length, 1, provider);
+      const expectedUrl =
+        provider === "anthropic"
+          ? "https://api.anthropic.com/v1/models"
+          : provider === "openai-compatible"
+            ? "http://compat.test/v1/models"
+            : `${THERMOMIX_PROVIDER_BASE_URLS[provider]}/models`;
+      assert.equal(requests[0]!.url, expectedUrl, provider);
+      assert.equal(requests[0]!.url.includes("secret-key"), false);
+      if (provider === "anthropic") {
+        assert.equal(requests[0]!.headers.get("x-api-key"), "secret-key");
+        assert.equal(requests[0]!.headers.get("anthropic-version"), "2023-06-01");
+      } else {
+        assert.equal(requests[0]!.headers.get("authorization"), "Bearer secret-key");
+      }
+      if (STATIC_PROVIDERS.includes(provider)) {
+        const table = THERMOMIX_STATIC_MODEL_PRICES[provider]!;
+        const first = table[accessible[0]!]!;
+        assert.deepEqual(resolved.rates.get(accessible[0]!), {
+          input: first.input / 1_000_000,
+          output: first.output / 1_000_000,
+        });
+      }
+    }
+  });
+
+  it("uses live OpenRouter and Abacus pricing and leaves unknown prices unknown", async () => {
+    for (const provider of LIVE_PROVIDERS) {
+      const settings = settingsFor(provider);
+      const candidates = thermomixModelFinderCandidates(provider, [
+        settings.aiModel,
+        settings.reviewer.model,
+      ]);
+      const accessible = [candidates[0]!, candidates[candidates.length - 1]!];
+      const fetchImpl = (async () =>
+        jsonResponse({
+          data: accessible.map((id) =>
+            provider === "openrouter"
+              ? { id, pricing: { prompt: "0.000001", completion: "0.000002" } }
+              : { id, input_token_rate: "0.000001", output_token_rate: "0.000002" }
+          ),
+        })) as typeof fetch;
+      const estimate = await estimateModelFinder(settings, "key", fetchImpl);
+      const expectedPairs = estimateModelFinderPairs(accessible);
+      assert.equal(estimate.pairs.length, expectedPairs.length, provider);
+      assert.equal(estimate.calls, expectedPairs.length * 3 * 2, provider);
+      const rates = new Map(
+        accessible.map((model) => [model, { input: 0.000001, output: 0.000002 }])
+      );
+      assert.equal(
+        estimate.estimatedCostUsd,
+        estimateModelFinderCostUsd(accessible, 3, rates),
+        provider
+      );
+      assert.notEqual(estimate.estimatedCostUsd, null);
+
+      const missingPriceFetch = (async () =>
+        jsonResponse({
+          data: accessible.map((id, index) => {
+            if (index === 0) return { id };
+            return provider === "openrouter"
+              ? { id, pricing: { prompt: "0.000001", completion: "0.000002" } }
+              : { id, input_token_rate: "0.000001", output_token_rate: "0.000002" };
+          }),
+        })) as typeof fetch;
+      const unknown = await estimateModelFinder(settings, "key", missingPriceFetch);
+      assert.equal(unknown.estimatedCostUsd, null, provider);
+    }
+  });
+
+  it("keeps unfiltered candidates and static prices when /models fails, throws or returns junk", async () => {
+    for (const provider of THERMOMIX_PROVIDERS) {
+      const settings = settingsFor(provider);
+      const current =
+        provider === "openai-compatible"
+          ? ["compat-a", "compat-b"]
+          : [settings.aiModel, settings.reviewer.model];
+      const expected = thermomixModelFinderCandidates(provider, current);
+      const failures: Array<() => Promise<Response> | Response> = [
+        () => jsonResponse({ error: "nope" }, 404),
+        () => jsonResponse({ error: "boom" }, 500),
+        () => {
+          throw new TypeError("network down");
+        },
+        () =>
+          new Response("not json", {
+            status: 200,
+            headers: { "Content-Type": "text/plain" },
+          }),
+        () => jsonResponse({ data: [] }),
+      ];
+      for (const failure of failures) {
+        const resolved = await resolveModelFinder(settings, "key", (async () =>
+          failure()) as typeof fetch);
+        assert.deepEqual(resolved.candidates, expected, `${provider} failed /models`);
+        if (STATIC_PROVIDERS.includes(provider)) {
+          for (const model of expected) {
+            assert.ok(resolved.rates.has(model), `${provider} ${model}`);
+          }
+        }
+      }
+    }
+  });
+
+  it("estimates both stages for every provider and still runs when /models is unavailable", async () => {
+    for (const provider of THERMOMIX_PROVIDERS) {
+      const settings = settingsFor(provider);
+      const current =
+        provider === "openai-compatible"
+          ? ["compat-a", "compat-b"]
+          : [settings.aiModel, settings.reviewer.model];
+      const candidates = thermomixModelFinderCandidates(provider, current);
+      const liveRates = new Map(
+        candidates.map((model) => [model, { input: 0.000001, output: 0.000002 }])
+      );
+      const fetchImpl = (async (input: RequestInfo | URL) => {
+        if (!String(input).endsWith("/models")) throw new Error("estimate must not call AI");
+        if (LIVE_PROVIDERS.includes(provider)) {
+          return jsonResponse({
+            data: candidates.map((id) =>
+              provider === "openrouter"
+                ? { id, pricing: { prompt: "0.000001", completion: "0.000002" } }
+                : { id, input_token_rate: "0.000001", output_token_rate: "0.000002" }
+            ),
+          });
+        }
+        return jsonResponse({ error: "unsupported" }, 404);
+      }) as typeof fetch;
+      const estimate = await estimateModelFinder(settings, "key", fetchImpl);
+      const expectedPairs = estimateModelFinderPairs(candidates);
+      assert.deepEqual(
+        estimate.pairs.map((pair) => `${pair.converter}|${pair.reviewer}`),
+        expectedPairs.map((pair) => `${pair.converter}|${pair.reviewer}`),
+        provider
+      );
+      assert.equal(estimate.pairs.length, modelFinderTotalPairCount(candidates.length));
+      assert.equal(estimate.calls, estimate.pairs.length * 3 * 2, provider);
+      const rates =
+        provider === "openai-compatible"
+          ? new Map<string, { input: number; output: number }>()
+          : LIVE_PROVIDERS.includes(provider)
+            ? liveRates
+            : staticRatesFor(provider);
+      const expectedCost = estimateModelFinderCostUsd(candidates, 3, rates);
+      assert.equal(estimate.estimatedCostUsd, expectedCost, provider);
+      if (provider === "openai-compatible") {
+        assert.equal(estimate.estimatedCostUsd, null);
+      } else {
+        assert.notEqual(estimate.estimatedCostUsd, null, provider);
+      }
+    }
+  });
+
+  it("runs with only the models the key can access (Gemini)", async () => {
+    const settings = settingsFor("gemini");
+    const candidates = thermomixModelFinderCandidates("gemini", [
+      settings.aiModel,
+      settings.reviewer.model,
+    ]);
+    const accessible = [candidates[0]!, candidates[1]!];
+    const chatCalls: string[] = [];
+    const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/models")) {
+        return jsonResponse({
+          data: accessible.map((id) => ({ id: `models/${id}` })),
+        });
+      }
+      const body = init?.body ? JSON.parse(String(init.body)) : {};
+      chatCalls.push(String(body.model ?? ""));
+      const schema = String(body.response_format?.json_schema?.name ?? "");
+      const content =
+        schema === "thermomix_review"
+          ? JSON.stringify({ corrections: [] })
+          : JSON.stringify({ steps: [] });
+      return jsonResponse({
+        model: body.model,
+        choices: [{ message: { content } }],
+        usage: { prompt_tokens: 1000, completion_tokens: 10 },
+      });
+    }) as typeof fetch;
+    const result = await runModelFinder(settings, "key", null, fetchImpl);
+    assert.equal(result.rows.length, 4);
+    assert.equal(new Set(result.rows.map((row) => row.converter)).size, 2);
+    assert.ok(result.rows.every((row) => accessible.includes(row.converter)));
+    assert.equal(chatCalls.length, 24);
+    assert.ok(result.rows.every((row) => typeof row.costUsd === "number"));
   });
 });

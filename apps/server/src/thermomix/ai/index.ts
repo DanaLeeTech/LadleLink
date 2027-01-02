@@ -32,7 +32,7 @@ export async function testAiConnection(
         baseUrl: settings.aiBaseUrl,
         system: "",
         user: "Reply with OK.",
-        maxTokens: 8,
+        maxTokens: 512,
         temperature: 0,
       },
       options

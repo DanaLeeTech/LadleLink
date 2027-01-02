@@ -176,4 +176,72 @@ describe("WAN-51 shared AI provider migration", () => {
     assert.deepEqual(normalised.reviewer, live.reviewer);
     assert.equal(normalised.cookidooEnabled, true);
   });
+
+  it("keeps old saved settings working and accepts the new provider choices for both roles", () => {
+    const oldSaved = {
+      enabled: true,
+      defaultModel: "TM6",
+      aiProvider: "openrouter",
+      aiModel: "openai/gpt-4o-mini",
+      cookidooEnabled: false,
+      cookidooCountry: "au",
+      cookidooLanguage: "en-AU",
+      reviewer: {
+        enabled: true,
+        provider: "openrouter",
+        model: "openai/gpt-4o-mini",
+        useMainKey: true,
+      },
+    };
+    const oldNormalised = normaliseStoredThermomixSettings(oldSaved);
+    assert.equal(oldNormalised.aiProvider, "openrouter");
+    assert.equal(oldNormalised.aiModel, "openai/gpt-4o-mini");
+    assert.equal(oldNormalised.reviewer.provider, "openrouter");
+    assert.equal(oldNormalised.reviewer.model, "openai/gpt-4o-mini");
+    assert.equal(oldNormalised.reviewer.baseUrl, "");
+
+    for (const provider of [
+      "gemini",
+      "xai",
+      "deepseek",
+      "mistral",
+      "groq",
+      "together",
+      "fireworks",
+    ] as const) {
+      const stored = normaliseStoredThermomixSettings({
+        ...DEFAULT_THERMOMIX_SETTINGS,
+        aiProvider: provider,
+        aiModel: " ",
+        reviewer: {
+          enabled: true,
+          provider,
+          model: "",
+          useMainKey: false,
+        },
+      });
+      assert.equal(stored.aiProvider, provider);
+      assert.ok(stored.aiModel.length > 0);
+      assert.equal(stored.reviewer.provider, provider);
+      assert.ok(stored.reviewer.model.length > 0);
+      assert.equal(stored.reviewer.baseUrl, "");
+
+      const updated = validateThermomixSettingsUpdate(
+        {
+          aiProvider: provider,
+          reviewer: { enabled: true, provider, model: `${provider}-review-model` },
+        },
+        { ...DEFAULT_THERMOMIX_SETTINGS, enabled: true }
+      );
+      assert.equal(updated.ok, true, provider);
+      if (updated.ok) {
+        assert.equal(updated.settings.aiProvider, provider);
+        assert.ok(updated.settings.aiModel.length > 0);
+        assert.equal(updated.settings.reviewer.provider, provider);
+        assert.equal(updated.settings.reviewer.model, `${provider}-review-model`);
+        assert.equal(updated.settings.aiBaseUrl, "");
+        assert.equal(updated.settings.reviewer.baseUrl, "");
+      }
+    }
+  });
 });

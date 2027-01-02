@@ -7,11 +7,14 @@ import type {
   ThermomixStepSetting,
 } from "@ladlelink/types";
 import {
+  THERMOMIX_PROVIDER_BASE_URLS,
+  THERMOMIX_STATIC_MODEL_PRICES,
   estimateModelFinderCostUsd,
   estimateModelFinderPairs,
   modelFinderTotalPairCount,
   orderModelFinderResult,
   planModelFinderStage2Pairs,
+  thermomixModelFinderCandidates,
   thermomixSourceStepIndexes,
 } from "@ladlelink/types";
 import type { AiFetch } from "./ai/index.js";
@@ -33,21 +36,12 @@ export interface ModelFinderRow extends ModelPair {
 
 const TEST_IDS = ["smooth-soup", "bread-dough", "b26-soup-occupied-bowl-prep"];
 
-const ABACUS_CANDIDATES = [
-  "gpt-4.1-mini",
-  "gpt-4o-mini",
-  "gpt-5.4-nano",
-  "gemini-3.1-flash-lite",
-  "zai-org/GLM-5.3-Flash",
-  "deepseek-ai/DeepSeek-V4.1-Flash-1214",
-];
-
 export function candidatePairs(settings: ThermomixSettings): ModelPair[] {
-  const models = new Set<string>();
-  if (settings.aiProvider === "abacus") for (const model of ABACUS_CANDIDATES) models.add(model);
-  if (settings.aiModel) models.add(settings.aiModel);
-  if (settings.reviewer?.model) models.add(settings.reviewer.model);
-  return [...models].slice(0, 6).map((model) => ({ converter: model, reviewer: model }));
+  const models = thermomixModelFinderCandidates(settings.aiProvider, [
+    settings.aiModel,
+    settings.reviewer?.model,
+  ]);
+  return models.map((model) => ({ converter: model, reviewer: model }));
 }
 
 export function loadModelFinderRecipes(): Array<{ id: string; recipe: ConvertibleRecipe }> {
@@ -106,30 +100,147 @@ function scoreSteps(recipe: ConvertibleRecipe, steps: ThermomixStepSetting[]): n
   return Math.max(0, 100 - penalty * 10);
 }
 
-async function loadRates(
+const MODEL_LIST_TIMEOUT_MS = 10_000;
+
+interface ModelRate {
+  input: number;
+  output: number;
+}
+
+export interface ModelCatalog {
+  /** Model ids the key can access, or null when /models failed, is unsupported or empty. */
+  accessible: Set<string> | null;
+  /** Per-token USD rates (live for OpenRouter/Abacus, static table for the rest). */
+  rates: Map<string, ModelRate>;
+}
+
+function staticRates(provider: ThermomixSettings["aiProvider"]): Map<string, ModelRate> {
+  const rates = new Map<string, ModelRate>();
+  const table = THERMOMIX_STATIC_MODEL_PRICES[provider];
+  if (!table) return rates;
+  for (const [model, price] of Object.entries(table)) {
+    rates.set(model, { input: price.input / 1_000_000, output: price.output / 1_000_000 });
+  }
+  return rates;
+}
+
+function modelsEndpoint(provider: ThermomixSettings["aiProvider"], baseUrl?: string): string {
+  const trimmed = (baseUrl ?? "").trim().replace(/\/+$/, "");
+  if (provider === "anthropic") {
+    return `${trimmed || "https://api.anthropic.com/v1"}/models`;
+  }
+  const base = trimmed || THERMOMIX_PROVIDER_BASE_URLS[provider];
+  return base ? `${base}/models` : "";
+}
+
+function parseModelEntries(data: unknown): Array<Record<string, unknown>> {
+  if (Array.isArray(data)) {
+    return data.filter(
+      (item): item is Record<string, unknown> => Boolean(item) && typeof item === "object"
+    );
+  }
+  if (!data || typeof data !== "object") return [];
+  const record = data as Record<string, unknown>;
+  const list = Array.isArray(record.data)
+    ? record.data
+    : Array.isArray(record.models)
+      ? record.models
+      : [];
+  return list.filter(
+    (item): item is Record<string, unknown> => Boolean(item) && typeof item === "object"
+  );
+}
+
+function parseRate(input: unknown, output: unknown): ModelRate | null {
+  if (input === "" || output === "" || input === null || output === null) return null;
+  const inputRate = Number(input);
+  const outputRate = Number(output);
+  if (!Number.isFinite(inputRate) || !Number.isFinite(outputRate)) return null;
+  if (inputRate < 0 || outputRate < 0) return null;
+  return { input: inputRate, output: outputRate };
+}
+
+export async function loadModelCatalog(
+  provider: ThermomixSettings["aiProvider"],
+  apiKey: string,
+  baseUrl: string | undefined,
+  fetchImpl: AiFetch
+): Promise<ModelCatalog> {
+  const rates = staticRates(provider);
+  const url = modelsEndpoint(provider, baseUrl);
+  if (!url) return { accessible: null, rates };
+  let res: Response;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), MODEL_LIST_TIMEOUT_MS);
+  try {
+    const headers: Record<string, string> =
+      provider === "anthropic"
+        ? { "x-api-key": apiKey, "anthropic-version": "2023-06-01" }
+        : { Authorization: `Bearer ${apiKey}` };
+    res = await fetchImpl(url, { headers, signal: controller.signal });
+  } catch {
+    return { accessible: null, rates };
+  } finally {
+    clearTimeout(timer);
+  }
+  if (!res.ok) return { accessible: null, rates };
+  let data: unknown;
+  try {
+    data = await res.json();
+  } catch {
+    return { accessible: null, rates };
+  }
+  const entries = parseModelEntries(data);
+  const ids = new Set<string>();
+  for (const entry of entries) {
+    const id = typeof entry.id === "string" ? entry.id.trim() : "";
+    if (!id) continue;
+    ids.add(id);
+    if (id.startsWith("models/")) ids.add(id.slice("models/".length));
+  }
+  if (provider === "openrouter") {
+    for (const entry of entries) {
+      const id = typeof entry.id === "string" ? entry.id.trim() : "";
+      const pricing = entry.pricing;
+      if (!id || !pricing || typeof pricing !== "object") continue;
+      const record = pricing as Record<string, unknown>;
+      const rate = parseRate(record.prompt, record.completion);
+      if (rate) rates.set(id, rate);
+    }
+  } else if (provider === "abacus") {
+    for (const entry of entries) {
+      const id = typeof entry.id === "string" ? entry.id.trim() : "";
+      if (!id) continue;
+      const rate = parseRate(entry.input_token_rate, entry.output_token_rate);
+      if (rate) rates.set(id, rate);
+    }
+  }
+  return { accessible: ids.size > 0 ? ids : null, rates };
+}
+
+/** Resolve filtered candidates and per-token rates; failed /models never blocks a run. */
+export async function resolveModelFinder(
   settings: ThermomixSettings,
   apiKey: string,
   fetchImpl: AiFetch
-): Promise<Map<string, { input: number; output: number }>> {
-  const rates = new Map<string, { input: number; output: number }>();
-  if (settings.aiProvider !== "abacus") return rates;
-  try {
-    const base = (settings.aiBaseUrl || "https://routellm.abacus.ai/v1").replace(/\/$/, "");
-    const res = await fetchImpl(`${base}/models`, {
-      headers: { Authorization: `Bearer ${apiKey}` },
-    });
-    if (!res.ok) return rates;
-    const data = (await res.json()) as { data?: Array<Record<string, unknown>> };
-    for (const model of data.data ?? []) {
-      const id = String(model.id ?? "");
-      const input = Number(model.input_token_rate);
-      const output = Number(model.output_token_rate);
-      if (id && Number.isFinite(input) && Number.isFinite(output)) rates.set(id, { input, output });
-    }
-  } catch {
-    /* rates stay unknown */
+): Promise<{ candidates: string[]; rates: Map<string, ModelRate> }> {
+  const baseCandidates = thermomixModelFinderCandidates(settings.aiProvider, [
+    settings.aiModel,
+    settings.reviewer?.model,
+  ]);
+  if (baseCandidates.length === 0) {
+    return { candidates: [], rates: staticRates(settings.aiProvider) };
   }
-  return rates;
+  const catalog = await loadModelCatalog(
+    settings.aiProvider,
+    apiKey,
+    settings.aiBaseUrl,
+    fetchImpl
+  );
+  const candidates = catalog.accessible
+    ? baseCandidates.filter((model) => catalog.accessible!.has(model))
+    : baseCandidates;
+  return { candidates, rates: catalog.rates };
 }
 
 export async function estimateModelFinder(
@@ -142,9 +253,8 @@ export async function estimateModelFinder(
   estimatedCostUsd: number | null;
   calls: number;
 }> {
-  const candidates = candidatePairs(settings).map((pair) => pair.converter);
+  const { candidates, rates } = await resolveModelFinder(settings, apiKey, fetchImpl);
   const recipes = loadModelFinderRecipes().length;
-  const rates = await loadRates(settings, apiKey, fetchImpl);
   const pairs = estimateModelFinderPairs(candidates);
   return {
     pairs,
@@ -161,14 +271,13 @@ export async function runModelFinder(
   fetchImpl: AiFetch = globalThis.fetch,
   onProgress?: (progress: ThermomixModelFinderProgress) => void
 ): Promise<{ rows: ModelFinderRow[]; recommended: ModelPair | null; recipes: number }> {
-  const stage1Pairs = candidatePairs(settings);
-  const candidates = stage1Pairs.map((pair) => pair.converter);
+  const { candidates, rates } = await resolveModelFinder(settings, apiKey, fetchImpl);
+  const stage1Pairs = candidates.map((model) => ({ converter: model, reviewer: model }));
   const recipes = loadModelFinderRecipes();
   const totalPairs = modelFinderTotalPairCount(candidates.length);
   const total = totalPairs * recipes.length;
   let completed = 0;
   onProgress?.({ completed, total });
-  const rates = await loadRates(settings, apiKey, fetchImpl);
   const rows: ModelFinderRow[] = [];
 
   const runPair = async (pair: ModelPair) => {
@@ -178,7 +287,12 @@ export async function runModelFinder(
       try {
         const clone = res.clone();
         const data = (await clone.json()) as {
-          usage?: { prompt_tokens?: number; completion_tokens?: number };
+          usage?: {
+            prompt_tokens?: number;
+            completion_tokens?: number;
+            input_tokens?: number;
+            output_tokens?: number;
+          };
           model?: string;
         };
         if (data?.usage) {
@@ -200,8 +314,8 @@ export async function runModelFinder(
           }
           usage.push({
             model,
-            prompt: data.usage.prompt_tokens ?? 0,
-            completion: data.usage.completion_tokens ?? 0,
+            prompt: data.usage.prompt_tokens ?? data.usage.input_tokens ?? 0,
+            completion: data.usage.completion_tokens ?? data.usage.output_tokens ?? 0,
           });
         }
       } catch {

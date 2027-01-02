@@ -17,6 +17,28 @@ interface OpenAiAttemptResult {
   detail: string;
 }
 
+// OpenAI reasoning models reject max_tokens, temperature and non-strict schema details.
+const OPENAI_REASONING_MODEL = /^(?:o[134](?:-|$)|gpt-5|gpt-6)/i;
+
+export function openAiRequestCompatibility(
+  provider: AiRequest["provider"],
+  model: string
+): {
+  tokenField: "max_tokens" | "max_completion_tokens";
+  sendTemperature: boolean;
+  supportsJsonSchema: boolean;
+  strictSchema: boolean;
+} {
+  const reasoning = provider === "openai" && OPENAI_REASONING_MODEL.test(model.trim());
+  return {
+    tokenField: reasoning ? "max_completion_tokens" : "max_tokens",
+    sendTemperature: !reasoning,
+    supportsJsonSchema: provider !== "deepseek",
+    strictSchema:
+      provider === "openai" || provider === "abacus" || provider === "openai-compatible",
+  };
+}
+
 function buildMessages(
   request: AiRequest,
   useSchema: boolean
@@ -73,20 +95,21 @@ export async function callOpenAiCompatible(
   const fallbackKey = jsonFallbackKey(request.provider, request.model, request.baseUrl);
   const fallbackState = options.fallbackState ?? new Set<string>();
   const hasSchema = Boolean(request.schema);
+  const compat = openAiRequestCompatibility(request.provider, request.model);
 
   const attempt = async (useSchema: boolean): Promise<OpenAiAttemptResult> => {
     const body: Record<string, unknown> = {
       model: request.model,
       messages: buildMessages(request, useSchema),
-      temperature: request.temperature ?? 0,
     };
-    if (request.maxTokens !== undefined) body.max_tokens = request.maxTokens;
+    if (compat.sendTemperature) body.temperature = request.temperature ?? 0;
+    if (request.maxTokens !== undefined) body[compat.tokenField] = request.maxTokens;
     if (request.schema && useSchema) {
       body.response_format = {
         type: "json_schema",
         json_schema: {
           name: request.schemaName ?? "response",
-          strict: true,
+          ...(compat.strictSchema ? { strict: true } : {}),
           schema: request.schema,
         },
       };
@@ -126,7 +149,7 @@ export async function callOpenAiCompatible(
     return { ok: true, status: res.status, text, detail: "" };
   };
 
-  let useSchema = hasSchema && !fallbackState.has(fallbackKey);
+  let useSchema = hasSchema && compat.supportsJsonSchema && !fallbackState.has(fallbackKey);
   let result = await attempt(useSchema);
   if (!result.ok && hasSchema && useSchema && (result.status === 400 || result.status === 422)) {
     fallbackState.add(fallbackKey);

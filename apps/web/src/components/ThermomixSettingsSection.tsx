@@ -9,12 +9,13 @@ import type {
 } from "@ladlelink/types";
 import {
   THERMOMIX_ABACUS_BASE_URL,
-  THERMOMIX_ABACUS_ROUTER_MODELS,
   THERMOMIX_ACCESSORIES,
   THERMOMIX_DEFAULT_MODELS,
   THERMOMIX_MODELS,
+  THERMOMIX_PROVIDER_KEY_URLS,
   THERMOMIX_PROVIDER_LABELS,
   THERMOMIX_PROVIDERS,
+  THERMOMIX_PRICE_DATE_LABEL,
   defaultThermomixAccessories,
   formatThermomixSnippet,
   orderModelFinderResult,
@@ -294,13 +295,7 @@ export function ThermomixSettingsSection() {
         ...current.reviewer,
         provider,
         baseUrl: next.aiBaseUrl ?? "",
-        model:
-          provider === "abacus" &&
-          (THERMOMIX_ABACUS_ROUTER_MODELS as readonly string[]).includes(
-            current.reviewer.model.trim().toLowerCase()
-          )
-            ? THERMOMIX_DEFAULT_MODELS.abacus
-            : current.reviewer.model,
+        model: THERMOMIX_DEFAULT_MODELS[provider],
       };
       return next;
     });
@@ -756,6 +751,18 @@ export function ThermomixSettingsSection() {
                       ? " Use a pinned model such as gpt-4o-mini, not the route-llm auto-router."
                       : ""}
                   </p>
+                  {THERMOMIX_PROVIDER_KEY_URLS[settings.aiProvider] && (
+                    <p className="hint tm-provider-key">
+                      <a
+                        href={THERMOMIX_PROVIDER_KEY_URLS[settings.aiProvider]}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Get a ${THERMOMIX_PROVIDER_LABELS[settings.aiProvider]} API key`}
+                      >
+                        Get a key
+                      </a>
+                    </p>
+                  )}
                 </div>
 
                 <div className="tm-model-finder">
@@ -782,6 +789,7 @@ export function ThermomixSettingsSection() {
                           ? ` Estimated cost about $${finderEstimate.estimatedCostUsd.toFixed(4)}.`
                           : " Cost depends on your provider."}
                       </p>
+                      <p className="hint tm-model-finder-prices">{THERMOMIX_PRICE_DATE_LABEL}</p>
                       <button
                         className="btn"
                         type="button"

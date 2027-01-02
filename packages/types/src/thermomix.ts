@@ -6,12 +6,31 @@ export function isThermomixModel(value: unknown): value is ThermomixModel {
 }
 
 export type ThermomixProvider =
-  "openai" | "openrouter" | "anthropic" | "abacus" | "openai-compatible";
+  | "openai"
+  | "gemini"
+  | "anthropic"
+  | "xai"
+  | "deepseek"
+  | "openrouter"
+  | "mistral"
+  | "groq"
+  | "together"
+  | "fireworks"
+  | "abacus"
+  | "openai-compatible";
 
+/** Dropdown order by popularity. */
 export const THERMOMIX_PROVIDERS: readonly ThermomixProvider[] = [
   "openai",
-  "openrouter",
+  "gemini",
   "anthropic",
+  "xai",
+  "deepseek",
+  "openrouter",
+  "mistral",
+  "groq",
+  "together",
+  "fireworks",
   "abacus",
   "openai-compatible",
 ];
@@ -22,8 +41,15 @@ export function isThermomixProvider(value: unknown): value is ThermomixProvider 
 
 export const THERMOMIX_PROVIDER_LABELS: Record<ThermomixProvider, string> = {
   openai: "OpenAI",
-  openrouter: "OpenRouter",
+  gemini: "Google Gemini",
   anthropic: "Anthropic",
+  xai: "xAI Grok",
+  deepseek: "DeepSeek",
+  openrouter: "OpenRouter",
+  mistral: "Mistral",
+  groq: "Groq",
+  together: "Together AI",
+  fireworks: "Fireworks",
   abacus: "Abacus.AI",
   "openai-compatible": "OpenAI-compatible (custom base URL)",
 };
@@ -31,14 +57,202 @@ export const THERMOMIX_PROVIDER_LABELS: Record<ThermomixProvider, string> = {
 /** Abacus.AI RouteLLM self-serve API; enterprise workspaces use their own base URL. */
 export const THERMOMIX_ABACUS_BASE_URL = "https://routellm.abacus.ai/v1";
 
+/** Preset API base URLs. Anthropic uses its native Messages endpoint instead. */
+export const THERMOMIX_PROVIDER_BASE_URLS: Record<ThermomixProvider, string> = {
+  openai: "https://api.openai.com/v1",
+  gemini: "https://generativelanguage.googleapis.com/v1beta/openai",
+  anthropic: "https://api.anthropic.com",
+  xai: "https://api.x.ai/v1",
+  deepseek: "https://api.deepseek.com/v1",
+  openrouter: "https://openrouter.ai/api/v1",
+  mistral: "https://api.mistral.ai/v1",
+  groq: "https://api.groq.com/openai/v1",
+  together: "https://api.together.xyz/v1",
+  fireworks: "https://api.fireworks.ai/inference/v1",
+  abacus: THERMOMIX_ABACUS_BASE_URL,
+  "openai-compatible": "",
+};
+
+/** Short provider key pages linked from Settings; empty for custom endpoints. */
+export const THERMOMIX_PROVIDER_KEY_URLS: Record<ThermomixProvider, string> = {
+  openai: "https://platform.openai.com/api-keys",
+  gemini: "https://aistudio.google.com/apikey",
+  anthropic: "https://console.anthropic.com/settings/keys",
+  xai: "https://console.x.ai/",
+  deepseek: "https://platform.deepseek.com/api_keys",
+  openrouter: "https://openrouter.ai/keys",
+  mistral: "https://console.mistral.ai/api-keys",
+  groq: "https://console.groq.com/keys",
+  together: "https://api.together.ai/settings/api-keys",
+  fireworks: "https://fireworks.ai/account/api-keys",
+  abacus: "https://abacus.ai/app/profile/apikey",
+  "openai-compatible": "",
+};
+
 /** Cheap small defaults; every provider's model stays editable in Settings. */
 export const THERMOMIX_DEFAULT_MODELS: Record<ThermomixProvider, string> = {
   openai: "gpt-4o-mini",
+  gemini: "gemini-2.5-flash-lite",
+  anthropic: "claude-haiku-5-5",
+  xai: "grok-4.3",
+  deepseek: "deepseek-flash",
   openrouter: "openai/gpt-4o-mini",
-  anthropic: "claude-3-5-haiku-latest",
+  mistral: "mistral-5-nano",
+  groq: "openai/gpt-oss-20b",
+  together: "zai-org/GLM-5.3-Flash",
+  fireworks: "accounts/fireworks/models/glm-5p3-flash",
   abacus: "gpt-4o-mini",
   "openai-compatible": "gpt-4o-mini",
 };
+
+/** Curated Find best models candidates by provider (up to 6, cheap/fast and mid). */
+export const THERMOMIX_PROVIDER_CANDIDATES: Record<ThermomixProvider, readonly string[]> = {
+  openai: ["gpt-6-luna", "gpt-4o-mini", "gpt-4.1-mini", "gpt-5-nano", "gpt-5-mini", "gpt-5.4-mini"],
+  gemini: [
+    "gemini-2.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
+    "gemini-helium",
+    "gemini-4-hydrogen",
+    "gemini-3.8-flash",
+  ],
+  anthropic: ["claude-haiku-5-5", "claude-haiku-4.5", "claude-sonnet-5-6"],
+  xai: ["grok-4.7", "grok-4.3", "grok-4.20"],
+  deepseek: ["deepseek-flash", "deepseek-v4-pro"],
+  openrouter: [
+    "openai/gpt-4o-mini",
+    "openai/gpt-5-mini",
+    "google/gemini-2.5-flash-lite",
+    "anthropic/claude-haiku-4.5",
+    "deepseek/deepseek-flash",
+    "x-ai/grok-4.3",
+  ],
+  mistral: ["mistral-5-nano", "mistral-5-flash"],
+  groq: ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"],
+  together: [
+    "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+    "MiniMaxAI/MiniMax-M3.1-Flash",
+    "zai-org/GLM-5.3-Flash",
+    "Qwen/Qwen3.5-9B",
+  ],
+  fireworks: [
+    "accounts/fireworks/models/deepseek-v4p1-flash-1214",
+    "accounts/fireworks/models/glm-5p3-flash",
+    "accounts/fireworks/models/qwen3p8-27b",
+  ],
+  abacus: [
+    "gpt-4.1-mini",
+    "gpt-4o-mini",
+    "gpt-5.4-nano",
+    "gemini-3.1-flash-lite",
+    "zai-org/GLM-5.3-Flash",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  ],
+  "openai-compatible": [],
+};
+
+export const THERMOMIX_PRICE_DATE_LABEL = "Prices as of 2 January 2027";
+
+export interface ThermomixModelPrice {
+  /** USD per 1M input tokens. */
+  input: number;
+  /** USD per 1M output tokens. */
+  output: number;
+}
+
+/** Static list prices in USD per 1M tokens, checked 2 January 2027. */
+export const THERMOMIX_STATIC_MODEL_PRICES: Partial<
+  Record<ThermomixProvider, Record<string, ThermomixModelPrice>>
+> = {
+  openai: {
+    "gpt-6-luna": { input: 0.1, output: 0.5 },
+    "gpt-4o-mini": { input: 0.15, output: 0.6 },
+    "gpt-4.1-mini": { input: 0.4, output: 1.6 },
+    "gpt-4.1-nano": { input: 0.1, output: 0.4 },
+    "gpt-5-nano": { input: 0.05, output: 0.4 },
+    "gpt-5-mini": { input: 0.25, output: 2.0 },
+    "gpt-5.4-nano": { input: 0.2, output: 1.25 },
+    "gpt-5.4-mini": { input: 0.75, output: 4.5 },
+  },
+  gemini: {
+    "gemini-2.5-flash-lite": { input: 0.1, output: 0.4 },
+    "gemini-3.1-flash-lite": { input: 0.25, output: 1.5 },
+    "gemini-3.5-flash-lite": { input: 0.3, output: 2.5 },
+    "gemini-helium": { input: 1.5, output: 7.5 },
+    "gemini-4-hydrogen": { input: 1.5, output: 7.5 },
+    "gemini-3.8-flash": { input: 1.5, output: 7.5 },
+  },
+  anthropic: {
+    "claude-haiku-5-5": { input: 0.1, output: 0.5 },
+    "claude-haiku-4.5": { input: 1, output: 5 },
+    "claude-sonnet-5-6": { input: 2, output: 10 },
+  },
+  xai: {
+    "grok-4.7": { input: 2, output: 6 },
+    "grok-4.3": { input: 1.25, output: 2.5 },
+    "grok-4.20": { input: 1.25, output: 2.5 },
+  },
+  deepseek: {
+    "deepseek-flash": { input: 0.3, output: 1.2 },
+    "deepseek-v4-pro": { input: 1.32, output: 3.96 },
+  },
+  mistral: {
+    "mistral-5-nano": { input: 0.105, output: 0.3 },
+    "mistral-5-flash": { input: 0.21, output: 0.6 },
+  },
+  groq: {
+    "openai/gpt-oss-20b": { input: 0.17, output: 0.36 },
+    "openai/gpt-oss-120b": { input: 0.33, output: 0.71 },
+    "qwen/qwen3.8-27b": { input: 0.8, output: 4 },
+  },
+  together: {
+    "deepseek-ai/DeepSeek-V4.1-Flash-1214": { input: 0.24, output: 0.96 },
+    "MiniMaxAI/MiniMax-M3.1-Flash": { input: 0.15, output: 0.6 },
+    "zai-org/GLM-5.3-Flash": { input: 0.15, output: 0.5 },
+    "Qwen/Qwen3.5-9B": { input: 0.17, output: 0.25 },
+  },
+  fireworks: {
+    "accounts/fireworks/models/deepseek-v4p1-flash-1214": { input: 0.15, output: 0.6 },
+    "accounts/fireworks/models/glm-5p3-flash": { input: 0.15, output: 0.5 },
+    "accounts/fireworks/models/qwen3p8-27b": { input: 0.35, output: 1.5 },
+  },
+};
+
+export const MODEL_FINDER_MAX_CANDIDATES = 6;
+
+/**
+ * Curated candidates for the provider plus the user's current converter and reviewer
+ * models, keeping the list at six. Current models replace trailing curated entries
+ * when they are not already in the list.
+ */
+export function thermomixModelFinderCandidates(
+  provider: ThermomixProvider,
+  currentModels: readonly (string | null | undefined)[] = []
+): string[] {
+  const uniqueCurrent: string[] = [];
+  for (const raw of currentModels) {
+    const model = typeof raw === "string" ? raw.trim() : "";
+    if (model && !uniqueCurrent.includes(model)) uniqueCurrent.push(model);
+  }
+  const list = [...(THERMOMIX_PROVIDER_CANDIDATES[provider] ?? [])].slice(
+    0,
+    MODEL_FINDER_MAX_CANDIDATES
+  );
+  for (const model of uniqueCurrent) {
+    if (list.includes(model)) continue;
+    let replaceIndex = -1;
+    for (let index = list.length - 1; index >= 0; index -= 1) {
+      if (!uniqueCurrent.includes(list[index]!)) {
+        replaceIndex = index;
+        break;
+      }
+    }
+    if (replaceIndex >= 0) list.splice(replaceIndex, 1);
+    if (list.length < MODEL_FINDER_MAX_CANDIDATES) list.push(model);
+    else list[list.length - 1] = model;
+  }
+  return list;
+}
 
 /** Abacus.AI auto-router models change the underlying model per request, so never pin them. */
 export const THERMOMIX_ABACUS_ROUTER_MODELS = [
