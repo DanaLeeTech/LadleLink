@@ -4416,6 +4416,564 @@ export function convertStretchAndFoldSets(
   return renumberSteps(out);
 }
 
+type UsageActionKind = "add" | "chop" | "cook";
+
+interface UsageVerbMatch {
+  index: number;
+  end: number;
+  kind: UsageActionKind;
+  text: string;
+}
+
+interface IngredientUsageEvent {
+  stepPos: number;
+  sentenceIndex: number;
+  subStepIndex?: number;
+  sentence: string;
+  mentionIndex: number;
+  verbStart: number;
+  verbText: string;
+  kind: UsageActionKind;
+  reserved: boolean;
+  partial: boolean;
+  setsAside: boolean;
+}
+
+const USAGE_ADD_VERB_SOURCE =
+  "\\b(?:add|adds|adding|place|places|placing|put|puts|putting|pour|pours|pouring|tip|tips|tipping|drop|drops|dropping|transfer|transfers|transferring|return|returns|returning|insert|inserts|inserting|load|loads|loading|stir\\s+in|stir\\s+into|stirs\\s+in|stirring\\s+in|mix\\s+in|mix\\s+into|mixes\\s+in|combine|combines|combining|fold\\s+in|fold\\s+into|folds\\s+in|toss\\s+in|tosses\\s+in|spoon\\s+in|spoons\\s+in|scatter|scatters)\\b";
+const USAGE_CHOP_VERB_SOURCE =
+  "\\b(?:chop|chops|chopping|dice|dices|dicing|mince|minces|mincing|grate|grates|grating)\\b";
+const USAGE_COOK_VERB_SOURCE =
+  "\\b(?:saut[eé]s?|saut[eé]ed|sauteed|cook|cooks|cooking|simmer|simmers|simmering|boil|boils|boiling|fry|fries|frying|blend|blends|blending|pur[eé]e[sd]?|pur[eé]ing|whisk|whisks|whisking|beat|beats|beating|knead|kneads|kneading|steam|steams|steaming|mash|mashes|mashing|warm|warms|warming|heat|heats|heating|melt|melts|melting|roast|roasts|roasting|bake|bakes|baking|stir|stirs|stirring|mix|mixes|mixing)\\b";
+const USAGE_NEXT_ACTION_SOURCE = `(?:${USAGE_ADD_VERB_SOURCE}|${USAGE_CHOP_VERB_SOURCE}|${USAGE_COOK_VERB_SOURCE}|set\\s+(?:it\\s+|them\\s+)?aside|reserve[ds]?|reserving)`;
+const USAGE_GOVERNING_STOP =
+  /\b(?:with|until|when|once|for|in|on|to|from|over|at|by|into|onto|using|through|as|before|after|while|if|without|about|around|under|between|across|along|inside|outside|near|off)\b/i;
+const USAGE_RESERVED_RE = /\b(?:reserved|set\s+aside|remaining|rest\s+of|leftover)\b/i;
+const USAGE_PARTIAL_RE =
+  /\b(?:half|some|part|portion|quarter|third|thirds|remaining|rest\s+of|leftover|extra|more|in\s+batches|divided|split|some\s+of|a\s+little|continue|continuing|ladleful|ladlefuls|at\s+a\s+time|gradually)\b/i;
+const USAGE_SET_ASIDE_RE = /\b(?:set\s+(?:it\s+|them\s+)?aside|reserve[ds]?|reserving)\b/i;
+const USAGE_INTRO_COOK_VERB = /^(?:heat|heats|heating|melt|melts|melting|warm|warms|warming)$/i;
+
+function usageVerbMatches(text: string): UsageVerbMatch[] {
+  const matches: UsageVerbMatch[] = [];
+  const sources: Array<[UsageActionKind, string]> = [
+    ["add", USAGE_ADD_VERB_SOURCE],
+    ["chop", USAGE_CHOP_VERB_SOURCE],
+    ["cook", USAGE_COOK_VERB_SOURCE],
+  ];
+  for (const [kind, source] of sources) {
+    for (const match of text.matchAll(new RegExp(source, "giu"))) {
+      const index = match.index ?? 0;
+      matches.push({
+        index,
+        end: index + match[0].length,
+        kind,
+        text: match[0],
+      });
+    }
+  }
+  return matches.sort((a, b) => a.index - b.index);
+}
+
+function splitUsageSentences(text: string): string[] {
+  const trimmed = text.trim();
+  if (!trimmed) return [];
+  return trimmed
+    .split(/(?<=[.!?])\s+|;\s+/u)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+}
+
+function usageMentionOffsets(
+  sentence: string,
+  ingredients: Ingredient[]
+): Array<{ ref: number; pos: number }> {
+  const out: Array<{ ref: number; pos: number }> = [];
+  ingredients.forEach((ingredient, ref) => {
+    if (!ingredient.name.trim()) return;
+    for (const pos of ingredientMentionPositions(sentence, ingredient)) {
+      if (mentionIsDonenessReference(sentence, pos)) continue;
+      out.push({ ref, pos });
+    }
+  });
+  return out;
+}
+
+function usageEventsInSentence(
+  sentence: string,
+  ref: number,
+  ingredients: Ingredient[],
+  stepPos: number,
+  sentenceIndex: number,
+  subStepIndex?: number
+): IngredientUsageEvent[] {
+  const ingredient = ingredients[ref];
+  if (!ingredient) return [];
+  const positions = ingredientMentionPositions(sentence, ingredient).filter(
+    (pos) => !mentionIsDonenessReference(sentence, pos)
+  );
+  if (!positions.length) return [];
+  const verbs = usageVerbMatches(sentence);
+  const allMentions = usageMentionOffsets(sentence, ingredients);
+  const reserved = USAGE_RESERVED_RE.test(sentence);
+  const partial = USAGE_PARTIAL_RE.test(sentence);
+  const setsAside = USAGE_SET_ASIDE_RE.test(sentence);
+  const byKind = new Map<UsageActionKind, IngredientUsageEvent>();
+  const add = (verb: UsageVerbMatch, mentionIndex: number) => {
+    if (byKind.has(verb.kind)) return;
+    byKind.set(verb.kind, {
+      stepPos,
+      sentenceIndex,
+      ...(subStepIndex !== undefined ? { subStepIndex } : {}),
+      sentence,
+      mentionIndex,
+      verbStart: verb.index,
+      verbText: verb.text,
+      kind: verb.kind,
+      reserved,
+      partial,
+      setsAside,
+    });
+  };
+  for (const pos of positions) {
+    const before = verbs.filter((verb) => verb.end <= pos);
+    const governed = before[before.length - 1];
+    if (governed && !USAGE_GOVERNING_STOP.test(sentence.slice(governed.end, pos))) {
+      add(governed, pos);
+    }
+    for (const verb of verbs) {
+      if (verb.index <= pos) continue;
+      if (/[.!?;]/.test(sentence.slice(pos, verb.index))) continue;
+      const otherMention = allMentions.some(
+        (mention) => mention.ref !== ref && mention.pos > pos && mention.pos < verb.index
+      );
+      if (otherMention) continue;
+      if (verb.kind === "chop" || verb.kind === "add") add(verb, pos);
+    }
+  }
+  return [...byKind.values()];
+}
+
+function collectIngredientUsageEvents(
+  recipe: Pick<RecipeLike, "ingredients">,
+  steps: ThermomixStepSetting[],
+  ref: number
+): IngredientUsageEvent[] {
+  const events: IngredientUsageEvent[] = [];
+  for (let stepPos = 0; stepPos < steps.length; stepPos += 1) {
+    const step = steps[stepPos]!;
+    const stepSentenceKinds = new Set<UsageActionKind>();
+    const sentences = splitUsageSentences(step.text ?? "");
+    for (let sentenceIndex = 0; sentenceIndex < sentences.length; sentenceIndex += 1) {
+      const sentenceEvents = usageEventsInSentence(
+        sentences[sentenceIndex]!,
+        ref,
+        recipe.ingredients,
+        stepPos,
+        sentenceIndex
+      );
+      for (const event of sentenceEvents) {
+        stepSentenceKinds.add(event.kind);
+        events.push(event);
+      }
+    }
+    (step.subSteps ?? []).forEach((sub, subStepIndex) => {
+      const subText = sub.text ?? "";
+      if (!subText.trim()) return;
+      for (const event of usageEventsInSentence(
+        subText,
+        ref,
+        recipe.ingredients,
+        stepPos,
+        0,
+        subStepIndex
+      )) {
+        if (stepSentenceKinds.has(event.kind)) return;
+        events.push(event);
+      }
+    });
+  }
+  return events;
+}
+
+function usageSentenceMentionsOtherIngredient(
+  sentence: string,
+  ref: number,
+  ingredients: Ingredient[]
+): boolean {
+  return ingredients.some((ingredient, otherRef) => {
+    if (otherRef === ref || !ingredient.name.trim()) return false;
+    return ingredientMentionPositions(sentence, ingredient).some(
+      (pos) => !mentionIsDonenessReference(sentence, pos)
+    );
+  });
+}
+
+function setStepSentenceList(step: ThermomixStepSetting, sentences: string[]): void {
+  step.text = sentences
+    .map((sentence) => sentence.trim())
+    .filter(Boolean)
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function removeUsageSentence(step: ThermomixStepSetting, event: IngredientUsageEvent): boolean {
+  if (event.subStepIndex !== undefined) {
+    if (!step.subSteps?.[event.subStepIndex]) return false;
+    const next = [...step.subSteps];
+    next.splice(event.subStepIndex, 1);
+    if (next.length) step.subSteps = next;
+    else delete step.subSteps;
+    return true;
+  }
+  const sentences = splitUsageSentences(step.text ?? "");
+  if (sentences[event.sentenceIndex] !== event.sentence) {
+    const fallbackIndex = sentences.indexOf(event.sentence);
+    if (fallbackIndex < 0) return false;
+    sentences.splice(fallbackIndex, 1);
+  } else {
+    sentences.splice(event.sentenceIndex, 1);
+  }
+  setStepSentenceList(step, sentences);
+  return true;
+}
+
+function cleanRemainingUsageSentence(raw: string): string | null {
+  const cleaned = raw
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([,.;:!?])/g, "$1")
+    .replace(/^[\s,;:]+/u, "")
+    .trim();
+  if (!cleaned || isDanglingStepText(cleaned)) return null;
+  const capitalized = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  return /[.!?]$/.test(capitalized) ? capitalized : `${capitalized}.`;
+}
+
+function removeAddPhraseFromSentence(sentence: string, event: IngredientUsageEvent): string | null {
+  const nextVerb = [
+    ...sentence.slice(event.mentionIndex).matchAll(new RegExp(USAGE_NEXT_ACTION_SOURCE, "giu")),
+  ]
+    .map((match) => ({
+      index: event.mentionIndex + (match.index ?? 0),
+      text: match[0],
+    }))
+    .find((match) => match.index > event.mentionIndex);
+  const prefixRaw = sentence.slice(0, event.verbStart);
+  const prefix = prefixRaw
+    .replace(/\s+(?:and|then)\s*$/i, "")
+    .replace(/[\s,;]+$/u, "")
+    .trim();
+  if (nextVerb) {
+    const suffix = sentence.slice(nextVerb.index).trim();
+    if (!suffix) return prefix ? cleanRemainingUsageSentence(prefix) : null;
+    const joined = prefix
+      ? `${prefix}, ${suffix.charAt(0).toLowerCase()}${suffix.slice(1)}`
+      : `${suffix.charAt(0).toUpperCase()}${suffix.slice(1)}`;
+    return cleanRemainingUsageSentence(joined);
+  }
+  if (!prefix) return null;
+  return cleanRemainingUsageSentence(prefix);
+}
+
+function usageIngredientPhrase(
+  sentence: string,
+  ref: number,
+  ingredients: Ingredient[],
+  mentionIndex: number
+): string {
+  const ingredient = ingredients[ref]!;
+  const patterns = choppedIngredientPatterns([ingredient]);
+  for (const pattern of patterns) {
+    pattern.lastIndex = 0;
+    for (const match of sentence.matchAll(pattern)) {
+      const start = match.index ?? 0;
+      const end = start + match[0].length;
+      if (start <= mentionIndex + 1 && end >= mentionIndex) {
+        const raw = match[0].trim();
+        if (/^(?:the|a|an|your|\d+|half|some)\b/i.test(raw)) return raw;
+        return `the ${raw}`;
+      }
+    }
+  }
+  const name = ingredient.name.trim();
+  return /^(?:the|a|an|your)\b/i.test(name) ? name : `the ${name}`;
+}
+
+/**
+ * Deterministic bowl-content check after conversion: drop repeated ingredient
+ * additions/chops where safe, add a missing "Place ..." before a first action,
+ * and flag ambiguous cases so the reviewer can correct step settings.
+ */
+export function repairIngredientUsage(
+  recipe: Pick<RecipeLike, "ingredients">,
+  inputSteps: ThermomixStepSetting[]
+): { steps: ThermomixStepSetting[]; issues: PhysicalIssue[] } {
+  const steps = inputSteps.map((step) => ({
+    ...step,
+    flags: [...(step.flags ?? [])],
+    ...(step.subSteps
+      ? { subSteps: step.subSteps.map((sub) => ({ ...sub, flags: [...(sub.flags ?? [])] })) }
+      : {}),
+  }));
+  const issues: PhysicalIssue[] = [];
+  const addedIssues = new Set<string>();
+  const emptiedSteps = new Set<ThermomixStepSetting>();
+  const repairedSentences = new Set<string>();
+  const addUsageIssue = (stepIndex: number | undefined, message: string) => {
+    const key = `${stepIndex ?? "?"}|${message}`;
+    if (addedIssues.has(key)) return;
+    addedIssues.add(key);
+    issues.push({
+      ...(stepIndex !== undefined ? { stepIndex } : {}),
+      code: "reviewer_check",
+      severity: "info",
+      message,
+    });
+  };
+  const addStepFlag = (stepIndex: number, message: string) => {
+    const step = steps[stepIndex];
+    if (!step) return;
+    steps[stepIndex] = addInfoFlag(step, message);
+  };
+  const removeMatchingSubSteps = (
+    step: ThermomixStepSetting,
+    ref: number,
+    kind: UsageActionKind,
+    ingredient: Ingredient
+  ) => {
+    if (!step.subSteps?.length) return;
+    const kept = step.subSteps.filter((sub) => {
+      const subText = sub.text ?? "";
+      if (!ingredientMentionPositions(subText, ingredient).length) return true;
+      if (usageSentenceMentionsOtherIngredient(subText, ref, recipe.ingredients)) return true;
+      if (kind === "chop") {
+        const chopTech = DRY_PREP_TECHNIQUES.has(String(sub.techniqueId ?? ""));
+        const chopWords = (usageVerbMatches(subText) ?? []).some((verb) => verb.kind === "chop");
+        return !(chopTech || chopWords);
+      }
+      return true;
+    });
+    if (kept.length) step.subSteps = kept;
+    else delete step.subSteps;
+  };
+
+  for (let ref = 0; ref < recipe.ingredients.length; ref += 1) {
+    const ingredient = recipe.ingredients[ref]!;
+    if (!ingredient.name.trim()) continue;
+    if (!(ingredient.quantity > 0)) continue;
+
+    // Duplicate chop repair.
+    for (let guard = 0; guard < 20; guard += 1) {
+      const events = collectIngredientUsageEvents(recipe, steps, ref);
+      const chopEvents = events.filter(
+        (event) => event.kind === "chop" && !event.partial && !event.reserved
+      );
+      const adjacentChop = chopEvents.filter((event) =>
+        chopEvents.some((other) => other !== event && Math.abs(other.stepPos - event.stepPos) <= 1)
+      );
+      if (adjacentChop.length <= 1) break;
+      const addEvents = events.filter((event) => event.kind === "add" && !event.partial);
+      const eventHasAdd = (event: IngredientUsageEvent) =>
+        addEvents.some((add) => add.stepPos === event.stepPos && !add.reserved);
+      const keep =
+        (!eventHasAdd(adjacentChop[0]!) && adjacentChop.find((event) => eventHasAdd(event))) ||
+        adjacentChop[0]!;
+      const drop = adjacentChop.find((event) => event !== keep)!;
+      const sentence = drop.sentence;
+      const otherIngredient = usageSentenceMentionsOtherIngredient(
+        sentence,
+        ref,
+        recipe.ingredients
+      );
+      const otherActions =
+        drop.subStepIndex === undefined &&
+        usageVerbMatches(sentence).some(
+          (verb) =>
+            verb.kind === "cook" ||
+            (verb.kind === "chop" && verb.kind !== drop.kind) ||
+            (verb.kind === "add" && !addEvents.some((add) => add.stepPos === drop.stepPos))
+        );
+      if (otherIngredient || otherActions) {
+        addUsageIssue(
+          steps[drop.stepPos]?.stepIndex,
+          `Check duplicate chop for “${ingredient.name}”; it could not be removed safely.`
+        );
+        break;
+      }
+      if (!removeUsageSentence(steps[drop.stepPos]!, drop)) {
+        addUsageIssue(
+          steps[drop.stepPos]?.stepIndex,
+          `Check duplicate chop for “${ingredient.name}”; it could not be removed safely.`
+        );
+        break;
+      }
+      removeMatchingSubSteps(steps[drop.stepPos]!, ref, "chop", ingredient);
+      const dropStep = steps[drop.stepPos]!;
+      if (!dropStep.text?.trim() && !dropStep.subSteps?.length && !dropStep.note?.trim()) {
+        emptiedSteps.add(dropStep);
+      }
+      {
+        const edited = steps[drop.stepPos]!;
+        const flagPos =
+          edited.text?.trim() || edited.subSteps?.length || edited.note?.trim()
+            ? drop.stepPos
+            : keep.stepPos;
+        addStepFlag(flagPos, `Removed a duplicate chop of “${ingredient.name}”.`);
+      }
+    }
+
+    // Duplicate add repair.
+    for (let guard = 0; guard < 20; guard += 1) {
+      const events = collectIngredientUsageEvents(recipe, steps, ref);
+      const addEvents = events.filter(
+        (event) => event.kind === "add" && !event.reserved && !event.partial
+      );
+      const adjacentAdd = addEvents.filter((event) =>
+        addEvents.some((other) => other !== event && Math.abs(other.stepPos - event.stepPos) <= 1)
+      );
+      if (adjacentAdd.length <= 1) break;
+      const keep = adjacentAdd[0]!;
+      const drop = adjacentAdd.find((event) => event !== keep)!;
+      const sentence = drop.sentence;
+      if (usageSentenceMentionsOtherIngredient(sentence, ref, recipe.ingredients)) {
+        addUsageIssue(
+          steps[drop.stepPos]?.stepIndex,
+          `Check duplicate addition of “${ingredient.name}”; it could not be removed safely.`
+        );
+        break;
+      }
+      if (drop.subStepIndex !== undefined) {
+        const sub = steps[drop.stepPos]?.subSteps?.[drop.subStepIndex];
+        if (!sub || USAGE_SET_ASIDE_RE.test(sub.text ?? "")) {
+          addUsageIssue(
+            steps[drop.stepPos]?.stepIndex,
+            `Check duplicate addition of “${ingredient.name}”; it could not be removed safely.`
+          );
+          break;
+        }
+        const next = [...steps[drop.stepPos]!.subSteps!];
+        next.splice(drop.subStepIndex, 1);
+        if (next.length) steps[drop.stepPos]!.subSteps = next;
+        else delete steps[drop.stepPos]!.subSteps;
+        addStepFlag(keep.stepPos, `Removed a duplicate addition of “${ingredient.name}”.`);
+        continue;
+      }
+      if (USAGE_SET_ASIDE_RE.test(sentence)) {
+        addUsageIssue(
+          steps[drop.stepPos]?.stepIndex,
+          `Check duplicate addition of “${ingredient.name}”; it could not be removed safely.`
+        );
+        break;
+      }
+      const rewritten = removeAddPhraseFromSentence(sentence, drop);
+      if (rewritten === null) {
+        const step = steps[drop.stepPos]!;
+        const sentences = splitUsageSentences(step.text ?? "");
+        const index = sentences.indexOf(sentence);
+        if (index < 0) break;
+        sentences.splice(index, 1);
+        setStepSentenceList(step, sentences);
+        removeMatchingSubSteps(step, ref, "add", ingredient);
+        if (!step.text?.trim() && !step.subSteps?.length && !step.note?.trim()) {
+          emptiedSteps.add(step);
+        }
+      } else if (rewritten === sentence) {
+        addUsageIssue(
+          steps[drop.stepPos]?.stepIndex,
+          `Check duplicate addition of “${ingredient.name}”; it could not be removed safely.`
+        );
+        break;
+      } else {
+        const step = steps[drop.stepPos]!;
+        const sentences = splitUsageSentences(step.text ?? "");
+        const index = sentences.indexOf(sentence);
+        if (index < 0) break;
+        sentences[index] = rewritten;
+        setStepSentenceList(step, sentences);
+      }
+      {
+        const edited = steps[drop.stepPos]!;
+        const flagPos =
+          edited.text?.trim() || edited.subSteps?.length || edited.note?.trim()
+            ? drop.stepPos
+            : keep.stepPos;
+        addStepFlag(flagPos, `Removed a duplicate addition of “${ingredient.name}”.`);
+      }
+    }
+
+    // Action on an ingredient that was never added.
+    const allEvents = collectIngredientUsageEvents(recipe, steps, ref);
+    const canonical = allEvents.filter(
+      (event) =>
+        !USAGE_SET_ASIDE_RE.test(event.sentence) ||
+        event.kind !== "add" ||
+        event.reserved ||
+        event.partial
+    );
+    if (canonical.length) {
+      canonical.sort(
+        (a, b) =>
+          a.stepPos - b.stepPos || a.sentenceIndex - b.sentenceIndex || a.verbStart - b.verbStart
+      );
+      const first = canonical[0]!;
+      const firstStepSentences = splitUsageSentences(steps[first.stepPos]?.text ?? "");
+      const priorSentences = firstStepSentences.slice(0, first.sentenceIndex).join(" ");
+      const beforeVerb = first.sentence.slice(0, first.verbStart);
+      const sameSentenceIntroduces =
+        new RegExp(USAGE_ADD_VERB_SOURCE, "giu").test(beforeVerb) ||
+        /\b(?:heat|melt)\b/i.test(beforeVerb);
+      const priorSetsAside = /\bset\s+(?:it\s+|them\s+)?aside\b|\breserved\b/i.test(priorSentences);
+      const addedLater = allEvents.some(
+        (event) =>
+          event.kind === "add" &&
+          (event.stepPos > first.stepPos ||
+            (event.stepPos === first.stepPos &&
+              (event.sentenceIndex > first.sentenceIndex ||
+                (event.sentenceIndex === first.sentenceIndex &&
+                  event.verbStart > first.verbStart))))
+      );
+      const targetStep = steps[first.stepPos];
+      const sentenceKey = `${first.stepPos}:${first.sentenceIndex}`;
+      if (
+        !addedLater &&
+        !repairedSentences.has(sentenceKey) &&
+        targetStep?.techniqueId !== "manual_offmachine" &&
+        (first.kind === "cook" || first.kind === "chop") &&
+        !USAGE_INTRO_COOK_VERB.test(first.verbText) &&
+        (sameSentenceIntroduces || priorSetsAside)
+      ) {
+        if (first.subStepIndex !== undefined) {
+          addUsageIssue(
+            steps[first.stepPos]?.stepIndex,
+            `“${ingredient.name}” is used before it is added; reviewer check needed.`
+          );
+        } else {
+          const step = steps[first.stepPos]!;
+          const sentences = splitUsageSentences(step.text ?? "");
+          if (sentences[first.sentenceIndex] === first.sentence) {
+            const phrase = usageIngredientPhrase(
+              first.sentence,
+              ref,
+              recipe.ingredients,
+              first.mentionIndex
+            );
+            const lower = first.sentence.charAt(0).toLowerCase() + first.sentence.slice(1);
+            sentences[first.sentenceIndex] = `Place ${phrase} in the mixing bowl, then ${lower}`;
+            setStepSentenceList(step, sentences);
+            repairedSentences.add(sentenceKey);
+            addStepFlag(first.stepPos, `Added a missing placement for “${ingredient.name}”.`);
+          }
+        }
+      }
+    }
+  }
+
+  let result = steps.filter((step) => !emptiedSteps.has(step));
+  if (result.length !== steps.length) result = renumberSteps(result);
+  return { steps: result, issues };
+}
+
 export function applyDeterministicRepairs(
   model: ThermomixModel,
   recipe: RecipeLike,
@@ -4435,6 +4993,8 @@ export function applyDeterministicRepairs(
   const accessoryResult = repairAccessories(recipe, model, steps, options.accessories);
   steps = accessoryResult.steps;
   steps = convertStretchAndFoldSets(recipe, model, steps, options.accessories);
+  const usage = repairIngredientUsage(recipe, steps);
+  steps = usage.steps;
   const bowl = repairOccupiedBowlDryPrep(recipe, steps);
   steps = bowl.steps;
   // Move embedded dry-prep text (main clause or sub-step) out of an occupied cooking step into the earlier prep step.
@@ -4449,11 +5009,41 @@ export function applyDeterministicRepairs(
       const clause =
         /([.;]\s+)((?:Meanwhile,?\s+)?(?:chop|grate|mince|grind|mill|crush|pulveri[sz]e)\s+(?:the\s+)?(?:reserved\s+|remaining\s+)?[^.;]+?(?:while\s+[^.;]+?simmer[^.;]*)?)(?=[.;]|$)/i;
       const findPrepIndex = (clauseText: string) => {
+        const genericPrepWords = new Set([
+          "chop",
+          "chops",
+          "chopping",
+          "dice",
+          "dices",
+          "dicing",
+          "mince",
+          "minces",
+          "mincing",
+          "grate",
+          "grates",
+          "grating",
+          "slice",
+          "slices",
+          "slicing",
+          "peel",
+          "peeled",
+          "finely",
+          "thinly",
+          "mixing",
+          "bowl",
+          "speed",
+          "secs",
+          "seconds",
+          "mins",
+          "minutes",
+          "reserved",
+          "remaining",
+        ]);
         const clauseWords = clauseText
           .toLowerCase()
           .replace(/^meanwhile,?\s*/i, "")
           .split(/[^a-z]+/)
-          .filter((word) => word.length >= 4);
+          .filter((word) => word.length >= 4 && !genericPrepWords.has(word));
         return steps.findIndex(
           (candidate, candidateIndex) =>
             candidateIndex < index &&
@@ -4796,6 +5386,11 @@ export function applyDeterministicRepairs(
   steps = repairDoughFermentationOutside(recipe, steps);
   steps = restoreTruncatedStepText(recipe, steps);
   const issues = auditPhysicalPlausibility(recipe, model, steps, options.accessories);
+  for (const issue of usage.issues) {
+    if (!issues.some((item) => item.code === issue.code && item.message === issue.message)) {
+      issues.push(issue);
+    }
+  }
   for (const flag of accessoryResult.flags) {
     if (!issues.some((issue) => issue.code === flag.code && issue.message === flag.message)) {
       issues.push({ code: "accessory_note", severity: flag.severity, message: flag.message });

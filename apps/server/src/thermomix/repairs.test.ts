@@ -3257,3 +3257,97 @@ describe("set_aside_unused warnings and missing source ingredients", () => {
     }
   });
 });
+
+describe("duplicate ingredient adds and chops (dup-adds)", () => {
+  it("flags ambiguous duplicate additions for the reviewer instead of rewriting a shared sentence", () => {
+    const recipe: TestRecipe = {
+      title: "Onion garlic base",
+      servings: 2,
+      ingredients: [ing(1, "", "onion"), ing(2, "clove", "garlic")],
+      steps: ["Place the onion and garlic in the bowl.", "Add the onion and garlic and sauté."],
+    };
+    const steps = [
+      step(0, "Place the onion and garlic in the mixing bowl and chop 5 sec/speed 5.", {
+        techniqueId: "chop_coarse",
+        timeSec: 5,
+        speed: "5",
+        reverse: false,
+        ingredientRefs: [0, 1],
+      }),
+      step(1, "Add the onion and garlic and sauté for 5 min/120 °C/reverse/speed 1.", {
+        techniqueId: "saute",
+        timeSec: 300,
+        temperature: 120,
+        speed: "1",
+        reverse: true,
+        ingredientRefs: [0, 1],
+      }),
+    ];
+    const result = applyDeterministicRepairs("TM6", recipe, steps);
+    assert.match(result.steps[1]!.text ?? "", /^Add the onion and garlic/);
+    assert.equal(
+      result.issues.some(
+        (issue) =>
+          issue.code === "reviewer_check" &&
+          /Check duplicate addition of “onion”/.test(issue.message)
+      ),
+      true
+    );
+  });
+
+  it("repairs a duplicate chop and a missing place in the garlic/onion setup", () => {
+    const recipe: TestRecipe = {
+      title: "Tomato soup",
+      servings: 2,
+      ingredients: [ing(50, "g", "garlic"), ing(300, "g", "onions")],
+      steps: ["Chop the garlic and dice the onions."],
+    };
+    const steps = [
+      step(
+        0,
+        "Place 50 g peeled garlic in the mixing bowl and chop 3 sec/speed 7, then set aside. Chop the onions 5 sec/speed 7.",
+        {
+          techniqueId: "chop_fine",
+          timeSec: 3,
+          speed: "7",
+          reverse: false,
+          reordered: true,
+          ingredientRefs: [0, 1],
+        }
+      ),
+      step(1, "Place 300 g peeled onions in the mixing bowl and chop 5 sec/speed 5.", {
+        techniqueId: "chop_coarse",
+        timeSec: 5,
+        speed: "5",
+        reverse: false,
+        ingredientRefs: [1],
+      }),
+    ];
+    const repaired = applyDeterministicRepairs("TM6", recipe, steps);
+    assert.doesNotMatch(repaired.steps[0]!.text ?? "", /onion/i);
+    assert.match(repaired.steps[0]!.text ?? "", /set aside/i);
+    assert.match(
+      repaired.steps[1]!.text ?? "",
+      /Place 300 g peeled onions in the mixing bowl and chop 5 sec\/speed 5/
+    );
+
+    const missing = applyDeterministicRepairs("TM6", recipe, [
+      step(
+        0,
+        "Place 50 g garlic in the mixing bowl and chop 3 sec/speed 7, then set aside. Chop the onions 5 sec/speed 7.",
+        {
+          techniqueId: "chop_fine",
+          timeSec: 3,
+          speed: "7",
+          reverse: false,
+          reordered: true,
+          ingredientRefs: [0, 1],
+        }
+      ),
+    ]);
+    assert.match(
+      missing.steps[0]!.text ?? "",
+      /Place the onions in the mixing bowl, then chop the onions/i
+    );
+  });
+});

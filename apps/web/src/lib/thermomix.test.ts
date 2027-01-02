@@ -337,6 +337,11 @@ describe("thermomix client", () => {
               severity: "warning",
               message: "Estimated volume exceeds the bowl capacity.",
             },
+            {
+              code: "reviewer_check",
+              severity: "info",
+              message: "Check duplicate addition of onion.",
+            },
           ],
         },
       })
@@ -349,7 +354,7 @@ describe("thermomix client", () => {
       html,
       /tm-flag-label">Warning: <\/strong>Estimated volume exceeds the bowl capacity\./
     );
-    assert.doesNotMatch(html, /Reviewed|Undo|reviewer/i);
+    assert.doesNotMatch(html, /Reviewed|Undo|Check duplicate addition/i);
   });
 
   it("shows prep and combined badges with a readable original step reference", () => {

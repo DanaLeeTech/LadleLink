@@ -158,11 +158,13 @@ describe("Thermomix conversion prompt", () => {
     assert.match(tm6.user, /Chop onion 3–5 sec\/speed 5/);
     assert.match(tm6.user, /Mash 20 s\/speed 3/);
     assert.match(tm6.user, /Pesto/);
-    assert.equal(PROMPT_VERSION, "2026-12-30.3");
+    assert.equal(PROMPT_VERSION, "2027-01-02.1");
     assert.match(
       tm6.system,
       /Separate aromatic stages: when the recipe adds garlic .* only after the onions have softened/
     );
+    assert.match(tm6.system, /Track bowl contents across converted steps/);
+    assert.match(tm6.system, /Each step's settings must match the action its text describes/);
     assert.match(tm6.system, /subSteps/);
     assert.match(tm6.user, /"subSteps"/);
     assert.match(tm6.user, /## Examples/);
@@ -2921,7 +2923,16 @@ describe("Thermomix battery 12 fixes", () => {
     timeSec: options.timeSec ?? null,
     ingredientRefs: [],
     note: options.note ?? "",
-    ...(options.subSteps ? { subSteps: options.subSteps } : {}),
+    ...(options.subSteps
+      ? {
+          subSteps: options.subSteps.map((sub) => ({
+            techniqueId: sub.techniqueId,
+            text: sub.text,
+            timeSec: sub.timeSec ?? null,
+            note: sub.note ?? "",
+          })),
+        }
+      : {}),
   });
   async function run(
     recipeInput: ConvertibleRecipe,
@@ -6809,5 +6820,265 @@ describe("TM7 timer and mode temperatures", () => {
       buildTechniqueLibrary()
     );
     assert.equal(fermentHigh[0]!.temperature, 70);
+  });
+});
+
+describe("Thermomix duplicate ingredient adds and chops (dup-adds)", () => {
+  const ingredient = (name: string, quantity = 1, unit = "") => ({ quantity, unit, name });
+  const ai = (
+    stepIndex: number,
+    text: string,
+    techniqueId: string | null,
+    options: {
+      timeSec?: number | null;
+      note?: string;
+      ingredientRefs?: number[];
+      sourceStepIndexes?: number[];
+      reordered?: boolean;
+      subSteps?: Array<{
+        techniqueId: string;
+        text: string;
+        timeSec?: number | null;
+        note?: string;
+      }>;
+    } = {}
+  ): AiStepOutput => ({
+    stepIndex,
+    text,
+    techniqueId,
+    timeSec: options.timeSec ?? null,
+    ingredientRefs: options.ingredientRefs ?? [],
+    note: options.note ?? "",
+    ...(options.subSteps
+      ? {
+          subSteps: options.subSteps.map((sub) => ({
+            techniqueId: sub.techniqueId,
+            text: sub.text,
+            timeSec: sub.timeSec ?? null,
+            note: sub.note ?? "",
+          })),
+        }
+      : {}),
+    ...(options.sourceStepIndexes !== undefined
+      ? { sourceStepIndexes: options.sourceStepIndexes }
+      : {}),
+    ...(options.reordered !== undefined ? { reordered: options.reordered } : {}),
+  });
+  async function run(recipeInput: ConvertibleRecipe, aiSteps: AiStepOutput[]) {
+    return convertRecipe({
+      recipe: recipeInput,
+      model: "TM6",
+      settings: { ...DEFAULT_THERMOMIX_SETTINGS },
+      apiKey: "key",
+      fetchImpl: sequenceFetch([completion(JSON.stringify({ steps: aiSteps }))]).fetchImpl,
+    });
+  }
+  const tomatoSoupRecipe: ConvertibleRecipe = {
+    title: "Tomato Soup",
+    servings: 4,
+    ingredients: [
+      ingredient("garlic", 50, "g"),
+      ingredient("onions", 300, "g"),
+      ingredient("oil", 1, "tbsp"),
+    ],
+    steps: [
+      "Prepare the vegetables. Peel and finely chop the garlic, and dice the onions.",
+      "Soften the onion and garlic. Heat the oil, add the onions and cook until soft, then add the garlic and cook briefly without browning.",
+    ],
+  };
+
+  it("drops the duplicate onion chop from the garlic prep step (Dana's Tomato Soup bug)", async () => {
+    const result = await run(tomatoSoupRecipe, [
+      ai(
+        0,
+        "Place 50 g peeled garlic in the mixing bowl and chop 10 sec/speed 7, then set aside. Chop the onions 5 sec/speed 7.",
+        "chop_coarse",
+        {
+          ingredientRefs: [0, 1],
+          sourceStepIndexes: [0],
+          reordered: true,
+        }
+      ),
+      ai(
+        1,
+        "Place 300 g peeled onions in the mixing bowl and chop 5 sec/speed 1. Add 15–30 ml oil and sauté 8 min/120 °C/reverse/speed 1 until soft and translucent. Add the reserved chopped garlic and cook 1 min/120 °C/reverse/speed 1 without browning.",
+        "saute",
+        {
+          ingredientRefs: [1, 2, 0],
+          sourceStepIndexes: [1],
+          subSteps: [
+            {
+              techniqueId: "chop_coarse",
+              text: "Chop 300 g onions 5 sec/speed 1.",
+            },
+          ],
+        }
+      ),
+    ]);
+    assert.equal(result.steps.length, 2);
+    const prep = result.steps[0]!;
+    const onionStep = result.steps[1]!;
+    assert.match(prep.text ?? "", /Place 50 g peeled garlic .* then set aside\.?$/i);
+    assert.doesNotMatch(prep.text ?? "", /onion/i);
+    assert.match(
+      onionStep.text ?? "",
+      /Place 300 g peeled onions in the mixing bowl and chop 5 sec/i
+    );
+    assert.match(onionStep.text ?? "", /Add the reserved chopped garlic/);
+    assert.equal((onionStep.text ?? "").match(/\bchop\b/gi)?.length ?? 0, 1);
+    assert.equal(
+      onionStep.subSteps?.some(
+        (sub) =>
+          sub.techniqueId === "chop_coarse" &&
+          /Chop 300 g onions 5 sec\/speed 5/i.test(sub.text ?? "")
+      ),
+      true
+    );
+    assert.equal(
+      [...(prep.flags ?? []), ...(onionStep.flags ?? [])].some(
+        (flag) => flag.code === "reviewer_check"
+      ),
+      false
+    );
+    assert.equal(
+      prep.flags?.some(
+        (flag) =>
+          flag.code === "post_process_fix" && /duplicate chop of “onions”/i.test(flag.message)
+      ),
+      true
+    );
+  });
+
+  it("keeps a genuine set-aside garlic re-add as reserved", async () => {
+    const result = await run(tomatoSoupRecipe, [
+      ai(
+        0,
+        "Place 50 g peeled garlic in the mixing bowl and chop 3 sec/speed 7, then set aside.",
+        "chop_fine",
+        { ingredientRefs: [0], sourceStepIndexes: [0], reordered: true }
+      ),
+      ai(
+        1,
+        "Place 300 g peeled onions in the mixing bowl and chop 5 sec/speed 5. Add 15–30 ml oil and sauté 8 min/120 °C/reverse/speed 1 until soft and translucent. Add the reserved chopped garlic and cook 1 min/120 °C/reverse/speed 1 without browning.",
+        "saute",
+        {
+          ingredientRefs: [1, 2, 0],
+          sourceStepIndexes: [1],
+          subSteps: [{ techniqueId: "chop_coarse", text: "Chop 300 g onions 5 sec/speed 5." }],
+        }
+      ),
+    ]);
+    assert.equal(result.steps.length, 2);
+    assert.match(result.steps[0]!.text ?? "", /set aside/i);
+    assert.match(result.steps[1]!.text ?? "", /Add the reserved chopped garlic/);
+    assert.equal(
+      result.flags.some(
+        (flag) =>
+          flag.code === "reviewer_check" ||
+          /duplicate (?:chop|addition)|missing placement/i.test(flag.message)
+      ),
+      false
+    );
+  });
+
+  it("keeps legitimate batch adding with half and remaining", async () => {
+    const recipe: ConvertibleRecipe = {
+      title: "Spinach pan",
+      servings: 2,
+      ingredients: [ingredient("spinach", 200, "g"), ingredient("oil", 1, "tbsp")],
+      steps: [
+        "Add half the spinach and sauté for 2 minutes.",
+        "Add the remaining spinach and sauté for 2 minutes.",
+      ],
+    };
+    const result = await run(recipe, [
+      ai(0, "Add 100 g spinach and sauté for 2 min/120 °C/reverse/speed 1.", "saute", {
+        timeSec: 120,
+        ingredientRefs: [0],
+        sourceStepIndexes: [0],
+      }),
+      ai(
+        1,
+        "Add the remaining 100 g spinach and sauté for 2 min/120 °C/reverse/speed 1.",
+        "saute",
+        {
+          timeSec: 120,
+          ingredientRefs: [0],
+          sourceStepIndexes: [1],
+        }
+      ),
+    ]);
+    assert.equal(result.steps.length, 2);
+    assert.match(result.steps[0]!.text ?? "", /spinach/i);
+    assert.match(result.steps[1]!.text ?? "", /remaining 100 g spinach/i);
+    assert.equal(
+      result.flags.some(
+        (flag) =>
+          flag.code === "reviewer_check" ||
+          /duplicate (?:chop|addition)|missing placement/i.test(flag.message)
+      ),
+      false
+    );
+  });
+
+  it("removes a duplicate explicit addition and keeps the following stir", async () => {
+    const recipe: ConvertibleRecipe = {
+      title: "Wilted spinach",
+      servings: 2,
+      ingredients: [ingredient("spinach", 200, "g")],
+      steps: ["Place the spinach in the bowl.", "Stir the spinach."],
+    };
+    const result = await run(recipe, [
+      ai(0, "Place 100 g spinach in the mixing bowl.", "mix_combine", {
+        ingredientRefs: [0],
+        sourceStepIndexes: [0],
+      }),
+      ai(1, "Add 100 g spinach and stir for 20 sec/speed 3.", "mix_combine", {
+        ingredientRefs: [0],
+        sourceStepIndexes: [1],
+      }),
+    ]);
+    assert.match(result.steps[0]!.text ?? "", /Place 100 g spinach/);
+    assert.doesNotMatch(result.steps[1]!.text ?? "", /Add 100 g spinach/i);
+    assert.match(result.steps[1]!.text ?? "", /Stir for 20 sec\/speed 3/i);
+    assert.equal(
+      result.steps[1]!.flags?.some(
+        (flag) =>
+          flag.code === "post_process_fix" && /duplicate addition of “spinach”/i.test(flag.message)
+      ),
+      true
+    );
+  });
+
+  it("adds the missing placement when an onion is sautéed without being added", async () => {
+    const recipe: ConvertibleRecipe = {
+      title: "Onion base",
+      servings: 2,
+      ingredients: [ingredient("onions", 300, "g"), ingredient("oil", 1, "tbsp")],
+      steps: ["Add the oil and sauté the onions for 5 minutes."],
+    };
+    const result = await run(recipe, [
+      ai(
+        0,
+        "Add 15–30 ml oil to the mixing bowl and sauté 300 g onions for 5 min/120 °C/reverse/speed 1.",
+        "saute",
+        {
+          timeSec: 300,
+          ingredientRefs: [1, 0],
+          sourceStepIndexes: [0],
+        }
+      ),
+    ]);
+    assert.match(
+      result.steps[0]!.text ?? "",
+      /Place 300 g onions in the mixing bowl, then add 15–30 ml oil .*sauté 300 g onions/i
+    );
+    assert.equal(
+      result.steps[0]!.flags?.some(
+        (flag) =>
+          flag.code === "post_process_fix" && /missing placement for “onions”/i.test(flag.message)
+      ),
+      true
+    );
   });
 });

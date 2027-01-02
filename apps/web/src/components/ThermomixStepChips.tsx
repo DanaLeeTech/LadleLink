@@ -18,10 +18,11 @@ export function formatThermomixDuration(timeSec: number): string {
 }
 
 export function ThermomixFlags({ flags }: { flags: ThermomixFlag[] }) {
-  if (!flags.length) return null;
+  const visible = flags.filter((flag) => flag.code !== "reviewer_check");
+  if (!visible.length) return null;
   return (
     <ul className="tm-flags" aria-label="Thermomix warnings">
-      {flags.map((flag, index) => {
+      {visible.map((flag, index) => {
         const label =
           flag.severity === "warning" ? "Warning" : flag.severity === "error" ? "Error" : null;
         return (
@@ -82,7 +83,9 @@ function SubStepItem({
 }) {
   const chips = chipsForSetting(subStep);
   const extraFlags = (subStep.flags ?? []).filter(
-    (flag) => !parentFlags.some((item) => item.code === flag.code && item.message === flag.message)
+    (flag) =>
+      flag.code !== "reviewer_check" &&
+      !parentFlags.some((item) => item.code === flag.code && item.message === flag.message)
   );
   if (!chips.length && !extraFlags.length && !subStep.text) return null;
   return (
@@ -195,7 +198,7 @@ export function ThermomixStepChips({
   /** Reader-only renderer for sub-step text (inline unit dropdowns); editor leaves it plain. */
   renderSubStepText?: (text: string, index: number) => ReactNode;
 }) {
-  const flags = setting.flags ?? [];
+  const flags = (setting.flags ?? []).filter((flag) => flag.code !== "reviewer_check");
   const chips = chipsForSetting(setting);
   const subSteps = setting.subSteps ?? [];
   if (!chips.length && !flags.length && !subSteps.length) return null;

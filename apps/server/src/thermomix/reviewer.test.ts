@@ -113,7 +113,7 @@ describe("Thermomix optional reviewer model", () => {
   it("is off by default and shares the selected provider and main key", () => {
     assert.equal(DEFAULT_THERMOMIX_SETTINGS.reviewer.enabled, false);
     assert.equal("useMainKey" in DEFAULT_THERMOMIX_SETTINGS.reviewer, false);
-    assert.equal(REVIEWER_PROMPT_VERSION, "2026-12-30.3");
+    assert.equal(REVIEWER_PROMPT_VERSION, "2027-01-02.1");
   });
 
   it("applies valid reviewer corrections and stores draft values and reasons", async () => {
@@ -1637,7 +1637,7 @@ describe("Thermomix reviewer battery 6 guardrails", () => {
     assert.equal(result.steps[0]!.temperature, 110);
     assert.deepEqual(result.reviewer.changes, []);
     const prompt = (calls[1]!.body.messages as Array<{ content: string }>)[0]!.content;
-    assert.equal(REVIEWER_PROMPT_VERSION, "2026-12-30.3");
+    assert.equal(REVIEWER_PROMPT_VERSION, "2027-01-02.1");
     assert.match(
       prompt,
       /Keep a genuine garlic set-aside when the recipe adds garlic .* only after the onions have softened/
