@@ -2674,21 +2674,6 @@ textarea::placeholder {
   border-top: 1px solid var(--line);
 }
 
-.tm-reviewer-key-choice {
-  display: grid;
-  gap: 0.15rem;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-}
-
-.tm-reviewer-key-choice legend {
-  margin-bottom: 0.2rem;
-  padding: 0;
-}
-
-.tm-reviewer-key-choice label,
 .tm-accessory-toggle {
   display: flex;
   align-items: flex-start;
@@ -2701,7 +2686,6 @@ textarea::placeholder {
   line-height: 1.35;
 }
 
-.tm-reviewer-key-choice input[type="radio"],
 .tm-accessory-toggle input[type="checkbox"],
 .field label > input[type="radio"],
 .field label > input[type="checkbox"] {
@@ -3477,13 +3461,24 @@ html {
 .settings-page .tm-model-finder {
   display: grid;
   gap: 0.4rem;
-  justify-items: start;
+  justify-items: stretch;
   padding: 0.55rem 0.7rem;
   border: 1px dashed var(--control-border);
   border-radius: var(--radius-sm);
 }
 .settings-page .tm-model-finder .tm-settings-heading {
   font-size: 1rem;
+}
+.tm-finder-panel[hidden] {
+  display: none;
+}
+.tm-finder-panel {
+  display: grid;
+  gap: 0.4rem;
+  justify-items: start;
+}
+.tm-finder-last-run {
+  margin: 0;
 }
 .settings-page .tm-save-row {
   display: flex;

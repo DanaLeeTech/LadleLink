@@ -105,15 +105,14 @@ const reviewerSettings = (
     provider: "openai",
     model: "review-model",
     baseUrl: "",
-    useMainKey: true,
     ...overrides,
   },
 });
 
 describe("Thermomix optional reviewer model", () => {
-  it("is off by default and has its own provider/model/key settings shape", () => {
+  it("is off by default and shares the selected provider and main key", () => {
     assert.equal(DEFAULT_THERMOMIX_SETTINGS.reviewer.enabled, false);
-    assert.equal(DEFAULT_THERMOMIX_SETTINGS.reviewer.useMainKey, true);
+    assert.equal("useMainKey" in DEFAULT_THERMOMIX_SETTINGS.reviewer, false);
     assert.equal(REVIEWER_PROMPT_VERSION, "2026-12-30.3");
   });
 
@@ -266,13 +265,13 @@ describe("Thermomix optional reviewer model", () => {
     assert.deepEqual(result.reviewer.changes, []);
   });
 
-  it("skips the reviewer with a non-blocking note when its key is missing", async () => {
+  it("skips the reviewer with a non-blocking note when no main key is available", async () => {
     const { fetchImpl, calls } = queueFetch([completion(JSON.stringify({ steps: mainSteps }))]);
     const result = await convertRecipe({
       recipe,
       model: "TM6",
-      settings: reviewerSettings({ useMainKey: false }),
-      apiKey: "main-key",
+      settings: reviewerSettings(),
+      apiKey: "",
       fetchImpl,
     });
     assert.equal(calls.length, 1);
@@ -280,32 +279,29 @@ describe("Thermomix optional reviewer model", () => {
     assert.match(result.reviewer.message ?? "", /no API key is saved/i);
     assert.equal(result.steps[0]!.techniqueId, "saute");
     assert.deepEqual(result.reviewer.changes, []);
-    assert.equal(JSON.stringify(result).includes("main-key"), false);
   });
 
-  it("uses the reviewer's own key and provider when selected, never echoing keys", async () => {
+  it("always uses the main key for the reviewer and ignores an old useMainKey flag", async () => {
     const { fetchImpl, calls } = queueFetch([
       completion(JSON.stringify({ steps: mainSteps })),
       completion(JSON.stringify({ corrections: [] })),
     ]);
+    const legacySettings = reviewerSettings({
+      model: "own-model",
+    }) as ThermomixSettings & { reviewer: { useMainKey?: boolean } };
+    legacySettings.reviewer.useMainKey = false;
     const result = await convertRecipe({
       recipe,
       model: "TM6",
-      settings: reviewerSettings({
-        useMainKey: false,
-        provider: "openai",
-        model: "own-model",
-      }),
+      settings: legacySettings,
       apiKey: "main-secret-key",
-      reviewerApiKey: "own-reviewer-key",
       fetchImpl,
     });
     assert.equal(calls.length, 2);
     assert.equal(calls[0]!.headers.get("authorization"), "Bearer main-secret-key");
-    assert.equal(calls[1]!.headers.get("authorization"), "Bearer own-reviewer-key");
+    assert.equal(calls[1]!.headers.get("authorization"), "Bearer main-secret-key");
     assert.equal(calls[1]!.body.model, "own-model");
     assert.equal(result.reviewer.status, "applied");
-    assert.equal(JSON.stringify(result).includes("own-reviewer-key"), false);
     assert.equal(JSON.stringify(result).includes("main-secret-key"), false);
   });
 
@@ -1302,9 +1298,8 @@ describe("Thermomix optional reviewer model", () => {
         const result = await convertRecipe({
           recipe,
           model: "TM6",
-          settings: reviewerSettings({ useMainKey: false }),
+          settings: reviewerSettings(),
           apiKey: "main-secret-key-1234",
-          reviewerApiKey: "reviewer-secret-key-5678",
           fetchImpl,
         });
         assert.equal(calls.length, 2);
@@ -1315,7 +1310,6 @@ describe("Thermomix optional reviewer model", () => {
         );
         assert.deepEqual(result.reviewer.changes, []);
         assert.deepEqual(result.steps, draft.steps);
-        assert.equal(JSON.stringify(result).includes("reviewer-secret-key-5678"), false);
         assert.equal(JSON.stringify(result).includes("main-secret-key-1234"), false);
       }
 
@@ -1327,9 +1321,8 @@ describe("Thermomix optional reviewer model", () => {
       const schemaResult = await convertRecipe({
         recipe,
         model: "TM6",
-        settings: reviewerSettings({ useMainKey: false }),
+        settings: reviewerSettings(),
         apiKey: "main-secret-key-1234",
-        reviewerApiKey: "reviewer-secret-key-5678",
         fetchImpl: invalidSchema.fetchImpl,
       });
       assert.equal(invalidSchema.calls.length, 3);
@@ -1337,7 +1330,7 @@ describe("Thermomix optional reviewer model", () => {
       assert.match(schemaResult.reviewer.message ?? "", /invalid reply/i);
       assert.deepEqual(schemaResult.reviewer.changes, []);
       assert.deepEqual(schemaResult.steps, draft.steps);
-      assert.equal(JSON.stringify(schemaResult).includes("reviewer-secret-key-5678"), false);
+      assert.equal(JSON.stringify(schemaResult).includes("main-secret-key-1234"), false);
 
       const timeout = captureFetch((_call, index) => {
         if (index === 0) return completion(JSON.stringify({ steps: mainSteps }));
@@ -1346,15 +1339,13 @@ describe("Thermomix optional reviewer model", () => {
       const timeoutResult = await convertRecipe({
         recipe,
         model: "TM6",
-        settings: reviewerSettings({ useMainKey: false }),
+        settings: reviewerSettings(),
         apiKey: "main-secret-key-1234",
-        reviewerApiKey: "reviewer-secret-key-5678",
         fetchImpl: timeout.fetchImpl,
       });
       assert.equal(timeoutResult.reviewer.status, "failed");
       assert.deepEqual(timeoutResult.reviewer.changes, []);
       assert.deepEqual(timeoutResult.steps, draft.steps);
-      assert.equal(logs.join("\n").includes("reviewer-secret-key-5678"), false);
       assert.equal(logs.join("\n").includes("main-secret-key-1234"), false);
     } finally {
       console.warn = originalWarn;
@@ -1373,7 +1364,6 @@ describe("Thermomix reviewer safety net after battery 5", () => {
       provider: "openai",
       model: "gpt-4o-mini",
       baseUrl: "",
-      useMainKey: true,
     },
   };
 

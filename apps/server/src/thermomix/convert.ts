@@ -4625,8 +4625,6 @@ export interface ConvertRecipeOptions {
   model: ThermomixModel;
   settings: ThermomixSettings;
   apiKey: string;
-  /** Reviewer's own saved key when the reviewer does not reuse the main key. */
-  reviewerApiKey?: string | null;
   fetchImpl?: AiFetch;
   fallbackState?: Set<string>;
   library?: TechniqueLibrary;
@@ -4703,15 +4701,12 @@ export async function convertRecipe(
       let finalSteps = draftSteps;
       let reviewer: ThermomixReviewerOutcome = { status: "off", changes: [] };
       if (settings.reviewer.enabled) {
-        const reviewerKey = settings.reviewer.useMainKey
-          ? apiKey
-          : (options.reviewerApiKey ?? null);
         const reviewed = await runReviewer({
           recipe,
           model,
           steps: draftSteps,
           reviewer: settings.reviewer,
-          apiKey: reviewerKey,
+          apiKey,
           library,
           fetchImpl,
           fallbackState: fallback,

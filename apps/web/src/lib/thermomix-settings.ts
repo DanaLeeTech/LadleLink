@@ -65,7 +65,6 @@ function parseReviewerSettings(value: unknown): ThermomixReviewerSettings {
     !isThermomixProvider(raw.provider) ||
     typeof raw.model !== "string" ||
     !raw.model.trim() ||
-    typeof raw.useMainKey !== "boolean" ||
     (raw.baseUrl !== undefined && typeof raw.baseUrl !== "string")
   ) {
     throw new Error("The Thermomix settings could not be read.");
@@ -75,7 +74,6 @@ function parseReviewerSettings(value: unknown): ThermomixReviewerSettings {
     provider: raw.provider,
     model: raw.model,
     baseUrl: typeof raw.baseUrl === "string" ? raw.baseUrl : "",
-    useMainKey: raw.useMainKey,
   };
 }
 
@@ -145,9 +143,7 @@ function parseSettingsResponse(value: unknown): ThermomixSettingsResponse {
     accessories: parseAccessories(data.accessories, data.defaultModel),
     aiApiKey: parseSecretState(data.aiApiKey),
     cookidooPassword: parseSecretState(data.cookidooPassword),
-    reviewerApiKey: parseSecretState(data.reviewerApiKey),
     aiProviderKeys: parseProviderKeyStates(data.aiProviderKeys),
-    reviewerProviderKeys: parseProviderKeyStates(data.reviewerProviderKeys),
   };
 }
 
@@ -159,14 +155,11 @@ export function providerKeyStatusText(
   return state.last4 ? `Key saved ••••${state.last4}` : "Key saved";
 }
 
-export function savedProviderKeysSummary(
-  keys: ThermomixProviderKeyStates,
-  prefix = "Keys saved for"
-): string {
+export function savedProviderKeysSummary(keys: ThermomixProviderKeyStates): string {
   const labels = THERMOMIX_PROVIDERS.filter((provider) => keys[provider]?.saved).map(
     (provider) => THERMOMIX_PROVIDER_LABELS[provider]
   );
-  return `${prefix}: ${labels.length ? labels.join(", ") : "none"}`;
+  return `Keys saved for: ${labels.length ? labels.join(", ") : "none"}`;
 }
 
 export async function fetchThermomixSettings(): Promise<ThermomixSettingsResponse> {
@@ -184,7 +177,7 @@ export async function saveThermomixSettings(
   );
 }
 
-export type ThermomixSecretKind = "ai-key" | "cookidoo-password" | "reviewer-api-key";
+export type ThermomixSecretKind = "ai-key" | "cookidoo-password";
 
 function secretPath(kind: ThermomixSecretKind, provider?: ThermomixProvider): string {
   const base = `/api/thermomix/secrets/${kind}`;
@@ -266,7 +259,6 @@ export async function testThermomixReviewerAi(
             provider: overrides.provider,
             model: overrides.model,
             baseUrl: overrides.baseUrl ?? "",
-            useMainKey: overrides.useMainKey,
           },
         }
       : undefined

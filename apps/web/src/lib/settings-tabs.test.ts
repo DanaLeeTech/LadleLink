@@ -140,14 +140,13 @@ describe("settings tabs", () => {
     assert.match(general, /Demo data/);
     assert.match(general, /Server password/);
     assert.match(thermomix, /hidden=\{activeTab !== "thermomix"\}/);
-    assert.match(thermomix, /<ThermomixSettingsSection \/>/);
+    assert.match(thermomix, /<ThermomixSettingsSection active=\{activeTab === "thermomix"\} \/>/);
     assert.match(backup, /hidden=\{activeTab !== "backup"\}/);
     assert.match(backup, /Back up and restore/);
     assert.match(backup, /Export all recipes/);
     assert.match(devices, /hidden=\{activeTab !== "devices"\}/);
     assert.match(devices, /<ConnectPhoneSection \/>/);
     assert.doesNotMatch(devices, /<ThermomixSettingsSection|<ConnectPhoneSection \/>[\s\S]*<[A-Z]/);
-    assert.doesNotMatch(source, /activeTab === /);
     assert.match(source, /const showDevices = !native && !__DEMO_MODE__ && !demo;/);
     assert.match(source, /if \(tab\.id === "thermomix"\) return showThermomix;/);
     assert.match(source, /if \(tab\.id === "devices"\) return showDevices;/);

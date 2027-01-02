@@ -156,8 +156,6 @@ describe("Thermomix settings routes", () => {
       assert.deepEqual(settings.aiApiKey, { saved: false });
       assert.deepEqual(settings.aiProviderKeys, {});
       assert.deepEqual(settings.cookidooPassword, { saved: false });
-      assert.deepEqual(settings.reviewerApiKey, { saved: false });
-      assert.deepEqual(settings.reviewerProviderKeys, {});
       assert.deepEqual(settings.reviewer, DEFAULT_THERMOMIX_SETTINGS.reviewer);
       assert.equal(settings.reviewer.enabled, false);
       assert.deepEqual(
@@ -178,8 +176,6 @@ describe("Thermomix settings routes", () => {
           aiApiKey: { saved: false },
           aiProviderKeys: {},
           cookidooPassword: { saved: false },
-          reviewerApiKey: { saved: false },
-          reviewerProviderKeys: {},
         }
       );
     });

@@ -133,7 +133,6 @@ describe("Thermomix recipe hash and conversion freshness", () => {
       provider: "openai" as const,
       model: "gpt-4o-mini",
       baseUrl: "",
-      useMainKey: true,
     };
     const on = { ...off, enabled: true };
     assert.equal(reviewerCacheKey(off), "");
@@ -146,7 +145,6 @@ describe("Thermomix recipe hash and conversion freshness", () => {
       reviewerCacheKey(on),
       reviewerCacheKey({ ...on, baseUrl: "https://example.test/v1" })
     );
-    assert.notEqual(reviewerCacheKey(on), reviewerCacheKey({ ...on, useMainKey: false }));
     const reviewerVersions = {
       ...versions,
       reviewerKey: reviewerCacheKey(on),

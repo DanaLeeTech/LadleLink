@@ -14,7 +14,6 @@ import { scrubThermomixSecrets } from "./settings.js";
 export type ModelFinderJobRunner = (
   settings: ThermomixSettings,
   apiKey: string,
-  reviewerApiKey: string | null,
   fetchImpl: AiFetch,
   onProgress: (progress: ThermomixModelFinderProgress) => void
 ) => Promise<ThermomixModelFinderResult>;
@@ -23,7 +22,6 @@ export interface ModelFinderJobService {
   start(
     settings: ThermomixSettings,
     apiKey: string,
-    reviewerApiKey: string | null,
     secretsToScrub: string[],
     fetchImpl: AiFetch
   ): { job: ThermomixModelFinderJob; created: boolean };
@@ -64,7 +62,7 @@ export function createModelFinderJobService(
   let current = recoverInterruptedJob(store, store.getThermomixModelFinderJob());
 
   return {
-    start(settings, apiKey, reviewerApiKey, secretsToScrub, fetchImpl) {
+    start(settings, apiKey, secretsToScrub, fetchImpl) {
       if (current?.status === "running") return { job: current, created: false };
       const now = new Date().toISOString();
       const total =
@@ -86,7 +84,7 @@ export function createModelFinderJobService(
       const secrets = secretsToScrub.filter((value) => Boolean(value));
       void Promise.resolve()
         .then(() =>
-          runner(settings, apiKey, reviewerApiKey, fetchImpl, (progress) => {
+          runner(settings, apiKey, fetchImpl, (progress) => {
             if (!current || current.id !== jobId || current.status !== "running") return;
             current = { ...current, progress, updatedAt: new Date().toISOString() };
             store.setThermomixModelFinderJob(current);

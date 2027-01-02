@@ -41,6 +41,15 @@ import {
   testThermomixReviewerAi,
 } from "../lib/thermomix-settings";
 import { useJobsState, useJobsStore } from "../lib/jobs-context";
+import {
+  finderDisplayedLastCompleted,
+  finderJobCompletedAt,
+  formatFinderLastRun,
+  readFinderLastCompleted,
+  readFinderSeen,
+  recordFinderLastCompleted,
+  recordFinderSeen,
+} from "../lib/model-finder-settings";
 
 /** WAN-51: the reviewer always uses the converter's provider and base URL. */
 function withSharedProvider(settings: ThermomixSettings): ThermomixSettings {
@@ -68,7 +77,7 @@ interface SecretControlsProps {
   onRemove: () => Promise<void>;
 }
 
-type TmNoticeSource = "load" | "save" | "aikey" | "reviewer" | "cookidoo";
+type TmNoticeSource = "load" | "save" | "aikey" | "cookidoo";
 
 interface ProviderKeyControlsProps {
   idPrefix: string;
@@ -262,12 +271,16 @@ function SecretControls({ idPrefix, label, state, busy, onSave, onRemove }: Secr
   );
 }
 
-export function ThermomixSettingsSection() {
+export function ThermomixSettingsSection({ active = true }: { active?: boolean } = {}) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [settings, setSettings] = useState<ThermomixSettings | null>(null);
   const [aiKeys, setAiKeys] = useState<ThermomixProviderKeyStates>({});
-  const [reviewerKeys, setReviewerKeys] = useState<ThermomixProviderKeyStates>({});
+  const [finderExpanded, setFinderExpanded] = useState(() => !readFinderSeen());
+  const finderSeenRef = useRef(readFinderSeen());
+  const [finderLastCompleted, setFinderLastCompleted] = useState<string | null>(() =>
+    readFinderLastCompleted()
+  );
   const [cookidooPassword, setCookidooPassword] = useState<ThermomixSecretState>({
     saved: false,
   });
@@ -339,16 +352,12 @@ export function ThermomixSettingsSection() {
           aiApiKey: _aiApiKey,
           aiProviderKeys,
           cookidooPassword: password,
-          reviewerApiKey: _reviewerApiKey,
-          reviewerProviderKeys,
           ...nonSecret
         } = response;
         void _aiApiKey;
-        void _reviewerApiKey;
         setSettings(nonSecret);
         setAiKeys(aiProviderKeys);
         setCookidooPassword(password);
-        setReviewerKeys(reviewerProviderKeys);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Could not load Thermomix settings.", "load");
       } finally {
@@ -365,6 +374,18 @@ export function ThermomixSettingsSection() {
       ).length
     : 0;
   const enabled = settings?.enabled === true;
+  useEffect(() => {
+    if (!active || !enabled || finderSeenRef.current) return;
+    finderSeenRef.current = true;
+    recordFinderSeen();
+  }, [active, enabled]);
+  const finderCompletedAt = finderJobCompletedAt(finderJob);
+  useEffect(() => {
+    if (!finderCompletedAt) return;
+    recordFinderLastCompleted(finderCompletedAt);
+    setFinderLastCompleted(finderCompletedAt);
+  }, [finderCompletedAt]);
+  const finderLastRun = finderDisplayedLastCompleted(finderLastCompleted, finderJob);
   useEffect(() => {
     if (!enabled) {
       setProfiles(null);
@@ -446,16 +467,12 @@ export function ThermomixSettingsSection() {
         aiApiKey: _aiApiKey,
         aiProviderKeys,
         cookidooPassword: password,
-        reviewerApiKey: _reviewerApiKey,
-        reviewerProviderKeys,
         ...nonSecret
       } = response;
       void _aiApiKey;
-      void _reviewerApiKey;
       setSettings(nonSecret);
       setAiKeys(aiProviderKeys);
       setCookidooPassword(password);
-      setReviewerKeys(reviewerProviderKeys);
       setMessage("Thermomix settings saved.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Save failed");
@@ -579,40 +596,6 @@ export function ThermomixSettingsSection() {
     }
   }
 
-  async function onSaveReviewerAiKey(provider: ThermomixProvider, value: string) {
-    noticeSource.current = "reviewer";
-    setBusy(true);
-    setMessage(null);
-    setError(null);
-    try {
-      const state = await saveThermomixSecret("reviewer-api-key", value, provider);
-      setReviewerKeys((current) => updateProviderKeyState(current, provider, state));
-      setReviewerTestResult(null);
-      setMessage(`${THERMOMIX_PROVIDER_LABELS[provider]} reviewer AI API key saved.`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save the reviewer AI API key.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function onRemoveReviewerAiKey(provider: ThermomixProvider) {
-    noticeSource.current = "reviewer";
-    setBusy(true);
-    setMessage(null);
-    setError(null);
-    try {
-      const state = await removeThermomixSecret("reviewer-api-key", provider);
-      setReviewerKeys((current) => updateProviderKeyState(current, provider, state));
-      setReviewerTestResult(null);
-      setMessage(`${THERMOMIX_PROVIDER_LABELS[provider]} reviewer AI API key removed.`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not remove the reviewer AI API key.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function onTestReviewer() {
     if (!settings) return;
     const { provider, model } = settings.reviewer;
@@ -651,16 +634,12 @@ export function ThermomixSettingsSection() {
           aiApiKey: _aiApiKey,
           aiProviderKeys,
           cookidooPassword: password,
-          reviewerApiKey: _reviewerApiKey,
-          reviewerProviderKeys,
           ...nonSecret
         } = response;
         void _aiApiKey;
-        void _reviewerApiKey;
         setSettings(nonSecret);
         setAiKeys(aiProviderKeys);
         setCookidooPassword(password);
-        setReviewerKeys(reviewerProviderKeys);
       } catch (err) {
         setCookidooTestResult({
           ok: false,
@@ -941,110 +920,129 @@ export function ThermomixSettingsSection() {
                 )}
 
                 <div className="tm-model-finder">
-                  <h3 className="tm-settings-heading">Find best models</h3>
-                  <p className="hint">
-                    Compares candidate models using the saved key for the selected provider. Nothing
-                    is saved until you press Save.
-                  </p>
                   <button
-                    className="btn"
                     type="button"
-                    disabled={finderBusy || finderRunning}
-                    onClick={() => void onEstimateModels()}
+                    className="tm-collapse-toggle"
+                    id="thermomix-finder-toggle"
+                    aria-expanded={finderExpanded}
+                    aria-controls="thermomix-finder-panel"
+                    onClick={() => setFinderExpanded((open) => !open)}
                   >
-                    {finderRunning ? "Finding best models…" : "Find best models"}
+                    <span className="tm-collapse-chevron" aria-hidden="true">
+                      {finderExpanded ? "▾" : "▸"}
+                    </span>
+                    <span className="tm-settings-heading tm-collapse-label">Find best models</span>
                   </button>
-                  {finderEstimate && (
-                    <div className="tm-model-finder-confirm">
-                      <p>
-                        This runs {finderEstimate.calls} AI calls across{" "}
-                        {finderEstimate.pairs.length} model pairs and {finderEstimate.recipes}{" "}
-                        recipes.
-                        {finderEstimate.estimatedCostUsd !== null
-                          ? ` Estimated cost about $${finderEstimate.estimatedCostUsd.toFixed(4)}.`
-                          : " Cost depends on your provider."}
-                      </p>
-                      <p className="hint tm-model-finder-prices">{THERMOMIX_PRICE_DATE_LABEL}</p>
-                      <button
-                        className="btn"
-                        type="button"
-                        disabled={finderBusy || finderRunning}
-                        onClick={() => void onFindModels()}
-                      >
-                        Confirm and run
-                      </button>
-                      <button
-                        className="btn"
-                        type="button"
-                        disabled={finderBusy || finderRunning}
-                        onClick={() => setFinderEstimate(null)}
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  )}
-                  {finderRunning && (
-                    <p className="hint tm-model-finder-progress" role="status" aria-live="polite">
-                      Finding best models…
-                      {finderJob.progress && finderJob.progress.total > 0
-                        ? ` (${finderJob.progress.completed} of ${finderJob.progress.total})`
-                        : ""}
+                  <div
+                    id="thermomix-finder-panel"
+                    className="tm-finder-panel"
+                    hidden={!finderExpanded}
+                  >
+                    <p className="hint tm-finder-last-run">{formatFinderLastRun(finderLastRun)}</p>
+                    <p className="hint">
+                      Compares candidate models using the saved key for the selected provider.
+                      Nothing is saved until you press Save.
                     </p>
-                  )}
-                  {finderError && <p role="alert">{finderError}</p>}
-                  {finderJobError && (
-                    <p role="alert">{finderJobError || "Could not compare models."}</p>
-                  )}
-                  {finderResult && (
-                    <div className="tm-model-finder-results">
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>Converter</th>
-                            <th>Reviewer</th>
-                            <th>Quality score</th>
-                            <th>Cost</th>
-                            <th>Time</th>
-                            <th></th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {finderResult.rows.map((row) => (
-                            <tr key={`${row.converter}|${row.reviewer}`}>
-                              <td data-label="Converter">{row.converter}</td>
-                              <td data-label="Reviewer">{row.reviewer}</td>
-                              <td data-label="Quality score">{row.qualityScore}</td>
-                              <td data-label="Cost">
-                                {row.costUsd === null ? "—" : `$${row.costUsd.toFixed(4)}`}
-                              </td>
-                              <td data-label="Time">{row.seconds.toFixed(1)} s</td>
-                              <td>
-                                <button
-                                  className="btn"
-                                  type="button"
-                                  onClick={() =>
-                                    patch({
-                                      aiModel: row.converter,
-                                      reviewer: { ...settings.reviewer, model: row.reviewer },
-                                    })
-                                  }
-                                >
-                                  Use this pair
-                                </button>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                      {finderResult.recommended && (
-                        <p className="hint">
-                          Best result: {finderResult.recommended.converter} with reviewer{" "}
-                          {finderResult.recommended.reviewer}. Choose Use this pair, then Save
-                          Thermomix settings.
+                    <button
+                      className="btn"
+                      type="button"
+                      disabled={finderBusy || finderRunning}
+                      onClick={() => void onEstimateModels()}
+                    >
+                      {finderRunning ? "Finding best models…" : "Find best models"}
+                    </button>
+                    {finderEstimate && (
+                      <div className="tm-model-finder-confirm">
+                        <p>
+                          This runs {finderEstimate.calls} AI calls across{" "}
+                          {finderEstimate.pairs.length} model pairs and {finderEstimate.recipes}{" "}
+                          recipes.
+                          {finderEstimate.estimatedCostUsd !== null
+                            ? ` Estimated cost about $${finderEstimate.estimatedCostUsd.toFixed(4)}.`
+                            : " Cost depends on your provider."}
                         </p>
-                      )}
-                    </div>
-                  )}
+                        <p className="hint tm-model-finder-prices">{THERMOMIX_PRICE_DATE_LABEL}</p>
+                        <button
+                          className="btn"
+                          type="button"
+                          disabled={finderBusy || finderRunning}
+                          onClick={() => void onFindModels()}
+                        >
+                          Confirm and run
+                        </button>
+                        <button
+                          className="btn"
+                          type="button"
+                          disabled={finderBusy || finderRunning}
+                          onClick={() => setFinderEstimate(null)}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    )}
+                    {finderRunning && (
+                      <p className="hint tm-model-finder-progress" role="status" aria-live="polite">
+                        Finding best models…
+                        {finderJob.progress && finderJob.progress.total > 0
+                          ? ` (${finderJob.progress.completed} of ${finderJob.progress.total})`
+                          : ""}
+                      </p>
+                    )}
+                    {finderError && <p role="alert">{finderError}</p>}
+                    {finderJobError && (
+                      <p role="alert">{finderJobError || "Could not compare models."}</p>
+                    )}
+                    {finderResult && (
+                      <div className="tm-model-finder-results">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Converter</th>
+                              <th>Reviewer</th>
+                              <th>Quality score</th>
+                              <th>Cost</th>
+                              <th>Time</th>
+                              <th></th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {finderResult.rows.map((row) => (
+                              <tr key={`${row.converter}|${row.reviewer}`}>
+                                <td data-label="Converter">{row.converter}</td>
+                                <td data-label="Reviewer">{row.reviewer}</td>
+                                <td data-label="Quality score">{row.qualityScore}</td>
+                                <td data-label="Cost">
+                                  {row.costUsd === null ? "—" : `$${row.costUsd.toFixed(4)}`}
+                                </td>
+                                <td data-label="Time">{row.seconds.toFixed(1)} s</td>
+                                <td>
+                                  <button
+                                    className="btn"
+                                    type="button"
+                                    onClick={() =>
+                                      patch({
+                                        aiModel: row.converter,
+                                        reviewer: { ...settings.reviewer, model: row.reviewer },
+                                      })
+                                    }
+                                  >
+                                    Use this pair
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                        {finderResult.recommended && (
+                          <p className="hint">
+                            Best result: {finderResult.recommended.converter} with reviewer{" "}
+                            {finderResult.recommended.reviewer}. Choose Use this pair, then Save
+                            Thermomix settings.
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 <div className="field">
@@ -1088,49 +1086,9 @@ export function ThermomixSettingsSection() {
 
                 {settings.reviewer.enabled && (
                   <>
-                    <fieldset className="field tm-reviewer-key-choice">
-                      <legend className="field-label">Reviewer key</legend>
-                      <label htmlFor="thermomix-reviewer-use-main-key">
-                        <input
-                          id="thermomix-reviewer-use-main-key"
-                          type="radio"
-                          name="thermomix-reviewer-key"
-                          checked={settings.reviewer.useMainKey}
-                          onChange={() => updateReviewer({ useMainKey: true })}
-                        />
-                        <span>Use the main provider’s saved key</span>
-                      </label>
-                      <label htmlFor="thermomix-reviewer-use-own-key">
-                        <input
-                          id="thermomix-reviewer-use-own-key"
-                          type="radio"
-                          name="thermomix-reviewer-key"
-                          checked={!settings.reviewer.useMainKey}
-                          onChange={() => updateReviewer({ useMainKey: false })}
-                        />
-                        <span>Use its own key</span>
-                      </label>
-                    </fieldset>
-
-                    {!settings.reviewer.useMainKey && (
-                      <>
-                        <p className="hint tm-key-summary">
-                          {savedProviderKeysSummary(reviewerKeys, "Reviewer keys saved for")}
-                        </p>
-                        <ProviderKeyControls
-                          key={settings.reviewer.provider}
-                          idPrefix="thermomix-reviewer-ai-key"
-                          provider={settings.reviewer.provider}
-                          label="Reviewer AI API key"
-                          state={reviewerKeys[settings.reviewer.provider]}
-                          busy={busy}
-                          onSave={(value) => onSaveReviewerAiKey(settings.reviewer.provider, value)}
-                          onRemove={() => onRemoveReviewerAiKey(settings.reviewer.provider)}
-                        />
-                      </>
-                    )}
-                    {status("reviewer")}
-
+                    <p className="hint">
+                      The reviewer uses the same saved AI key for the selected provider.
+                    </p>
                     <div className="toolbar tm-inline-actions">
                       <button
                         className="btn secondary"

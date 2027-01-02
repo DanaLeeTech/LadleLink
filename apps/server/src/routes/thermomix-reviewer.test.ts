@@ -161,7 +161,6 @@ async function enableThermomixWithReviewer(baseUrl: string): Promise<void> {
           provider: "openai-compatible",
           model: "review-model-a",
           baseUrl: "http://reviewer-a.test/v1",
-          useMainKey: true,
         },
       })
     ).status,
@@ -170,25 +169,25 @@ async function enableThermomixWithReviewer(baseUrl: string): Promise<void> {
 }
 
 describe("Thermomix reviewer settings and key routes", () => {
-  it("validates reviewer settings, stores its own key write-only and tests the chosen key", async () => {
+  it("validates reviewer settings, uses the shared main key and removes separate reviewer key routes", async () => {
     const { fetchImpl, calls } = sequenceFetch([completion("OK"), completion("OK")]);
     await withServer({ fetchImpl }, async ({ baseUrl }) => {
       const initial = await jsonRequest(baseUrl, "/api/thermomix/settings", "GET");
       assert.equal(initial.status, 200);
       const initialReviewer = initial.data.reviewer as Record<string, unknown>;
       assert.equal(initialReviewer.enabled, false);
-      assert.deepEqual(initial.data.reviewerApiKey, { saved: false });
+      assert.equal("reviewerApiKey" in initial.data, false);
+      assert.equal("reviewerProviderKeys" in initial.data, false);
 
       for (const bad of [
-        { reviewer: { enabled: true, provider: "bogus", model: "x", useMainKey: true } },
-        { reviewer: { enabled: true, provider: "openai", model: "", useMainKey: true } },
+        { reviewer: { enabled: true, provider: "bogus", model: "x" } },
+        { reviewer: { enabled: true, provider: "openai", model: "" } },
         {
           reviewer: {
             enabled: true,
             provider: "openai-compatible",
             model: "x",
             baseUrl: "",
-            useMainKey: true,
           },
         },
         {
@@ -197,11 +196,9 @@ describe("Thermomix reviewer settings and key routes", () => {
             provider: "abacus",
             model: "route-llm",
             baseUrl: "",
-            useMainKey: true,
           },
         },
         { reviewer: { enabled: "yes" } },
-        { reviewer: { useMainKey: "main" } },
         { reviewer: { baseUrl: "not a url" } },
       ]) {
         const badRes = await jsonRequest(baseUrl, "/api/thermomix/settings", "PUT", bad);
@@ -223,8 +220,9 @@ describe("Thermomix reviewer settings and key routes", () => {
       });
       assert.equal(saved.status, 200);
       assert.equal((saved.data.reviewer as { enabled: boolean }).enabled, true);
+      assert.equal("useMainKey" in (saved.data.reviewer as Record<string, unknown>), false);
 
-      // No own key saved yet: the test says so clearly and makes no network call.
+      // No main key saved yet: the test says so clearly and makes no network call.
       const noKey = await jsonRequest(baseUrl, "/api/thermomix/reviewer/test", "POST");
       assert.equal(noKey.status, 200);
       assert.equal(noKey.data.ok, false);
@@ -233,20 +231,36 @@ describe("Thermomix reviewer settings and key routes", () => {
       assert.equal(noKey.data.model, "review-model-a");
       assert.equal(calls.length, 0);
 
-      const savedKey = await jsonRequest(
-        baseUrl,
-        "/api/thermomix/secrets/reviewer-api-key",
-        "PUT",
-        { value: "reviewer-secret-abcd" }
-      );
+      for (const [method, path, body] of [
+        ["PUT", "/api/thermomix/secrets/reviewer-api-key", { value: "reviewer-secret-abcd" }],
+        ["DELETE", "/api/thermomix/secrets/reviewer-api-key", undefined],
+        [
+          "PUT",
+          "/api/thermomix/secrets/reviewer-api-key/openai",
+          { value: "reviewer-secret-abcd" },
+        ],
+        ["DELETE", "/api/thermomix/secrets/reviewer-api-key/openai", undefined],
+      ] as const) {
+        const removed = await fetch(`${baseUrl}${path}`, {
+          method,
+          ...(body !== undefined
+            ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+            : {}),
+        });
+        assert.equal(removed.status, 404, `${method} ${path}`);
+      }
+
+      const savedKey = await jsonRequest(baseUrl, "/api/thermomix/secrets/ai-key", "PUT", {
+        value: "main-secret-key-1234",
+      });
       assert.equal(savedKey.status, 200);
-      assert.deepEqual(savedKey.data, { saved: true, last4: "abcd" });
+      assert.deepEqual(savedKey.data, { saved: true, last4: "1234" });
       const settingsAfter = await jsonRequest(baseUrl, "/api/thermomix/settings", "GET");
-      assert.deepEqual(settingsAfter.data.reviewerApiKey, { saved: true, last4: "abcd" });
-      assert.equal(JSON.stringify(settingsAfter.data).includes("reviewer-secret-abcd"), false);
+      assert.equal("reviewerApiKey" in settingsAfter.data, false);
+      assert.equal("reviewerProviderKeys" in settingsAfter.data, false);
+      assert.equal(JSON.stringify(settingsAfter.data).includes("main-secret-key-1234"), false);
       const backup = await jsonRequest(baseUrl, "/api/export", "GET");
       assert.equal(backup.status, 200);
-      assert.equal(JSON.stringify(backup.data).includes("reviewer-secret-abcd"), false);
       assert.equal(JSON.stringify(backup.data).includes("main-secret-key-1234"), false);
 
       const tested = await jsonRequest(baseUrl, "/api/thermomix/reviewer/test", "POST");
@@ -255,12 +269,10 @@ describe("Thermomix reviewer settings and key routes", () => {
       assert.equal(tested.data.code, "ok");
       assert.equal(tested.data.provider, "openai-compatible");
       assert.equal(tested.data.model, "review-model-a");
-      assert.equal(JSON.stringify(tested.data).includes("reviewer-secret-abcd"), false);
       assert.equal(calls.length, 1);
       assert.equal(calls[0]!.url, "http://reviewer-a.test/v1/chat/completions");
-      assert.equal(calls[0]!.headers.get("authorization"), "Bearer reviewer-secret-abcd");
+      assert.equal(calls[0]!.headers.get("authorization"), "Bearer main-secret-key-1234");
 
-      // Switch to the main key: the reviewer test now uses the main saved key.
       assert.equal(
         (
           await jsonRequest(baseUrl, "/api/thermomix/settings", "PUT", {
@@ -271,7 +283,6 @@ describe("Thermomix reviewer settings and key routes", () => {
               provider: "openai",
               model: "review-model-b",
               baseUrl: "",
-              useMainKey: true,
             },
           })
         ).status,
@@ -287,32 +298,13 @@ describe("Thermomix reviewer settings and key routes", () => {
       assert.equal(calls[1]!.headers.get("authorization"), "Bearer main-secret-key-5678");
       assert.equal(calls[1]!.body.model, "review-model-b");
       assert.equal(JSON.stringify(mainKeyTest.data).includes("main-secret-key-5678"), false);
-
-      const removed = await jsonRequest(
-        baseUrl,
-        "/api/thermomix/secrets/reviewer-api-key",
-        "DELETE"
-      );
-      assert.deepEqual(removed.data, { saved: false });
-      const empty = await jsonRequest(baseUrl, "/api/thermomix/secrets/reviewer-api-key", "PUT", {
-        value: "",
-      });
-      assert.equal(empty.status, 400);
     });
   });
 
-  it("tests form-supplied reviewer settings without saving, rejects bad bodies and never accepts keys", async () => {
+  it("tests form-supplied reviewer settings with the main key, rejects bad bodies and never accepts keys", async () => {
     const { fetchImpl, calls } = sequenceFetch([completion("OK"), completion("OK")]);
     await withServer({ fetchImpl }, async ({ baseUrl }) => {
       await enableThermomixWithReviewer(baseUrl);
-      assert.equal(
-        (
-          await jsonRequest(baseUrl, "/api/thermomix/secrets/reviewer-api-key", "PUT", {
-            value: "reviewer-own-key-9876",
-          })
-        ).status,
-        200
-      );
 
       const formTest = await jsonRequest(baseUrl, "/api/thermomix/reviewer/test", "POST", {
         reviewer: {
@@ -320,7 +312,6 @@ describe("Thermomix reviewer settings and key routes", () => {
           provider: "abacus",
           model: "gpt-4o-mini",
           baseUrl: "",
-          useMainKey: true,
         },
       });
       assert.equal(formTest.status, 200);
@@ -332,14 +323,14 @@ describe("Thermomix reviewer settings and key routes", () => {
       assert.equal(calls[0]!.body.model, "gpt-4o-mini");
       assert.equal(calls[0]!.headers.get("authorization"), "Bearer main-secret-key-1234");
       assert.equal(JSON.stringify(formTest.data).includes("main-secret-key-1234"), false);
-      assert.equal(JSON.stringify(formTest.data).includes("reviewer-own-key-9876"), false);
 
       const afterTest = await jsonRequest(baseUrl, "/api/thermomix/settings", "GET");
       const savedReviewer = afterTest.data.reviewer as Record<string, unknown>;
       assert.equal(savedReviewer.provider, "openai-compatible");
       assert.equal(savedReviewer.model, "review-model-a");
 
-      const ownKeyTest = await jsonRequest(baseUrl, "/api/thermomix/reviewer/test", "POST", {
+      // A form sending the old separate-key switch still uses the shared main key.
+      const formKeyTest = await jsonRequest(baseUrl, "/api/thermomix/reviewer/test", "POST", {
         reviewer: {
           enabled: true,
           provider: "openai-compatible",
@@ -348,11 +339,11 @@ describe("Thermomix reviewer settings and key routes", () => {
           useMainKey: false,
         },
       });
-      assert.equal(ownKeyTest.status, 200);
-      assert.equal(ownKeyTest.data.ok, true);
+      assert.equal(formKeyTest.status, 200);
+      assert.equal(formKeyTest.data.ok, true);
       assert.equal(calls[1]!.url, "http://form-reviewer.test/v1/chat/completions");
       assert.equal(calls[1]!.body.model, "form-model");
-      assert.equal(calls[1]!.headers.get("authorization"), "Bearer reviewer-own-key-9876");
+      assert.equal(calls[1]!.headers.get("authorization"), "Bearer main-secret-key-1234");
 
       for (const bad of [
         { reviewer: { provider: "bogus", model: "x" } },
@@ -367,7 +358,7 @@ describe("Thermomix reviewer settings and key routes", () => {
         assert.equal(JSON.stringify(res.data).includes("leak-me-secret"), false);
       }
       const keyBody = await jsonRequest(baseUrl, "/api/thermomix/reviewer/test", "POST", {
-        reviewer: { provider: "openai", model: "x", useMainKey: true },
+        reviewer: { provider: "openai", model: "x" },
         apiKey: "leak-me-secret",
       });
       assert.equal(keyBody.status, 400);
@@ -522,7 +513,6 @@ describe("Thermomix reviewer conversion flow and cache", () => {
               provider: "openai-compatible",
               model: "review-model-b",
               baseUrl: "http://reviewer-a.test/v1",
-              useMainKey: true,
             },
           })
         ).status,
@@ -557,7 +547,6 @@ describe("Thermomix reviewer conversion flow and cache", () => {
               provider: "openai-compatible",
               model: "review-model-b",
               baseUrl: "http://reviewer-a.test/v1",
-              useMainKey: true,
             },
           })
         ).status,
@@ -634,49 +623,6 @@ describe("Thermomix reviewer failure fallback on convert", () => {
       assert.equal(stored.reviewer.status, "failed");
       assert.deepEqual(stored.reviewer.changes, []);
       assert.equal(JSON.stringify(lookup.data).includes("main-secret-key-1234"), false);
-    });
-  });
-
-  it("keeps the draft and caches normally when the reviewer has no key", async () => {
-    const { fetchImpl, calls } = sequenceFetch([
-      completion(JSON.stringify({ steps: mainAiSteps })),
-    ]);
-    await withServer({ fetchImpl }, async ({ baseUrl, store }) => {
-      await enableThermomixWithReviewer(baseUrl);
-      assert.equal(
-        (
-          await jsonRequest(baseUrl, "/api/thermomix/settings", "PUT", {
-            reviewer: {
-              enabled: true,
-              provider: "openai-compatible",
-              model: "review-model-a",
-              baseUrl: "http://reviewer-a.test/v1",
-              useMainKey: false,
-            },
-          })
-        ).status,
-        200
-      );
-      const recipe = store.create(recipeInput);
-      const converted = await jsonRequest(baseUrl, "/api/thermomix/convert", "POST", {
-        recipeId: recipe.id,
-      });
-      assert.equal(converted.status, 200);
-      assert.equal(calls.length, 1);
-      const reviewer = converted.data.reviewer as { status: string; changes: unknown[] };
-      assert.equal(reviewer.status, "skipped");
-      assert.deepEqual(reviewer.changes, []);
-      const steps = converted.data.steps as ThermomixStepSetting[];
-      assert.equal(steps[0]!.techniqueId, "chop_coarse");
-      assert.equal(steps[1]!.techniqueId, "melt_butter");
-      assert.equal(JSON.stringify(converted.data).includes("main-secret-key-1234"), false);
-
-      const cached = await jsonRequest(baseUrl, "/api/thermomix/convert", "POST", {
-        recipeId: recipe.id,
-      });
-      assert.equal(cached.data.cached, true);
-      assert.equal(calls.length, 1);
-      assert.equal((cached.data.reviewer as { status: string }).status, "skipped");
     });
   });
 });

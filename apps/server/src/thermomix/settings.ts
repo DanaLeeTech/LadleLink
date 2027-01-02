@@ -20,21 +20,14 @@ import {
 } from "@ladlelink/types";
 
 export const THERMOMIX_SETTINGS_KEY = "thermomix";
-/** Legacy shared AI key rows, kept unchanged for rollback and one-time migration. */
+/** Legacy shared AI key row, kept unchanged for rollback and one-time migration. */
 export const THERMOMIX_AI_KEY_SETTING = "thermomix.aiApiKey";
-export const THERMOMIX_REVIEWER_AI_KEY_SETTING = "thermomix.reviewerApiKey";
 export const THERMOMIX_COOKIDOO_PASSWORD_SETTING = "thermomix.cookidooPassword";
 export const THERMOMIX_MODEL_FINDER_JOB_SETTING = "thermomix.modelFinderJob";
 export const THERMOMIX_PROVIDER_KEYS_MIGRATED_SETTING = "thermomix.providerKeysMigrated";
 
-export type ThermomixKeyKind = "ai" | "reviewer";
-
-export function thermomixProviderKeySetting(
-  kind: ThermomixKeyKind,
-  provider: ThermomixProvider
-): string {
-  const base = kind === "ai" ? THERMOMIX_AI_KEY_SETTING : THERMOMIX_REVIEWER_AI_KEY_SETTING;
-  return `${base}.${provider}`;
+export function thermomixProviderKeySetting(provider: ThermomixProvider): string {
+  return `${THERMOMIX_AI_KEY_SETTING}.${provider}`;
 }
 
 export type SettingsUpdateResult =
@@ -74,7 +67,6 @@ export function normaliseStoredReviewerSettings(raw: unknown): ThermomixReviewer
     reviewer.model = THERMOMIX_DEFAULT_MODELS[reviewer.provider];
   }
   if (typeof source.baseUrl === "string") reviewer.baseUrl = source.baseUrl.trim();
-  if (typeof source.useMainKey === "boolean") reviewer.useMainKey = source.useMainKey;
   if (
     reviewer.provider === "abacus" &&
     (!reviewer.model || isForbiddenAbacusModel(reviewer.model))
@@ -127,7 +119,7 @@ export function normaliseStoredThermomixSettings(raw: unknown): ThermomixSetting
   settings.reviewer = normaliseStoredReviewerSettings(source.reviewer);
   // WAN-51: one shared AI provider. If the stored reviewer provider differs from the
   // converter's, the converter's provider wins. Both models are kept unless the reviewer
-  // model is not valid for that provider. Keys are stored separately and are not touched.
+  // model is not valid for that provider. The reviewer always uses the main key.
   if (settings.reviewer.provider !== settings.aiProvider) {
     const reviewer = { ...settings.reviewer, provider: settings.aiProvider };
     reviewer.baseUrl = settings.aiBaseUrl ?? "";
@@ -342,12 +334,6 @@ export function validateThermomixSettingsUpdate(
       reviewer.baseUrl = trimmed;
     } else if (providerChanged && reviewer.provider !== "abacus") {
       reviewer.baseUrl = "";
-    }
-    if ("useMainKey" in raw) {
-      if (typeof raw.useMainKey !== "boolean") {
-        return { ok: false, error: "Reviewer key choice must be true or false." };
-      }
-      reviewer.useMainKey = raw.useMainKey;
     }
     if (reviewer.provider === "abacus") {
       if (isForbiddenAbacusModel(reviewer.model)) {

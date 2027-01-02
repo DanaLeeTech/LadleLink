@@ -95,15 +95,12 @@ export interface ThermomixRouterOptions {
 function settingsResponse(store: RecipeStore): ThermomixSettingsResponse {
   const settings = store.getThermomixSettings();
   const cookidooPassword = store.getThermomixSecret("cookidooPassword");
-  const aiProviderKeys = store.getThermomixProviderKeyStates("ai");
-  const reviewerProviderKeys = store.getThermomixProviderKeyStates("reviewer");
+  const aiProviderKeys = store.getThermomixAiKeyStates();
   return {
     ...settings,
     aiApiKey: aiProviderKeys[settings.aiProvider] ?? { saved: false },
     cookidooPassword: maskThermomixSecret(cookidooPassword),
-    reviewerApiKey: reviewerProviderKeys[settings.reviewer.provider] ?? { saved: false },
     aiProviderKeys,
-    reviewerProviderKeys,
   };
 }
 
@@ -342,41 +339,37 @@ export function thermomixRouter(store: RecipeStore, options: ThermomixRouterOpti
   function saveSecret(
     req: import("express").Request,
     res: import("express").Response,
-    kind: "ai" | "reviewer",
     provider: ThermomixProvider
   ) {
     const value = req.body?.value;
     if (typeof value !== "string" || value.trim() === "") {
-      res.status(400).json({
-        error:
-          kind === "ai" ? "AI API key cannot be empty." : "Reviewer AI API key cannot be empty.",
-      });
+      res.status(400).json({ error: "AI API key cannot be empty." });
       return;
     }
-    store.setThermomixProviderKey(kind, provider, value);
+    store.setThermomixAiKey(provider, value);
     res.json(maskThermomixSecret(value));
   }
 
   // Existing endpoints act on the selected provider.
   router.put("/secrets/ai-key", (req, res) => {
-    saveSecret(req, res, "ai", store.getThermomixSettings().aiProvider);
+    saveSecret(req, res, store.getThermomixSettings().aiProvider);
   });
 
   router.delete("/secrets/ai-key", (_req, res) => {
-    store.deleteThermomixProviderKey("ai", store.getThermomixSettings().aiProvider);
+    store.deleteThermomixAiKey(store.getThermomixSettings().aiProvider);
     res.json({ saved: false });
   });
 
   router.put("/secrets/ai-key/:provider", (req, res) => {
     const provider = requestedProvider(req.params.provider, res);
     if (!provider) return;
-    saveSecret(req, res, "ai", provider);
+    saveSecret(req, res, provider);
   });
 
   router.delete("/secrets/ai-key/:provider", (req, res) => {
     const provider = requestedProvider(req.params.provider, res);
     if (!provider) return;
-    store.deleteThermomixProviderKey("ai", provider);
+    store.deleteThermomixAiKey(provider);
     res.json({ saved: false });
   });
 
@@ -395,32 +388,10 @@ export function thermomixRouter(store: RecipeStore, options: ThermomixRouterOpti
     res.json({ saved: false });
   });
 
-  router.put("/secrets/reviewer-api-key", (req, res) => {
-    saveSecret(req, res, "reviewer", store.getThermomixSettings().reviewer.provider);
-  });
-
-  router.delete("/secrets/reviewer-api-key", (_req, res) => {
-    store.deleteThermomixProviderKey("reviewer", store.getThermomixSettings().reviewer.provider);
-    res.json({ saved: false });
-  });
-
-  router.put("/secrets/reviewer-api-key/:provider", (req, res) => {
-    const provider = requestedProvider(req.params.provider, res);
-    if (!provider) return;
-    saveSecret(req, res, "reviewer", provider);
-  });
-
-  router.delete("/secrets/reviewer-api-key/:provider", (req, res) => {
-    const provider = requestedProvider(req.params.provider, res);
-    if (!provider) return;
-    store.deleteThermomixProviderKey("reviewer", provider);
-    res.json({ saved: false });
-  });
-
   router.post("/models/estimate", async (_req, res) => {
     const settings = requireEnabled(res);
     if (!settings) return;
-    const apiKey = store.getThermomixProviderKey("ai", settings.aiProvider);
+    const apiKey = store.getThermomixAiKey(settings.aiProvider);
     if (!apiKey) {
       res.status(400).json({ error: "No AI API key is saved. Add one in Settings." });
       return;
@@ -438,18 +409,16 @@ export function thermomixRouter(store: RecipeStore, options: ThermomixRouterOpti
       res.status(400).json({ error: "Confirm the estimated cost before finding the best models." });
       return;
     }
-    const apiKey = store.getThermomixProviderKey("ai", settings.aiProvider);
+    const apiKey = store.getThermomixAiKey(settings.aiProvider);
     if (!apiKey) {
       res.status(400).json({ error: "No AI API key is saved. Add one in Settings." });
       return;
     }
-    const reviewerApiKey = store.getThermomixProviderKey("reviewer", settings.reviewer.provider);
     const cookidooPassword = store.getThermomixSecret("cookidooPassword");
     const { job, created } = modelFinderJobs.start(
       settings,
       apiKey,
-      reviewerApiKey,
-      [apiKey, reviewerApiKey ?? "", cookidooPassword ?? ""].filter(Boolean),
+      [apiKey, cookidooPassword ?? ""].filter(Boolean),
       fetchImpl ?? globalThis.fetch
     );
     res.status(created ? 202 : 200).json(job);
@@ -478,17 +447,15 @@ export function thermomixRouter(store: RecipeStore, options: ThermomixRouterOpti
       res.status(400).json({ error: "Confirm the estimated cost before finding the best models." });
       return;
     }
-    const apiKey = store.getThermomixProviderKey("ai", settings.aiProvider);
+    const apiKey = store.getThermomixAiKey(settings.aiProvider);
     if (!apiKey) {
       res.status(400).json({ error: "No AI API key is saved. Add one in Settings." });
       return;
     }
-    const reviewerApiKey = store.getThermomixProviderKey("reviewer", settings.reviewer.provider);
     try {
       const result = await modelFinderRunner(
         settings,
         apiKey,
-        reviewerApiKey,
         fetchImpl ?? globalThis.fetch,
         () => undefined
       );
@@ -498,7 +465,6 @@ export function thermomixRouter(store: RecipeStore, options: ThermomixRouterOpti
       res.status(502).json({
         error: scrubThermomixSecrets(message, [
           apiKey,
-          reviewerApiKey,
           store.getThermomixSecret("cookidooPassword"),
         ]),
       });
@@ -658,7 +624,7 @@ export function thermomixRouter(store: RecipeStore, options: ThermomixRouterOpti
       return;
     }
     const settings = validated.settings;
-    const apiKey = store.getThermomixProviderKey("ai", settings.aiProvider);
+    const apiKey = store.getThermomixAiKey(settings.aiProvider);
     try {
       const result = await testAiConnection(settings, apiKey, { fetchImpl });
       res.json({ ...result, message: scrubThermomixSecrets(result.message, [apiKey]) });
@@ -682,9 +648,7 @@ export function thermomixRouter(store: RecipeStore, options: ThermomixRouterOpti
     }
     const settings = validated.settings;
     const reviewer = settings.reviewer;
-    const mainKey = store.getThermomixProviderKey("ai", settings.aiProvider);
-    const ownKey = store.getThermomixProviderKey("reviewer", reviewer.provider);
-    const chosenKey = reviewer.useMainKey ? mainKey : ownKey;
+    const apiKey = store.getThermomixAiKey(settings.aiProvider);
     const connection = {
       ...settings,
       aiProvider: reviewer.provider,
@@ -692,10 +656,10 @@ export function thermomixRouter(store: RecipeStore, options: ThermomixRouterOpti
       aiBaseUrl: reviewer.baseUrl,
     };
     try {
-      const result = await testAiConnection(connection, chosenKey, { fetchImpl });
+      const result = await testAiConnection(connection, apiKey, { fetchImpl });
       res.json({
         ...result,
-        message: scrubThermomixSecrets(result.message, [mainKey, ownKey]),
+        message: scrubThermomixSecrets(result.message, [apiKey]),
       });
     } catch {
       res.json({
@@ -839,12 +803,11 @@ export function thermomixRouter(store: RecipeStore, options: ThermomixRouterOpti
     ) as Record<string, unknown>;
     const settings = requireEnabled(res);
     if (!settings) return;
-    const apiKey = store.getThermomixProviderKey("ai", settings.aiProvider);
+    const apiKey = store.getThermomixAiKey(settings.aiProvider);
     if (!apiKey) {
       res.status(400).json({ error: "No AI API key is saved. Add one in Settings." });
       return;
     }
-    const reviewerApiKey = store.getThermomixProviderKey("reviewer", settings.reviewer.provider);
     const model = resolveModel(body.model, settings.defaultModel, res);
     if (!model) return;
 
@@ -902,7 +865,6 @@ export function thermomixRouter(store: RecipeStore, options: ThermomixRouterOpti
         model,
         settings,
         apiKey,
-        reviewerApiKey,
         fetchImpl,
         fallbackState,
         library,
@@ -945,7 +907,6 @@ export function thermomixRouter(store: RecipeStore, options: ThermomixRouterOpti
       res.status(502).json({
         error: scrubThermomixSecrets(message, [
           apiKey,
-          reviewerApiKey,
           store.getThermomixSecret("cookidooPassword"),
         ]),
       });
@@ -989,7 +950,7 @@ export function thermomixRouter(store: RecipeStore, options: ThermomixRouterOpti
       res.status(400).json({ code: "invalid_request", error: "Mock fixtures are not enabled." });
       return;
     }
-    const apiKey = store.getThermomixProviderKey("ai", settings.aiProvider);
+    const apiKey = store.getThermomixAiKey(settings.aiProvider);
     if (!askChangeFixtureMode && !apiKey) {
       res
         .status(400)

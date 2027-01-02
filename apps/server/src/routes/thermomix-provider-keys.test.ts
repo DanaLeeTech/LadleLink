@@ -2,6 +2,7 @@ import { describe, it, after } from "node:test";
 import assert from "node:assert/strict";
 import express from "express";
 import type { Server } from "node:http";
+import type Database from "better-sqlite3";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -13,7 +14,6 @@ import { utilRouter } from "./util.js";
 import {
   THERMOMIX_AI_KEY_SETTING,
   THERMOMIX_PROVIDER_KEYS_MIGRATED_SETTING,
-  THERMOMIX_REVIEWER_AI_KEY_SETTING,
   THERMOMIX_SETTINGS_KEY,
   thermomixProviderKeySetting,
 } from "../thermomix/settings.js";
@@ -37,7 +37,12 @@ interface CapturedCall {
 
 async function withServer(
   fetchImpl: typeof fetch,
-  run: (ctx: { baseUrl: string; store: RecipeStore; calls: CapturedCall[] }) => Promise<void>,
+  run: (ctx: {
+    baseUrl: string;
+    store: RecipeStore;
+    calls: CapturedCall[];
+    db: Database.Database;
+  }) => Promise<void>,
   options: { dataDir?: string } = {}
 ): Promise<void> {
   const dataDir = options.dataDir ?? tempDir();
@@ -61,7 +66,7 @@ async function withServer(
   const address = server.address();
   if (!address || typeof address === "string") throw new Error("No test server address");
   try {
-    await run({ baseUrl: `http://127.0.0.1:${address.port}`, store, calls });
+    await run({ baseUrl: `http://127.0.0.1:${address.port}`, store, calls, db });
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
     db.close();
@@ -218,10 +223,48 @@ describe("per-provider Thermomix AI keys", () => {
     });
   });
 
-  it("stores separate reviewer keys per provider and keeps them apart from main keys", async () => {
-    const fetchImpl = (async () => completion("OK")) as typeof fetch;
-    await withServer(fetchImpl, async ({ baseUrl, calls }) => {
-      await json(baseUrl, "/api/thermomix/settings", "PUT", {
+  it("ignores old separate reviewer keys, uses the shared main key everywhere and leaves old rows untouched", async () => {
+    const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/models")) {
+        return new Response(JSON.stringify({ data: [] }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      const body =
+        typeof init?.body === "string"
+          ? (JSON.parse(init.body) as {
+              response_format?: { json_schema?: { name?: string } };
+            })
+          : {};
+      const schema = body.response_format?.json_schema?.name ?? "";
+      if (schema === "thermomix_review") return completion(JSON.stringify({ corrections: [] }));
+      return completion(
+        JSON.stringify({
+          steps: [
+            {
+              stepIndex: 0,
+              text: "Mix salt.",
+              techniqueId: "mix_combine",
+              timeSec: 20,
+              ingredientRefs: [0],
+              note: "",
+            },
+          ],
+        })
+      );
+    }) as typeof fetch;
+    await withServer(fetchImpl, async ({ baseUrl, calls, db }) => {
+      const oldRows: Array<[string, string]> = [
+        ["thermomix.reviewerApiKey", "legacy-reviewer-1111"],
+        ["thermomix.reviewerApiKey.openai", "old-reviewer-openai-4444"],
+        ["thermomix.reviewerApiKey.gemini", "old-reviewer-gemini-5555"],
+      ];
+      for (const [key, value] of oldRows) {
+        db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)").run(key, value);
+      }
+      const putSettings = await json(baseUrl, "/api/thermomix/settings", "PUT", {
         enabled: true,
         aiProvider: "openai",
         aiModel: "gpt-4o-mini",
@@ -233,50 +276,62 @@ describe("per-provider Thermomix AI keys", () => {
           useMainKey: false,
         },
       });
+      assert.equal(putSettings.status, 200);
+      assert.equal("useMainKey" in (putSettings.data.reviewer as Record<string, unknown>), false);
+      assert.equal("reviewerApiKey" in putSettings.data, false);
+      assert.equal("reviewerProviderKeys" in putSettings.data, false);
+      const storedSettings = db
+        .prepare("SELECT value FROM settings WHERE key = ?")
+        .get(THERMOMIX_SETTINGS_KEY) as { value: string };
+      assert.equal(storedSettings.value.includes("useMainKey"), false);
+
       await json(baseUrl, "/api/thermomix/secrets/ai-key/openai", "PUT", {
         value: "main-openai-3333",
       });
-      await json(baseUrl, "/api/thermomix/secrets/reviewer-api-key", "PUT", {
-        value: "rev-openai-4444",
-      });
-      await json(baseUrl, "/api/thermomix/secrets/reviewer-api-key/gemini", "PUT", {
-        value: "rev-gemini-5555",
-      });
+      const settings = await json(baseUrl, "/api/thermomix/settings");
+      assert.deepEqual(settings.data.aiProviderKeys, { openai: { saved: true, last4: "3333" } });
+      assert.equal("reviewerProviderKeys" in settings.data, false);
+      assert.equal("reviewerApiKey" in settings.data, false);
+      for (const secret of oldRows.map(([, value]) => value)) {
+        assert.equal(settings.text.includes(secret), false);
+      }
 
-      const settings = (await json(baseUrl, "/api/thermomix/settings"))
-        .data as unknown as ThermomixSettingsResponse;
-      assert.deepEqual(settings.reviewerProviderKeys, {
-        openai: { saved: true, last4: "4444" },
-        gemini: { saved: true, last4: "5555" },
-      });
-      assert.deepEqual(settings.reviewerApiKey, { saved: true, last4: "4444" });
-      assert.deepEqual(settings.aiProviderKeys, { openai: { saved: true, last4: "3333" } });
+      const chatCalls = () => calls.filter((call) => call.url.endsWith("/chat/completions"));
+      const reviewerTest = await json(baseUrl, "/api/thermomix/reviewer/test", "POST");
+      assert.equal(reviewerTest.data.ok, true);
+      assert.equal(chatCalls().at(-1)?.headers.get("authorization"), "Bearer main-openai-3333");
 
-      const openAiReviewer = await json(baseUrl, "/api/thermomix/reviewer/test", "POST", {
-        reviewer: { provider: "openai", model: "gpt-4o-mini", baseUrl: "", useMainKey: false },
-      });
-      assert.equal(openAiReviewer.data.ok, true);
-      assert.equal(calls[0]!.headers.get("authorization"), "Bearer rev-openai-4444");
-
-      const geminiReviewer = await json(baseUrl, "/api/thermomix/reviewer/test", "POST", {
-        reviewer: {
-          provider: "gemini",
-          model: "gemini-2.5-flash-lite",
-          baseUrl: "",
-          useMainKey: false,
+      const converted = await json(baseUrl, "/api/thermomix/convert", "POST", {
+        model: "TM7",
+        recipe: {
+          title: "Test",
+          servings: 2,
+          ingredients: [{ quantity: 1, unit: "g", name: "salt" }],
+          steps: ["Mix salt."],
         },
       });
-      assert.equal(geminiReviewer.data.ok, true);
-      assert.equal(calls[1]!.headers.get("authorization"), "Bearer rev-gemini-5555");
+      assert.equal(converted.status, 200);
+      assert.equal(chatCalls().length, 3);
+      assert.deepEqual(
+        chatCalls()
+          .slice(1)
+          .map((call) => call.headers.get("authorization")),
+        ["Bearer main-openai-3333", "Bearer main-openai-3333"]
+      );
+      assert.equal(converted.text.includes("old-reviewer"), false);
 
-      // Form test with useMainKey still uses the main provider's saved key.
-      const mainKeyReviewer = await json(baseUrl, "/api/thermomix/reviewer/test", "POST", {
-        reviewer: { provider: "openai", model: "gpt-4o-mini", baseUrl: "", useMainKey: true },
-      });
-      assert.equal(mainKeyReviewer.data.ok, true);
-      assert.equal(calls[2]!.headers.get("authorization"), "Bearer main-openai-3333");
+      const beforeFind = chatCalls().length;
+      const found = await json(baseUrl, "/api/thermomix/models/find", "POST", { confirm: true });
+      assert.equal(found.status, 200);
+      const findCalls = chatCalls().slice(beforeFind);
+      assert.ok(findCalls.length > 0);
+      assert.equal(
+        findCalls.every((call) => call.headers.get("authorization") === "Bearer main-openai-3333"),
+        true
+      );
+      assert.equal(found.text.includes("old-reviewer"), false);
 
-      // Switching saved provider uses that provider's reviewer key when it has one.
+      // Switching provider uses that provider's main key, never an old reviewer key.
       await json(baseUrl, "/api/thermomix/settings", "PUT", {
         aiProvider: "gemini",
         aiModel: "gemini-2.5-flash-lite",
@@ -285,33 +340,23 @@ describe("per-provider Thermomix AI keys", () => {
           provider: "gemini",
           model: "gemini-2.5-flash-lite",
           baseUrl: "",
-          useMainKey: false,
         },
       });
-      const switched = (await json(baseUrl, "/api/thermomix/settings"))
-        .data as unknown as ThermomixSettingsResponse;
-      assert.deepEqual(switched.reviewerApiKey, { saved: true, last4: "5555" });
-      assert.deepEqual(switched.aiApiKey, { saved: false });
-      const switchedReviewer = await json(baseUrl, "/api/thermomix/reviewer/test", "POST");
-      assert.equal(switchedReviewer.data.ok, true);
-      assert.equal(calls[3]!.headers.get("authorization"), "Bearer rev-gemini-5555");
-
-      const removed = await json(
-        baseUrl,
-        "/api/thermomix/secrets/reviewer-api-key/gemini",
-        "DELETE"
-      );
-      assert.deepEqual(removed.data, { saved: false });
-      const afterRemove = (await json(baseUrl, "/api/thermomix/settings"))
-        .data as unknown as ThermomixSettingsResponse;
-      assert.deepEqual(afterRemove.reviewerProviderKeys, {
-        openai: { saved: true, last4: "4444" },
+      const noMainKey = await json(baseUrl, "/api/thermomix/reviewer/test", "POST");
+      assert.equal(noMainKey.data.ok, false);
+      assert.equal(noMainKey.data.code, "no_key");
+      await json(baseUrl, "/api/thermomix/secrets/ai-key/gemini", "PUT", {
+        value: "main-gemini-6666",
       });
-      assert.deepEqual(afterRemove.aiProviderKeys, { openai: { saved: true, last4: "3333" } });
-      assert.equal(
-        (await json(baseUrl, "/api/thermomix/settings")).text.includes("rev-gemini-5555"),
-        false
-      );
+      const geminiTest = await json(baseUrl, "/api/thermomix/reviewer/test", "POST");
+      assert.equal(geminiTest.data.ok, true);
+      assert.equal(chatCalls().at(-1)?.headers.get("authorization"), "Bearer main-gemini-6666");
+
+      for (const [key, value] of oldRows) {
+        const row = db.prepare("SELECT value FROM settings WHERE key = ?").get(key) as
+          { value: string } | undefined;
+        assert.equal(row?.value, value, key);
+      }
     });
   });
 
@@ -332,7 +377,6 @@ describe("per-provider Thermomix AI keys", () => {
             provider: "abacus",
             model: "gpt-4o-mini",
             baseUrl: "https://routellm.abacus.ai/v1",
-            useMainKey: false,
           },
         })
       );
@@ -341,47 +385,53 @@ describe("per-provider Thermomix AI keys", () => {
         "legacy-abacus-key-7777"
       );
       db.prepare("INSERT INTO settings (key, value) VALUES (?, ?)").run(
-        THERMOMIX_REVIEWER_AI_KEY_SETTING,
+        "thermomix.reviewerApiKey",
         "legacy-reviewer-key-8888"
       );
 
       const first = new RecipeStore(db, paths.photosDir);
-      assert.equal(first.getThermomixProviderKey("ai", "abacus"), "legacy-abacus-key-7777");
-      assert.equal(first.getThermomixProviderKey("reviewer", "abacus"), "legacy-reviewer-key-8888");
-      assert.equal(first.getThermomixProviderKey("ai", "openai"), null);
-      assert.equal(first.getThermomixProviderKey("reviewer", "openai"), null);
+      assert.equal(first.getThermomixAiKey("abacus"), "legacy-abacus-key-7777");
+      assert.equal(first.getThermomixAiKey("openai"), null);
 
-      // The old rows are kept untouched so a rollback build still finds its key.
+      // The old rows are kept untouched so a rollback build still finds its key,
+      // and the old reviewer key is never migrated or read into a slot.
       const legacyAi = db
         .prepare("SELECT value FROM settings WHERE key = ?")
         .get(THERMOMIX_AI_KEY_SETTING) as { value: string };
       const legacyReviewer = db
         .prepare("SELECT value FROM settings WHERE key = ?")
-        .get(THERMOMIX_REVIEWER_AI_KEY_SETTING) as { value: string };
+        .get("thermomix.reviewerApiKey") as { value: string };
       assert.equal(legacyAi.value, "legacy-abacus-key-7777");
       assert.equal(legacyReviewer.value, "legacy-reviewer-key-8888");
+      const migratedReviewer = db
+        .prepare("SELECT value FROM settings WHERE key = ?")
+        .get("thermomix.reviewerApiKey.abacus");
+      assert.equal(migratedReviewer, undefined);
 
       // Idempotent and never overwrites a slot that already has a key.
-      first.setThermomixProviderKey("ai", "abacus", "new-abacus-key-9999");
+      first.setThermomixAiKey("abacus", "new-abacus-key-9999");
       const second = new RecipeStore(db, paths.photosDir);
-      assert.equal(second.getThermomixProviderKey("ai", "abacus"), "new-abacus-key-9999");
+      assert.equal(second.getThermomixAiKey("abacus"), "new-abacus-key-9999");
       assert.equal(
-        second.getThermomixProviderKey("reviewer", "abacus"),
+        (
+          db.prepare("SELECT value FROM settings WHERE key = ?").get("thermomix.reviewerApiKey") as
+            { value: string } | undefined
+        )?.value,
         "legacy-reviewer-key-8888"
       );
 
       // A key removed after migration stays removed on later startups.
-      second.deleteThermomixProviderKey("reviewer", "abacus");
+      second.deleteThermomixAiKey("abacus");
       const afterDelete = new RecipeStore(db, paths.photosDir);
-      assert.equal(afterDelete.getThermomixProviderKey("reviewer", "abacus"), null);
-      assert.equal(afterDelete.getThermomixProviderKey("ai", "abacus"), "new-abacus-key-9999");
+      assert.equal(afterDelete.getThermomixAiKey("abacus"), null);
+      assert.equal(afterDelete.getThermomixAiKey("openai"), null);
 
       // A slot that already has a key before first migration is not overwritten either.
       db.prepare("DELETE FROM settings WHERE key = ?").run(
         THERMOMIX_PROVIDER_KEYS_MIGRATED_SETTING
       );
       db.prepare("INSERT INTO settings (key, value) VALUES (?, ?)").run(
-        thermomixProviderKeySetting("ai", "openai"),
+        thermomixProviderKeySetting("openai"),
         "existing-openai-key-0000"
       );
       db.prepare("UPDATE settings SET value = ? WHERE key = ?").run(
@@ -396,7 +446,7 @@ describe("per-provider Thermomix AI keys", () => {
         THERMOMIX_AI_KEY_SETTING
       );
       const third = new RecipeStore(db, paths.photosDir);
-      assert.equal(third.getThermomixProviderKey("ai", "openai"), "existing-openai-key-0000");
+      assert.equal(third.getThermomixAiKey("openai"), "existing-openai-key-0000");
     } finally {
       db.close();
     }

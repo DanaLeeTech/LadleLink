@@ -475,12 +475,8 @@ export interface ThermomixSettingsResponse extends ThermomixSettings {
   /** State of the saved key for the selected AI provider (old single-key field). */
   aiApiKey: ThermomixSecretState;
   cookidooPassword: ThermomixSecretState;
-  /** State of the saved reviewer key for the reviewer's provider. */
-  reviewerApiKey: ThermomixSecretState;
   /** Saved AI keys by provider; only masked state, never key values. */
   aiProviderKeys: ThermomixProviderKeyStates;
-  /** Saved reviewer keys by provider; only masked state, never key values. */
-  reviewerProviderKeys: ThermomixProviderKeyStates;
 }
 
 export interface ThermomixModelFinderRow {
@@ -675,7 +671,6 @@ export const DEFAULT_THERMOMIX_SETTINGS: ThermomixSettings = {
     provider: "openrouter",
     model: THERMOMIX_DEFAULT_MODELS.openrouter,
     baseUrl: "",
-    useMainKey: true,
   },
   accessories: /* @__PURE__ */ defaultThermomixAccessories("TM7"),
 };
@@ -788,8 +783,6 @@ export interface ThermomixReviewerSettings {
   provider: ThermomixProvider;
   model: string;
   baseUrl?: string;
-  /** true = reuse the main AI provider's saved key; false = use the reviewer's own key. */
-  useMainKey: boolean;
 }
 
 /** Technique defaults (one model) shared by the seed library, overrides and custom techniques. */

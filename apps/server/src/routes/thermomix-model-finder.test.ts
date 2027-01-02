@@ -113,7 +113,7 @@ async function withServer(
     aiProvider: "abacus",
     aiModel: "gpt-4.1-mini",
   });
-  store.setThermomixProviderKey("ai", "abacus", SECRET);
+  store.setThermomixAiKey("abacus", SECRET);
   const fetchImpl = (async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.endsWith("/models")) {
@@ -195,7 +195,7 @@ function deferredRunner() {
   let progressFn: ((progress: ThermomixModelFinderProgress) => void) | null = null;
   let resolveJob: ((result: ThermomixModelFinderResult) => void) | null = null;
   let rejectJob: ((error: Error) => void) | null = null;
-  const runner: ModelFinderJobRunner = (_settings, _apiKey, _reviewer, _fetch, onProgress) => {
+  const runner: ModelFinderJobRunner = (_settings, _apiKey, _fetch, onProgress) => {
     calls += 1;
     progressFn = onProgress;
     return new Promise<ThermomixModelFinderResult>((resolve, reject) => {

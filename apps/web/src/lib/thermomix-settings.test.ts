@@ -51,14 +51,11 @@ const settings: ThermomixSettingsResponse = {
     provider: "openrouter",
     model: "openai/gpt-4o-mini",
     baseUrl: "",
-    useMainKey: true,
   },
   accessories: defaultThermomixAccessories("TM6"),
   aiApiKey: { saved: true, last4: "5678" },
   cookidooPassword: { saved: false },
-  reviewerApiKey: { saved: false },
   aiProviderKeys: { abacus: { saved: true, last4: "5678" } },
-  reviewerProviderKeys: {},
 };
 
 describe("thermomix-settings client", () => {
@@ -145,7 +142,6 @@ describe("thermomix-settings client", () => {
         provider: "anthropic",
         model: "claude-3-5-haiku-latest",
         baseUrl: "",
-        useMainKey: false,
       },
       accessories: defaultThermomixAccessories("TM7"),
     };
@@ -208,25 +204,11 @@ describe("thermomix-settings client", () => {
         last4: "abcd",
       });
       assert.equal(seen[2]!.url, "/api/thermomix/secrets/cookidoo-password");
-      assert.deepEqual(await saveThermomixSecret("reviewer-api-key", "reviewer-secret"), {
-        saved: true,
-        last4: "abcd",
-      });
-      assert.equal(seen[3]!.url, "/api/thermomix/secrets/reviewer-api-key");
-      assert.deepEqual(JSON.parse(seen[3]!.body), { value: "reviewer-secret" });
-      assert.deepEqual(await removeThermomixSecret("reviewer-api-key"), { saved: false });
-      assert.equal(seen[4]!.url, "/api/thermomix/secrets/reviewer-api-key");
-      assert.equal(seen[4]!.method, "DELETE");
       assert.deepEqual(await saveThermomixSecret("ai-key", "provider-secret", "openai"), {
         saved: true,
         last4: "abcd",
       });
-      assert.equal(seen[5]!.url, "/api/thermomix/secrets/ai-key/openai");
-      assert.deepEqual(await removeThermomixSecret("reviewer-api-key", "gemini"), {
-        saved: false,
-      });
-      assert.equal(seen[6]!.url, "/api/thermomix/secrets/reviewer-api-key/gemini");
-      assert.equal(seen[6]!.method, "DELETE");
+      assert.equal(seen[3]!.url, "/api/thermomix/secrets/ai-key/openai");
     } finally {
       globalThis.fetch = realFetch;
     }
@@ -248,13 +230,6 @@ describe("thermomix-settings client", () => {
       "Keys saved for: OpenAI, Abacus.AI"
     );
     assert.equal(savedProviderKeysSummary({}), "Keys saved for: none");
-    assert.equal(
-      savedProviderKeysSummary(
-        { gemini: { saved: true, last4: "0000" } },
-        "Reviewer keys saved for"
-      ),
-      "Reviewer keys saved for: Google Gemini"
-    );
   });
 
   it("calls the AI test route and labels success and failure codes inline", async () => {
@@ -412,7 +387,6 @@ describe("thermomix-settings client", () => {
           provider: "abacus",
           model: "gpt-4o-mini",
           baseUrl: "",
-          useMainKey: true,
         }),
         result
       );
@@ -423,7 +397,6 @@ describe("thermomix-settings client", () => {
           provider: "abacus",
           model: "gpt-4o-mini",
           baseUrl: "",
-          useMainKey: true,
         },
       });
     } finally {
@@ -450,6 +423,24 @@ describe("thermomix-settings client", () => {
       }),
       "No key saved — openrouter/openai/gpt-4o-mini (save the key first)"
     );
+  });
+
+  it("has no separate reviewer key controls and sends no key field in reviewer tests", () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const source = readFileSync(join(here, "../components/ThermomixSettingsSection.tsx"), "utf8");
+    for (const removed of [
+      "Reviewer key",
+      "Use its own key",
+      "Use the main provider",
+      "thermomix-reviewer-ai-key",
+      "onSaveReviewerAiKey",
+      "reviewer-api-key",
+      "reviewerProviderKeys",
+      "reviewerApiKey",
+    ]) {
+      assert.equal(source.includes(removed), false, removed);
+    }
+    assert.match(source, /The reviewer uses the same saved AI key/);
   });
 
   it("rejects malformed responses instead of showing them", async () => {

@@ -1258,7 +1258,6 @@ describe("Thermomix conversion post-processing", () => {
         provider: "openai",
         model: "review-model",
         baseUrl: "",
-        useMainKey: true,
       },
     };
     const { fetchImpl } = sequenceFetch([
@@ -2417,7 +2416,6 @@ describe("Thermomix battery 7 fixes", () => {
         provider: "openai",
         model: "review-model",
         baseUrl: "",
-        useMainKey: true,
       },
     };
     const { fetchImpl } = sequenceFetch([
@@ -2946,7 +2944,6 @@ describe("Thermomix battery 12 fixes", () => {
               provider: "openai",
               model: "gpt-4.1-mini",
               baseUrl: "",
-              useMainKey: true,
             },
           }
         : settings,
@@ -3168,7 +3165,6 @@ describe("Thermomix battery 13 fixes", () => {
               provider: "openai",
               model: "gpt-4.1-mini",
               baseUrl: "",
-              useMainKey: true,
             },
           }
         : settings,
@@ -3369,7 +3365,6 @@ describe("Thermomix battery 14 fixes", () => {
               provider: "openai",
               model: "gpt-4.1-mini",
               baseUrl: "",
-              useMainKey: true,
             },
           }
         : settings,
@@ -3708,7 +3703,6 @@ describe("Thermomix battery 15 fixes", () => {
               provider: "openai",
               model: "gpt-4.1-mini",
               baseUrl: "",
-              useMainKey: true,
             },
           }
         : settings,
@@ -3996,7 +3990,6 @@ describe("Thermomix battery 16 fixes", () => {
               provider: "openai",
               model: "gpt-4.1-mini",
               baseUrl: "",
-              useMainKey: true,
             },
           }
         : settings,
@@ -4173,7 +4166,6 @@ describe("Thermomix battery 17 fixes", () => {
               provider: "openai",
               model: "gpt-4.1-mini",
               baseUrl: "",
-              useMainKey: true,
             },
           }
         : settings,
@@ -4359,7 +4351,6 @@ describe("Thermomix battery 18 fixes", () => {
               provider: "openai",
               model: "gpt-4.1-mini",
               baseUrl: "",
-              useMainKey: true,
             },
           }
         : settings,
@@ -4399,7 +4390,6 @@ describe("Thermomix battery 18 fixes", () => {
                   provider: "openai",
                   model: "gpt-4o-mini",
                   baseUrl: "",
-                  useMainKey: true,
                 },
               }
             : settings,
@@ -4579,7 +4569,6 @@ describe("Thermomix battery 19 fixes", () => {
               provider: "openai",
               model: "gpt-4.1-mini",
               baseUrl: "",
-              useMainKey: true,
             },
           }
         : settings,
@@ -4855,7 +4844,6 @@ describe("Thermomix battery 20 fixes", () => {
               provider: "openai",
               model: "gpt-4.1-mini",
               baseUrl: "",
-              useMainKey: true,
             },
           }
         : settings,
@@ -5542,7 +5530,6 @@ describe("Thermomix B22b battery 20 regression fixes", () => {
               provider: "openai",
               model: "gpt-4.1-mini",
               baseUrl: "",
-              useMainKey: true,
             },
           }
         : settings,

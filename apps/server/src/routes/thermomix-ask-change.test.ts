@@ -623,7 +623,6 @@ describe("Thermomix ask-change endpoint", () => {
           provider: "anthropic",
           model: "review-model",
           baseUrl: "",
-          useMainKey: false,
         },
         aiProvider: "openai-compatible",
         aiModel: "main-model",

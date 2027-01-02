@@ -24,6 +24,7 @@ export interface ModelFinderClientState {
   result: ThermomixModelFinderResult | null;
   error: string | null;
   interrupted: boolean;
+  finishedAt: string | null;
   dismissed: boolean;
 }
 
@@ -58,6 +59,7 @@ function emptyFinder(): ModelFinderClientState {
     result: null,
     error: null,
     interrupted: false,
+    finishedAt: null,
     dismissed: false,
   };
 }
@@ -225,6 +227,7 @@ export function createJobStore(options: JobStoreOptions = {}) {
       result: job.result ? orderModelFinderResult(job.result) : null,
       error: job.error,
       interrupted: Boolean(job.interrupted),
+      finishedAt: job.finishedAt ?? null,
       dismissed,
     };
   }
@@ -271,6 +274,7 @@ export function createJobStore(options: JobStoreOptions = {}) {
           result: null,
           error: null,
           interrupted: false,
+          finishedAt: null,
           dismissed: false,
         },
       });
@@ -289,6 +293,7 @@ export function createJobStore(options: JobStoreOptions = {}) {
             result: null,
             error: message,
             interrupted: false,
+            finishedAt: null,
             dismissed: false,
           },
         });

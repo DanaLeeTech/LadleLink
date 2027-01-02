@@ -267,7 +267,6 @@ export async function estimateModelFinder(
 export async function runModelFinder(
   settings: ThermomixSettings,
   apiKey: string,
-  reviewerApiKey: string | null,
   fetchImpl: AiFetch = globalThis.fetch,
   onProgress?: (progress: ThermomixModelFinderProgress) => void
 ): Promise<{ rows: ModelFinderRow[]; recommended: ModelPair | null; recipes: number }> {
@@ -337,7 +336,6 @@ export async function runModelFinder(
             reviewer: { ...settings.reviewer, enabled: true, model: pair.reviewer },
           },
           apiKey,
-          reviewerApiKey,
           fetchImpl: wrapped,
         });
         scores.push(scoreSteps(entry.recipe, draft.steps));

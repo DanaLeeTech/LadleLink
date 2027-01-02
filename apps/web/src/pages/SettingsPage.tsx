@@ -662,7 +662,7 @@ export function SettingsPage() {
           className="settings-tabpanel"
           hidden={activeTab !== "thermomix"}
         >
-          <ThermomixSettingsSection />
+          <ThermomixSettingsSection active={activeTab === "thermomix"} />
         </div>
       )}
 

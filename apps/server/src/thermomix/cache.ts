@@ -25,7 +25,7 @@ export interface ThermomixVersions {
 
 export const OLDER_SETTINGS_MESSAGE = "Conversion was made with older settings.";
 
-/** Cache key for reviewer settings: on/off, provider, model, base URL and key source. */
+/** Cache key for reviewer settings: on/off, provider, model and base URL. */
 export function reviewerCacheKey(reviewer: ThermomixReviewerSettings | undefined): string {
   if (!reviewer?.enabled) return "";
   return [
@@ -33,7 +33,7 @@ export function reviewerCacheKey(reviewer: ThermomixReviewerSettings | undefined
     reviewer.provider,
     reviewer.model,
     (reviewer.baseUrl ?? "").trim(),
-    reviewer.useMainKey ? "main-key" : "own-key",
+    "main-key",
   ].join("|");
 }
 

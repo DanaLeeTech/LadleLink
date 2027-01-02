@@ -166,7 +166,6 @@ describe("Find best models ordering", () => {
         reviewer: { ...DEFAULT_THERMOMIX_SETTINGS.reviewer, enabled: true, model: "" },
       },
       "test-key",
-      null,
       fetchImpl
     );
     assert.equal(calls, 0);
@@ -422,12 +421,8 @@ describe("Find best models two-stage runs", () => {
   it("runs stage 2 mixed pairs, uses each role's model and ranks both stages together", async () => {
     const calls: Array<{ model: string; schema: string }> = [];
     const progress: Array<{ completed: number; total: number }> = [];
-    const result = await runModelFinder(
-      abacusSettings,
-      "test-key",
-      "reviewer-key",
-      mockRatesFetch(calls),
-      (item) => progress.push(item)
+    const result = await runModelFinder(abacusSettings, "test-key", mockRatesFetch(calls), (item) =>
+      progress.push(item)
     );
     assert.equal(result.rows.length, 12);
     assert.equal(calls.length, 72);
@@ -509,7 +504,6 @@ describe("Find best models two-stage runs", () => {
         reviewer: { ...DEFAULT_THERMOMIX_SETTINGS.reviewer, enabled: true, model: "only" },
       },
       "key",
-      null,
       mockAiFetch({ calls: oneCalls }),
       (item) => oneProgress.push(item)
     );
@@ -531,7 +525,6 @@ describe("Find best models two-stage runs", () => {
         reviewer: { ...DEFAULT_THERMOMIX_SETTINGS.reviewer, enabled: true, model: "b" },
       },
       "key",
-      null,
       mockAiFetch({ calls: twoCalls })
     );
     assert.equal(two.rows.length, 4);
@@ -552,7 +545,6 @@ describe("Find best models two-stage runs", () => {
         reviewer: { ...DEFAULT_THERMOMIX_SETTINGS.reviewer, enabled: true, model: "bad" },
       },
       "key",
-      null,
       mockAiFetch({ calls, chatModels: { bad: "fail" } })
     );
     assert.ok(calls.length > 0 && calls.length <= 24);
@@ -997,7 +989,7 @@ describe("Provider model catalog and estimates", () => {
         usage: { prompt_tokens: 1000, completion_tokens: 10 },
       });
     }) as typeof fetch;
-    const result = await runModelFinder(settings, "key", null, fetchImpl);
+    const result = await runModelFinder(settings, "key", fetchImpl);
     assert.equal(result.rows.length, 4);
     assert.equal(new Set(result.rows.map((row) => row.converter)).size, 2);
     assert.ok(result.rows.every((row) => accessible.includes(row.converter)));

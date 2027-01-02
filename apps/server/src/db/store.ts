@@ -28,10 +28,8 @@ import {
   THERMOMIX_COOKIDOO_PASSWORD_SETTING,
   THERMOMIX_MODEL_FINDER_JOB_SETTING,
   THERMOMIX_PROVIDER_KEYS_MIGRATED_SETTING,
-  THERMOMIX_REVIEWER_AI_KEY_SETTING,
   THERMOMIX_SETTINGS_KEY,
   thermomixProviderKeySetting,
-  type ThermomixKeyKind,
 } from "../thermomix/settings.js";
 import {
   DEFAULT_MEASUREMENT_PREFS,
@@ -289,55 +287,44 @@ export class RecipeStore {
   }
 
   /**
-   * Move the old shared key rows into the saved provider's slot once. The legacy rows
-   * stay untouched so a rollback to the old build still finds its key, and existing
-   * per-provider slots are never overwritten.
+   * Move the old shared AI key row into the saved provider's slot once. The legacy row
+   * stays untouched so a rollback to the old build still finds its key, and existing
+   * per-provider slots are never overwritten. Any old reviewer key rows are left as-is
+   * and ignored.
    */
   private migrateThermomixProviderKeys(): void {
     if (this.readSetting(THERMOMIX_PROVIDER_KEYS_MIGRATED_SETTING)) return;
     const settings = this.getThermomixSettings();
     const legacyAi = this.readSetting(THERMOMIX_AI_KEY_SETTING);
-    const legacyReviewer = this.readSetting(THERMOMIX_REVIEWER_AI_KEY_SETTING);
     const migrate = this.db.transaction(() => {
       if (legacyAi) {
         this.db
           .prepare("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)")
-          .run(thermomixProviderKeySetting("ai", settings.aiProvider), legacyAi);
-      }
-      if (legacyReviewer) {
-        this.db
-          .prepare("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)")
-          .run(thermomixProviderKeySetting("reviewer", settings.reviewer.provider), legacyReviewer);
+          .run(thermomixProviderKeySetting(settings.aiProvider), legacyAi);
       }
       this.writeSetting(THERMOMIX_PROVIDER_KEYS_MIGRATED_SETTING, "1");
     });
     migrate();
   }
 
-  getThermomixProviderKey(kind: ThermomixKeyKind, provider: ThermomixProvider): string | null {
-    return this.readSetting(thermomixProviderKeySetting(kind, provider));
+  getThermomixAiKey(provider: ThermomixProvider): string | null {
+    return this.readSetting(thermomixProviderKeySetting(provider));
   }
 
-  setThermomixProviderKey(
-    kind: ThermomixKeyKind,
-    provider: ThermomixProvider,
-    value: string
-  ): void {
-    this.writeSetting(thermomixProviderKeySetting(kind, provider), value);
+  setThermomixAiKey(provider: ThermomixProvider, value: string): void {
+    this.writeSetting(thermomixProviderKeySetting(provider), value);
   }
 
-  deleteThermomixProviderKey(kind: ThermomixKeyKind, provider: ThermomixProvider): void {
+  deleteThermomixAiKey(provider: ThermomixProvider): void {
     this.db
       .prepare("DELETE FROM settings WHERE key = ?")
-      .run(thermomixProviderKeySetting(kind, provider));
+      .run(thermomixProviderKeySetting(provider));
   }
 
-  getThermomixProviderKeyStates(
-    kind: ThermomixKeyKind
-  ): Partial<Record<ThermomixProvider, ThermomixSecretState>> {
+  getThermomixAiKeyStates(): Partial<Record<ThermomixProvider, ThermomixSecretState>> {
     const states: Partial<Record<ThermomixProvider, ThermomixSecretState>> = {};
     for (const provider of THERMOMIX_PROVIDERS) {
-      const key = this.getThermomixProviderKey(kind, provider);
+      const key = this.getThermomixAiKey(provider);
       if (key) states[provider] = maskThermomixSecret(key);
     }
     return states;

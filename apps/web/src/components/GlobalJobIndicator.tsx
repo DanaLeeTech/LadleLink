@@ -3,6 +3,7 @@ import { jobNotices } from "../lib/jobs";
 import { useJobsState, useJobsStore } from "../lib/jobs-context";
 import { SERVER_RECONNECT_MESSAGE } from "../lib/job-reconnect";
 import { computeJobNoticeLayout } from "../lib/job-notice-layout";
+import { NoticeAutoDismissController } from "../lib/notice-auto-dismiss";
 
 /** Bottom-docked bars the notice must stack above (main app and merged app builds). */
 const JOB_NOTICE_BAR_SELECTOR =
@@ -118,12 +119,39 @@ export function GlobalJobIndicator() {
   const store = useJobsStore();
   const notices = jobNotices(state);
   const ref = useRef<HTMLDivElement>(null);
+  const autoDismissRef = useRef<NoticeAutoDismissController | null>(null);
+  if (!autoDismissRef.current) autoDismissRef.current = new NoticeAutoDismissController();
   const signature = notices
     .map(
       (notice) =>
         `${notice.key}:${notice.status}:${notice.message}:${notice.progress?.completed ?? ""}/${notice.progress?.total ?? ""}`
     )
     .join("|");
+  useEffect(() => {
+    autoDismissRef.current?.sync(
+      jobNotices(state).map((notice) => {
+        const reconnecting =
+          notice.key === "finder" &&
+          notice.status === "running" &&
+          Boolean(state.finderConnection?.reconnecting);
+        return {
+          key: notice.key,
+          message: reconnecting ? SERVER_RECONNECT_MESSAGE : notice.message,
+          running: notice.status === "running",
+          dismiss: () => {
+            if (notice.key === "finder") store.dismissFinder();
+            else store.dismissSync();
+          },
+        };
+      })
+    );
+  }, [state, store]);
+  useEffect(
+    () => () => {
+      autoDismissRef.current?.dispose();
+    },
+    []
+  );
   useJobNoticeSpace(ref, notices.length > 0, signature);
   if (notices.length === 0) return null;
   return (
@@ -176,6 +204,7 @@ export function GlobalJobIndicator() {
                     : "Dismiss Sync notification"
                 }
                 onClick={() => {
+                  autoDismissRef.current?.clear(notice.key);
                   if (notice.key === "finder") store.dismissFinder();
                   else store.dismissSync();
                 }}

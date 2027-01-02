@@ -127,7 +127,6 @@ describe("WAN-51 shared AI provider migration", () => {
         provider: "openai-compatible",
         model: "review-model-a",
         baseUrl: "http://reviewer-a.test/v1",
-        useMainKey: false,
       },
     };
     const migrated = normaliseStoredThermomixSettings(stored);
@@ -135,7 +134,7 @@ describe("WAN-51 shared AI provider migration", () => {
     assert.equal(migrated.reviewer.baseUrl, "https://routellm.abacus.ai/v1");
     assert.equal(migrated.reviewer.model, "review-model-a");
     assert.equal(migrated.aiModel, "gpt-4.1-mini");
-    assert.equal(migrated.reviewer.useMainKey, false);
+    assert.equal("useMainKey" in migrated.reviewer, false);
     assert.equal(migrated.accessories.varoma, false);
     assert.equal(migrated.accessories.dough_blade, true);
   });
@@ -145,10 +144,35 @@ describe("WAN-51 shared AI provider migration", () => {
       ...DEFAULT_THERMOMIX_SETTINGS,
       aiProvider: "abacus",
       aiModel: "gpt-4.1-mini",
-      reviewer: { enabled: true, provider: "openai", model: "route-llm", useMainKey: true },
+      reviewer: { enabled: true, provider: "openai", model: "route-llm" },
     });
     assert.equal(migrated.reviewer.provider, "abacus");
     assert.equal(migrated.reviewer.model, "gpt-4o-mini");
+  });
+
+  it("drops an old saved reviewer key choice and never accepts a separate key option", () => {
+    const legacy = {
+      ...DEFAULT_THERMOMIX_SETTINGS,
+      enabled: true,
+      aiProvider: "abacus",
+      aiModel: "gpt-4.1-mini",
+      aiBaseUrl: "https://routellm.abacus.ai/v1",
+      reviewer: {
+        enabled: true,
+        provider: "abacus",
+        model: "gpt-4.1-mini",
+        baseUrl: "https://routellm.abacus.ai/v1",
+        useMainKey: false,
+      },
+    };
+    const migrated = normaliseStoredThermomixSettings(legacy);
+    assert.equal("useMainKey" in migrated.reviewer, false);
+    const updated = validateThermomixSettingsUpdate(
+      { reviewer: { enabled: true, model: "gpt-4o-mini", useMainKey: false } },
+      migrated
+    );
+    assert.equal(updated.ok, true);
+    if (updated.ok) assert.equal("useMainKey" in updated.settings.reviewer, false);
   });
 
   it("leaves the live Abacus configuration unchanged", () => {
@@ -166,7 +190,6 @@ describe("WAN-51 shared AI provider migration", () => {
         provider: "abacus",
         model: "gpt-4.1-mini",
         baseUrl: "https://routellm.abacus.ai/v1",
-        useMainKey: true,
       },
     };
     const normalised = normaliseStoredThermomixSettings(live);
@@ -190,7 +213,6 @@ describe("WAN-51 shared AI provider migration", () => {
         enabled: true,
         provider: "openrouter",
         model: "openai/gpt-4o-mini",
-        useMainKey: true,
       },
     };
     const oldNormalised = normaliseStoredThermomixSettings(oldSaved);
@@ -230,7 +252,6 @@ describe("WAN-51 shared AI provider migration", () => {
           enabled: true,
           provider,
           model: "",
-          useMainKey: false,
         },
       });
       assert.equal(stored.aiProvider, provider);
