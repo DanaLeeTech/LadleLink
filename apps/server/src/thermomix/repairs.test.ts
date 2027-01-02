@@ -1194,6 +1194,34 @@ describe("manual-only prep and rest duration", () => {
     assert.equal(repaired.length, 1);
     assert.equal(repaired[0]!.timeSec, 1080);
   });
+
+  it("does not split an action and rest a second time on a later repair pass", () => {
+    const recipe = {
+      title: "Bloom",
+      servings: 4,
+      ingredients: [{ quantity: 2, unit: "g", name: "yeast" }],
+      steps: ["Mix the yeast into warm water and let it sit for 10 minutes until foamy."],
+    };
+    const steps: ThermomixStepSetting[] = [
+      {
+        stepIndex: 0,
+        techniqueId: "mix_combine",
+        text: "Mix the yeast into the warm water and let it sit for 10 minutes until foamy.",
+        timeSec: 20,
+        speed: "3",
+        sourceStepIndexes: [0],
+        flags: [],
+      },
+    ];
+    const once = splitActionAndRestSteps(recipe, "TM7", steps);
+    assert.equal(once.length, 2);
+    const twice = splitActionAndRestSteps(recipe, "TM7", once);
+    assert.equal(twice.length, 2);
+    assert.deepEqual(
+      twice.map((item) => item.text),
+      once.map((item) => item.text)
+    );
+  });
 });
 
 describe("WAN-43 stretch-and-fold sets", () => {

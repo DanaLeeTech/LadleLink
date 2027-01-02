@@ -1,0 +1,308 @@
+{
+  "battery4-B15": {
+    "recipe": {
+      "title": "Caramel Slice",
+      "servings": 12,
+      "ingredients": [
+        {
+          "quantity": 1,
+          "unit": "cup",
+          "name": "flour",
+          "conversionKey": "flour",
+          "notes": "plain/all purpose"
+        },
+        {
+          "quantity": 0.5,
+          "unit": "cup",
+          "name": "brown sugar",
+          "conversionKey": "brown sugar",
+          "notes": "loosely packed"
+        },
+        {
+          "quantity": 0.5,
+          "unit": "cup",
+          "name": "desiccated coconut (US: sweetened finely shredded coconut, Note 1)",
+          "conversionKey": "coconut"
+        },
+        {
+          "quantity": 125,
+          "unit": "g",
+          "name": "unsalted butter",
+          "conversionKey": "butter",
+          "notes": "melted"
+        },
+        {
+          "quantity": 125,
+          "unit": "g",
+          "name": "unsalted butter",
+          "conversionKey": "butter",
+          "notes": "roughly chopped"
+        },
+        {
+          "quantity": 80,
+          "unit": "g",
+          "name": "brown sugar",
+          "conversionKey": "brown sugar",
+          "notes": "loosely packed"
+        },
+        {
+          "quantity": 1,
+          "unit": "tsp",
+          "name": "vanilla extract (or essence)",
+          "conversionKey": "vanilla extract"
+        },
+        {
+          "quantity": 395,
+          "unit": "g",
+          "name": "sweetened condensed milk (Note 1b)",
+          "conversionKey": "milk"
+        },
+        {
+          "quantity": 200,
+          "unit": "g",
+          "name": "dark or milk melting chocolate (US: semi-sweet chocolate chips)",
+          "conversionKey": "chocolate chips"
+        },
+        {
+          "quantity": 1,
+          "unit": "tbsp",
+          "name": "vegetable oil",
+          "conversionKey": "oil"
+        }
+      ],
+      "steps": [
+        "Preheat oven to 180\u00b0C/350\u00b0F (fan 160\u00b0C)",
+        "Grease and line a 28x 18cm (lamington pan) / 7\" x 11\" rectangle pan with baking/parchment paper (Note 2). Have overhang for ease of removal.",
+        "Mix together Base ingredients and press into a pan (I use an egg flip)",
+        "Bake for 15 minutes until the surface is golden. Cool in fridge if you have time (Note 3).",
+        "Lower oven to oven to 160\u00b0C/320\u00b0F (fan 140\u00b0C)",
+        "Place butter, sugar and vanilla in a saucepan over medium low heat. When the butter is melted, whisk to combine with sugar, then just leave it until it comes to a simmer.",
+        "When bubbles appear, add condensed milk. Whisk constantly for 5 minutes (Note 4), until you start getting some big slow bubbles on the base.",
+        "Once bubbles start appearing, whisk for 1 minute, then pour onto Base. Tilt pan to spread evenly.",
+        "Bake for 12 minutes. Don't worry if you get splotchy brown bits (this happens with ovens that don't distribute heat evenly).",
+        "Cool on counter for 20 minutes then refrigerate 30 minutes - bottom of pan should be warm but surface cool (not cold) to touch. (Note 5)",
+        "Place chocolate and oil in a microwave proof bowl. Microwave in 30 second bursts, stirring in between, until chocolate is fully melted (takes me 4 x 30 sec).",
+        "Pour over caramel, spread with spatula. Then gently shake pan to make the surface completely flat.",
+        "Refrigerate 1 hour or until set. Remove from fridge and leave out for 5 minutes to take chill out of chocolate slightly. Then cut into bars or squares to serve!"
+      ]
+    },
+    "aiSteps": [
+      {
+        "stepIndex": 0,
+        "text": "Preheat oven to 180\u00b0C/350\u00b0F (fan 160\u00b0C)",
+        "techniqueId": "manual_offmachine",
+        "timeSec": null,
+        "ingredientRefs": [],
+        "note": "Step missing from the AI reply; set it manually.",
+        "sourceStepIndexes": [0]
+      },
+      {
+        "stepIndex": 1,
+        "text": "Grease and line a 28x 18cm (lamington pan) / 7\" x 11\" rectangle pan with baking/parchment paper (Note 2). Have overhang for ease of removal.",
+        "techniqueId": "manual_offmachine",
+        "timeSec": null,
+        "ingredientRefs": [],
+        "note": "Step missing from the AI reply; set it manually.",
+        "sourceStepIndexes": [1]
+      },
+      {
+        "stepIndex": 2,
+        "text": "Mix together 130 g plain/all purpose flour, 115 g brown sugar and 44 g desiccated coconut, then press into a pan. Melt 125 g unsalted butter and add to the base mixture.",
+        "techniqueId": "melt_butter",
+        "timeSec": 180,
+        "ingredientRefs": [0, 1, 2, 3],
+        "note": "Mix base ingredients and press into pan by hand; Thermomix mixing is used for combining. Melt butter gently in the bowl before combining with base ingredients.",
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard.",
+        "sourceStepIndexes": [2]
+      },
+      {
+        "stepIndex": 3,
+        "text": "Bake the base for 15 minutes until the surface is golden. Cool in fridge if you have time.",
+        "techniqueId": "manual_offmachine",
+        "timeSec": null,
+        "ingredientRefs": [],
+        "note": "Bake in the oven; Thermomix does not bake.",
+        "sourceStepIndexes": [3]
+      },
+      {
+        "stepIndex": 4,
+        "text": "Lower oven to oven to 160\u00b0C/320\u00b0F (fan 140\u00b0C)",
+        "techniqueId": "manual_offmachine",
+        "timeSec": null,
+        "ingredientRefs": [],
+        "note": "Step missing from the AI reply; set it manually.",
+        "sourceStepIndexes": [4]
+      },
+      {
+        "stepIndex": 5,
+        "text": "Place 125 g unsalted butter, 80 g brown sugar and 5 ml vanilla extract in the bowl and cook caramel mixture until butter is melted and sugar combined.",
+        "techniqueId": "cook_caramel",
+        "timeSec": 300,
+        "ingredientRefs": [4, 5, 6],
+        "note": "Cook butter, sugar and vanilla at about 100\u2013110 \u00b0C while stirring to form caramel.",
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard.",
+        "sourceStepIndexes": [5]
+      },
+      {
+        "stepIndex": 6,
+        "text": "Add 395 g sweetened condensed milk and whisk constantly for 5 minutes until bubbling starts, then whisk for 1 more minute.",
+        "techniqueId": "cook_caramel",
+        "timeSec": 300,
+        "ingredientRefs": [7],
+        "note": "Condensed-milk caramel is cooked with heat (Cook caramel), not as custard.",
+        "cleaningNote": "No need to clean the bowl.",
+        "sourceStepIndexes": [6, 7]
+      },
+      {
+        "stepIndex": 7,
+        "text": "Pour caramel onto base and spread evenly by tilting the pan.",
+        "techniqueId": "manual_offmachine",
+        "timeSec": null,
+        "ingredientRefs": [],
+        "note": "Pour and spread caramel by hand; Thermomix does not pour or spread.",
+        "sourceStepIndexes": [7]
+      },
+      {
+        "stepIndex": 8,
+        "text": "Bake caramel layer for 12 minutes.",
+        "techniqueId": "manual_offmachine",
+        "timeSec": null,
+        "ingredientRefs": [],
+        "note": "Bake in the oven; Thermomix does not bake.",
+        "sourceStepIndexes": [8]
+      },
+      {
+        "stepIndex": 9,
+        "text": "Cool on counter for 20 minutes then refrigerate for 30 minutes until surface is cool but base is warm.",
+        "techniqueId": "manual_offmachine",
+        "timeSec": null,
+        "ingredientRefs": [],
+        "note": "Cooling and refrigerating are done outside the Thermomix.",
+        "sourceStepIndexes": [9]
+      },
+      {
+        "stepIndex": 10,
+        "text": "Melt 200 g dark or milk melting chocolate with 20 ml vegetable oil in the bowl until smooth.",
+        "techniqueId": "melt_chocolate",
+        "timeSec": 120,
+        "ingredientRefs": [8, 9],
+        "note": "Melt chocolate gently at 50 \u00b0C/speed 2.",
+        "cleaningNote": "Rinse and dry the bowl thoroughly before this step.",
+        "sourceStepIndexes": [10]
+      },
+      {
+        "stepIndex": 11,
+        "text": "Pour melted chocolate over caramel and spread with a spatula, then gently shake pan to flatten surface.",
+        "techniqueId": "manual_offmachine",
+        "timeSec": null,
+        "ingredientRefs": [],
+        "note": "Pouring, spreading and shaking pan are manual steps.",
+        "sourceStepIndexes": [11]
+      },
+      {
+        "stepIndex": 12,
+        "text": "Refrigerate for 1 hour or until set. Remove from fridge and leave out for 5 minutes before cutting into bars or squares to serve.",
+        "techniqueId": "manual_offmachine",
+        "timeSec": null,
+        "ingredientRefs": [],
+        "note": "Refrigeration, resting and cutting are manual steps.",
+        "sourceStepIndexes": [12]
+      }
+    ]
+  },
+  "battery4-S19": {
+    "recipe": {
+      "title": "ANZAC Biscuits",
+      "servings": 24,
+      "ingredients": [
+        {
+          "quantity": 125,
+          "unit": "g",
+          "name": "butter"
+        },
+        {
+          "quantity": 2,
+          "unit": "tbsp",
+          "name": "golden syrup"
+        },
+        {
+          "quantity": 1,
+          "unit": "tsp",
+          "name": "bicarbonate of soda"
+        },
+        {
+          "quantity": 150,
+          "unit": "g",
+          "name": "plain flour"
+        },
+        {
+          "quantity": 100,
+          "unit": "g",
+          "name": "rolled oats"
+        },
+        {
+          "quantity": 150,
+          "unit": "g",
+          "name": "caster sugar"
+        },
+        {
+          "quantity": 80,
+          "unit": "g",
+          "name": "desiccated coconut"
+        }
+      ],
+      "steps": [
+        "Preheat oven to 160 C and line two baking trays.",
+        "Melt butter and golden syrup together over low heat for 3 minutes.",
+        "Dissolve bicarbonate of soda in 2 tbsp boiling water and stir into melted butter mixture until foamy.",
+        "Mix flour, oats, sugar and coconut in a bowl, then pour in butter mixture and combine.",
+        "Roll tablespoons of mixture into balls, flatten slightly on trays and bake 15 minutes until golden."
+      ]
+    },
+    "aiSteps": [
+      {
+        "stepIndex": 1,
+        "text": "Melt 125 g butter and 40 ml golden syrup together over low heat for 3 minutes.",
+        "techniqueId": "melt_butter",
+        "timeSec": 180,
+        "temperature": 60,
+        "speed": "2",
+        "reverse": false,
+        "ingredientRefs": [0, 1],
+        "sourceStepIndexes": [1],
+        "note": ""
+      },
+      {
+        "stepIndex": 2,
+        "text": "Dissolve 6 g bicarbonate of soda in 2 tbsp boiling water and stir into melted butter mixture until foamy.",
+        "techniqueId": "mix_combine",
+        "timeSec": 20,
+        "speed": "3",
+        "reverse": false,
+        "ingredientRefs": [2],
+        "sourceStepIndexes": [2],
+        "note": ""
+      },
+      {
+        "stepIndex": 3,
+        "text": "Mix 150 g plain flour, 100 g rolled oats, 150 g caster sugar and 80 g desiccated coconut in the bowl, then pour in the butter mixture and combine.",
+        "techniqueId": "mix_combine",
+        "timeSec": 20,
+        "speed": "3",
+        "reverse": false,
+        "ingredientRefs": [3, 4, 5, 6],
+        "sourceStepIndexes": [3],
+        "note": ""
+      },
+      {
+        "stepIndex": 4,
+        "text": "Roll tablespoons of mixture into balls, flatten slightly on trays and bake 15 minutes until golden.",
+        "techniqueId": "manual_offmachine",
+        "timeSec": null,
+        "ingredientRefs": [6],
+        "sourceStepIndexes": [4],
+        "note": ""
+      }
+    ]
+  }
+}

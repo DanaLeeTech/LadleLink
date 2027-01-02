@@ -1950,6 +1950,28 @@ const STOVETOP_WORDING =
   /\b(?:pot|pots|pan|pans|saucepan|saucepans|skillet|wok|dutch\s+oven|stovetop|stove|hob|turn\s+(?:the\s+)?heat|reduce\s+(?:the\s+)?heat|medium(?:[-\s]low|[-\s]high)?\s+heat|low\s+heat|high\s+heat|cover\s+(?:the\s+)?(?:pot|pan|bowl|saucepan)|remove(?:d|s)?\s+(?:the\s+\w+\s+)?from\s+(?:the\s+)?heat|return\s+(?:the\s+)?(?:pot|pan)\b|stand\s+blender|countertop\s+blender|high[\s-]speed\s+blender|blender\s+stick|stick\s+blender|immersion\s+blender|hand\s+blender|food\s+processor|heat[\s-]proof\s+vessel|in\s+batches|transfer(?:ring)?\s+each\s+batch)\b/i;
 const GENUINE_EQUIPMENT_EXCEPTION =
   /(?<!dutch\s)\b(?:oven|bake|baked|baking|roast|roasted|roasting|grill|grilled|grilling|fry\s+pan\s+for\s+(?:a\s+)?separate|separate\s+(?:small\s+)?(?:pan|frying\s+pan|fry\s+pan)|another\s+(?:frying\s+)?pan|frying\s+pan\s+for|Meanwhile[^.]{0,80}(?:frying\s+pan|fry\s+pan|skillet)|tadka|tarka|serving\s+bowl)\b/i;
+const BAKING_PAN_WORDING =
+  /\b(?:(?:lined|greased|baking|slice|loaf|cake|pie|tart|springform|lamington|rectangular|square|round|sheet)\s+pans?|(?:press|spread|pour|transfer|scrape|tip|divide|spoon|pile|arrange)(?:ed|ing|s)?\b[^.;]{0,60}?\b(?:into|onto|in|to)\s+(?:the\s+|a\s+|an\s+)?(?:[a-z-]+\s+){0,3}pans?)\b/gi;
+
+function maskBakingPanWording(text: string): {
+  masked: string;
+  restore: (value: string) => string;
+} {
+  const saved: string[] = [];
+  const masked = text.replace(BAKING_PAN_WORDING, (match) => {
+    const token = `QZBAKINGPANPROTECT${saved.length}QZ`;
+    saved.push(match);
+    return token;
+  });
+  return {
+    masked,
+    restore: (value: string) =>
+      value.replace(
+        /QZBAKINGPANPROTECT(\d+)QZ/gi,
+        (_match, index: string) => saved[Number(index)] ?? ""
+      ),
+  };
+}
 
 function formatNativeTime(seconds: number): string {
   const total = Math.max(0, Math.round(seconds));
@@ -2200,7 +2222,8 @@ function cleanNativeWording(
   }
 ): string {
   const cap = (value: string) => (value ? value.charAt(0).toUpperCase() + value.slice(1) : value);
-  let result = text.replace(/\s+on\s+(?:medium(?:\s+(?:low|high))?|low|high):/gi, ":");
+  const panMask = maskBakingPanWording(text);
+  let result = panMask.masked.replace(/\s+on\s+(?:medium(?:\s+(?:low|high))?|low|high):/gi, ":");
   result = result.replace(
     /\bWith (?:a |the )?(?:(?:stick|immersion|hand)\s+blender|blender\s+stick)(?: stick)?\s+(?:running|going)(?: on high)?/gi,
     "With the Thermomix running on high"
@@ -2344,7 +2367,7 @@ function cleanNativeWording(
   if (options.hotBlendSpeed && !/measuring cup/i.test(result)) {
     result += " Keep the measuring cup on.";
   }
-  return result.replace(/\s{2,}/g, " ").trim();
+  return panMask.restore(result.replace(/\s{2,}/g, " ").trim());
 }
 
 function isHotBlendStep(
@@ -2389,7 +2412,7 @@ export function detectNonThermomixText(
   ) => {
     if (!text.trim()) return;
     const offMachineStep = step.techniqueId === "manual_offmachine";
-    if (!offMachineStep && STOVETOP_WORDING.test(text)) {
+    if (!offMachineStep && STOVETOP_WORDING.test(maskBakingPanWording(text).masked)) {
       if (
         !/\b(?:stand blender|stick blender|blender|in batches)\b/i.test(text) &&
         GENUINE_EQUIPMENT_EXCEPTION.test(text)
@@ -3982,7 +4005,7 @@ export function restoreManualPrepSteps(
 }
 
 const REST_PHRASE =
-  /\b(?:let\s+(?:it|them|the\s+[a-z]+(?:\s+[a-z]+)?)\s+(?:sit|stand|rest)|let\s+(?:sit|stand|rest)|(?:sit|stand|rest|wait|leave)\s+(?:it\s+|them\s+)?(?:for\s+)?(?:about\s+)?\d+|(?:until|till)\s+(?:foamy|frothy|doubled|it\s+doubles))\b/i;
+  /\b(?:let\s+(?:it|them|the\s+[a-z]+(?:\s+[a-z]+)?)\s+(?:sit|stand|rest)|let\s+(?:sit|stand|rest)|(?:sit|stand|rest|wait|leave)\s+(?:it\s+|them\s+)?(?:for\s+)?(?:about\s+)?\d+|(?:until|till)\s+(?:doubled|it\s+doubles))\b/i;
 
 function restDurationSec(text: string): number | undefined {
   const m =
@@ -4032,6 +4055,15 @@ export function splitActionAndRestSteps(
   const out: ThermomixStepSetting[] = [];
   for (let i = 0; i < inputSteps.length; i += 1) {
     const step = inputSteps[i]!;
+    const alreadySplit = (step.flags ?? []).some(
+      (flag) =>
+        flag.message === "Split the mix from the rest so the rest keeps the source duration." ||
+        flag.message === "Kept the source rest duration in its own step."
+    );
+    if (alreadySplit) {
+      out.push(step);
+      continue;
+    }
     const text = step.text ?? "";
     const rest = sourceRestForStep(recipe, step);
     const cooking =

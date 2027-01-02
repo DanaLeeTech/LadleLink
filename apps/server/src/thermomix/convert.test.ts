@@ -7228,6 +7228,9 @@ interface BatteryFixture {
 const batteryFixtures = JSON.parse(
   readFileSync(join(dirname(fileURLToPath(import.meta.url)), "dup-regress2.fixtures.json"), "utf8")
 ) as Record<string, BatteryFixture>;
+const dupRegress3Fixtures = JSON.parse(
+  readFileSync(join(dirname(fileURLToPath(import.meta.url)), "dup-regress3.fixtures.json"), "utf8")
+) as Record<string, BatteryFixture>;
 
 async function runBatteryFixture(name: string) {
   const fixture = batteryFixtures[name]!;
@@ -7237,6 +7240,24 @@ async function runBatteryFixture(name: string) {
     settings: { ...DEFAULT_THERMOMIX_SETTINGS },
     apiKey: "key",
     fetchImpl: sequenceFetch([completion(JSON.stringify({ steps: fixture.aiSteps }))]).fetchImpl,
+  });
+}
+
+async function runDupRegress3Fixture(name: string, options: { reviewer?: boolean } = {}) {
+  const fixture = dupRegress3Fixtures[name]!;
+  const responses = [completion(JSON.stringify({ steps: fixture.aiSteps }))];
+  if (options.reviewer) responses.push(completion(JSON.stringify({ corrections: [] })));
+  return convertRecipe({
+    recipe: fixture.recipe,
+    model: "TM7",
+    settings: options.reviewer
+      ? {
+          ...DEFAULT_THERMOMIX_SETTINGS,
+          reviewer: { enabled: true, provider: "openai", model: "gpt-4.1-mini", baseUrl: "" },
+        }
+      : { ...DEFAULT_THERMOMIX_SETTINGS },
+    apiKey: "key",
+    fetchImpl: sequenceFetch(responses).fetchImpl,
   });
 }
 
@@ -7296,7 +7317,7 @@ describe("Thermomix battery regressions (dup-regress2)", () => {
     assert.match(mix.text ?? "", /cool in the tins for 10 minutes/i);
   });
 
-  it("rewrites pan wording on bowl steps and keeps it on off-machine steps (battery24/B15)", async () => {
+  it("keeps baking-pan wording on a bowl step and keeps it on off-machine steps (battery24/B15)", async () => {
     const result = await runBatteryFixture("battery24-B15");
     const issues = detectNonThermomixText(
       batteryFixtures["battery24-B15"]!.recipe,
@@ -7308,8 +7329,8 @@ describe("Thermomix battery regressions (dup-regress2)", () => {
       false
     );
     const bowlStep = result.steps.find((step) => step.techniqueId === "melt_butter")!;
-    assert.doesNotMatch(bowlStep.text ?? "", /\bpan\b/i);
-    assert.match(bowlStep.text ?? "", /press into the bowl/i);
+    assert.match(bowlStep.text ?? "", /press into a pan/i);
+    assert.doesNotMatch(bowlStep.text ?? "", /press into the bowl/i);
     assert.match(
       result.steps.find((step) => /tilting the pan/i.test(step.text ?? ""))?.text ?? "",
       /tilting the pan/i
@@ -7343,5 +7364,89 @@ describe("Thermomix battery regressions (dup-regress2)", () => {
     assert.equal(sear.timeSec, 300);
     assert.match(sear.text ?? "", /5 min per batch/i);
     assert.doesNotMatch(sear.text ?? "", /1 minute per batch/i);
+  });
+});
+
+describe("Thermomix battery regressions (dup-regress3)", () => {
+  it("keeps press-into-pan wording from the real battery4 Caramel Slice output (battery24/B15)", async () => {
+    const fixture = dupRegress3Fixtures["battery4-B15"]!;
+    const result = await runDupRegress3Fixture("battery4-B15");
+    const baseStep = result.steps.find((step) => step.techniqueId === "melt_butter")!;
+    assert.match(baseStep.text ?? "", /press into a pan/i);
+    assert.doesNotMatch(baseStep.text ?? "", /press into the bowl/i);
+    assert.equal(
+      detectNonThermomixText(fixture.recipe, "TM7", result.steps).some(
+        (issue) => issue.code === "equipment_wording" || issue.code === "batch_blending"
+      ),
+      false
+    );
+
+    const linedSteps = fixture.aiSteps.map((aiStep) =>
+      aiStep.stepIndex === 2
+        ? { ...aiStep, text: "Mix together the base ingredients and press into the lined pan." }
+        : aiStep
+    );
+    const lined = await convertRecipe({
+      recipe: fixture.recipe,
+      model: "TM7",
+      settings: { ...DEFAULT_THERMOMIX_SETTINGS },
+      apiKey: "key",
+      fetchImpl: sequenceFetch([completion(JSON.stringify({ steps: linedSteps }))]).fetchImpl,
+    });
+    const linedStep = lined.steps.find((step) => step.techniqueId === "melt_butter")!;
+    assert.match(linedStep.text ?? "", /press into the lined pan/i);
+
+    const vesselRecipe: ConvertibleRecipe = {
+      title: "Simple saute",
+      servings: 2,
+      ingredients: [
+        { quantity: 1, unit: "tbsp", name: "olive oil" },
+        { quantity: 1, unit: "piece", name: "onion" },
+      ],
+      steps: ["Heat the oil in a pan and sauté the onion for 3 minutes."],
+    };
+    const vessel = await convertRecipe({
+      recipe: vesselRecipe,
+      model: "TM7",
+      settings: { ...DEFAULT_THERMOMIX_SETTINGS },
+      apiKey: "key",
+      fetchImpl: sequenceFetch([
+        completion(
+          JSON.stringify({
+            steps: [
+              step({
+                stepIndex: 0,
+                text: vesselRecipe.steps[0]!,
+                techniqueId: "saute",
+                timeSec: 180,
+                ingredientRefs: [0, 1],
+              }),
+            ],
+          })
+        ),
+      ]).fetchImpl,
+    });
+    assert.match(vessel.steps[0]!.text ?? "", /in the bowl/i);
+    assert.doesNotMatch(vessel.steps[0]!.text ?? "", /\bpan\b/i);
+  });
+
+  it("does not split or duplicate bicarbonate dissolving in the real battery4 ANZAC output (stress-set/S19)", async () => {
+    const result = await runDupRegress3Fixture("battery4-S19", { reviewer: true });
+    const bicarbonateSteps = result.steps.filter((step) =>
+      thermomixSourceStepIndexes(step).includes(2)
+    );
+    assert.equal(bicarbonateSteps.length, 1);
+    assert.equal(bicarbonateSteps[0]!.techniqueId, "mix_combine");
+    assert.match(bicarbonateSteps[0]!.text ?? "", /dissolve .*bicarbonate of soda/i);
+    assert.match(bicarbonateSteps[0]!.text ?? "", /until foamy/i);
+    assert.equal(
+      result.steps.some((step) => step.techniqueId === "ferment"),
+      false
+    );
+    const texts = result.steps
+      .filter((step) => !step.reordered)
+      .map((step) => (step.text ?? "").toLowerCase().replace(/\s+/g, " ").trim())
+      .filter(Boolean);
+    assert.equal(texts.length, new Set(texts).size);
   });
 });

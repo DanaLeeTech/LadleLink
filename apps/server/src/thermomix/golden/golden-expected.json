@@ -5778,14 +5778,8 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Mix together the base ingredients and press into the bowl.",
-          "flags": [
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            }
-          ]
+          "text": "Mix together the base ingredients and press into a pan.",
+          "flags": []
         },
         {
           "stepIndex": 1,
@@ -5899,14 +5893,8 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Mix together the base ingredients and press into the bowl.",
-          "flags": [
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            }
-          ]
+          "text": "Mix together the base ingredients and press into a pan.",
+          "flags": []
         },
         {
           "stepIndex": 1,
@@ -6020,14 +6008,8 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Mix together the base ingredients and press into the bowl.",
-          "flags": [
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            }
-          ]
+          "text": "Mix together the base ingredients and press into a pan.",
+          "flags": []
         },
         {
           "stepIndex": 1,
@@ -6141,14 +6123,8 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Mix together the base ingredients and press into the bowl.",
-          "flags": [
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            }
-          ]
+          "text": "Mix together the base ingredients and press into a pan.",
+          "flags": []
         },
         {
           "stepIndex": 1,
@@ -16266,14 +16242,8 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Mix together Base ingredients and press into the bowl (I use an egg flip).",
-          "flags": [
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            }
-          ]
+          "text": "Mix together Base ingredients and press into a pan (I use an egg flip).",
+          "flags": []
         },
         {
           "stepIndex": 1,
@@ -16306,14 +16276,8 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Mix together Base ingredients and press into the bowl (I use an egg flip).",
-          "flags": [
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            }
-          ]
+          "text": "Mix together Base ingredients and press into a pan (I use an egg flip).",
+          "flags": []
         },
         {
           "stepIndex": 1,
@@ -16346,14 +16310,8 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Mix together Base ingredients and press into the bowl (I use an egg flip).",
-          "flags": [
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            }
-          ]
+          "text": "Mix together Base ingredients and press into a pan (I use an egg flip).",
+          "flags": []
         },
         {
           "stepIndex": 1,
@@ -16386,14 +16344,8 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Mix together Base ingredients and press into the bowl (I use an egg flip).",
-          "flags": [
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            }
-          ]
+          "text": "Mix together Base ingredients and press into a pan (I use an egg flip).",
+          "flags": []
         },
         {
           "stepIndex": 1,
