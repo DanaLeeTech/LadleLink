@@ -6864,13 +6864,31 @@ describe("Thermomix duplicate ingredient adds and chops (dup-adds)", () => {
       : {}),
     ...(options.reordered !== undefined ? { reordered: options.reordered } : {}),
   });
-  async function run(recipeInput: ConvertibleRecipe, aiSteps: AiStepOutput[]) {
+  async function run(
+    recipeInput: ConvertibleRecipe,
+    aiSteps: AiStepOutput[],
+    options: { reviewer?: boolean } = {}
+  ) {
+    const responses = [completion(JSON.stringify({ steps: aiSteps }))];
+    if (options.reviewer) {
+      responses.push(completion(JSON.stringify({ corrections: [] })));
+    }
     return convertRecipe({
       recipe: recipeInput,
       model: "TM6",
-      settings: { ...DEFAULT_THERMOMIX_SETTINGS },
+      settings: options.reviewer
+        ? {
+            ...DEFAULT_THERMOMIX_SETTINGS,
+            reviewer: {
+              enabled: true,
+              provider: "openai",
+              model: "gpt-4.1-mini",
+              baseUrl: "",
+            },
+          }
+        : { ...DEFAULT_THERMOMIX_SETTINGS },
       apiKey: "key",
-      fetchImpl: sequenceFetch([completion(JSON.stringify({ steps: aiSteps }))]).fetchImpl,
+      fetchImpl: sequenceFetch(responses).fetchImpl,
     });
   }
   const tomatoSoupRecipe: ConvertibleRecipe = {
@@ -7140,5 +7158,56 @@ describe("Thermomix duplicate ingredient adds and chops (dup-adds)", () => {
       ),
       false
     );
+  });
+});
+
+describe("Thermomix duration text sync (dup-regress)", () => {
+  it("writes the aligned duration once after a review pass rewrites the same step", async () => {
+    const recipe: ConvertibleRecipe = {
+      title: "Lasagna",
+      servings: 10,
+      ingredients: [{ quantity: 500, unit: "g", name: "beef mince" }],
+      steps: [
+        "Simmer gently with the lid on for 1.5 - 2 hours, stirring occasionally, then remove the lid and simmer for 30 minutes.",
+      ],
+    };
+    const original =
+      "Simmer gently with the lid on for 1.5 - 2 hours, stirring occasionally, then remove the lid and simmer for 30 minutes to thicken the sauce.";
+    const responses = [
+      completion(
+        JSON.stringify({
+          steps: [
+            {
+              stepIndex: 0,
+              text: original,
+              techniqueId: "simmer",
+              timeSec: 5400,
+              temperature: 100,
+              speed: "1",
+              reverse: true,
+              ingredientRefs: [0],
+              sourceStepIndexes: [0],
+              note: "",
+            },
+          ],
+        })
+      ),
+      completion(JSON.stringify({ corrections: [] })),
+    ];
+    const result = await convertRecipe({
+      recipe,
+      model: "TM7",
+      settings: {
+        ...DEFAULT_THERMOMIX_SETTINGS,
+        reviewer: { enabled: true, provider: "openai", model: "gpt-4.1-mini", baseUrl: "" },
+      },
+      apiKey: "key",
+      fetchImpl: sequenceFetch(responses).fetchImpl,
+    });
+    const text = result.steps[0]!.text ?? "";
+    assert.match(text, /for 2 h, stirring occasionally/);
+    assert.match(text, /simmer for 30 minutes to thicken the sauce/);
+    assert.doesNotMatch(text, /2 h 2 h|2 h.*simmer for 2 h/);
+    assert.equal((text.match(/\b2 h\b/g) ?? []).length, 1);
   });
 });

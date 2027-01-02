@@ -1967,7 +1967,7 @@ function formatNativeTime(seconds: number): string {
 }
 
 const NATIVE_TIME_MENTION =
-  /(\d+(?:[.,]\d+)?|[½¼¾⅓⅔])(?:\s*(?:-|–|—|\bto\b)\s*(\d+(?:[.,]\d+)?|[½¼¾⅓⅔]))?\s*(sec(?:ond)?s?|min(?:ute)?s?|h(?:ou)?rs?|hrs?)(?![\p{L}])/giu;
+  /(\d+(?:[.,]\d+)?|[½¼¾⅓⅔])(?:\s*(?:-|–|—|\bto\b)\s*(\d+(?:[.,]\d+)?|[½¼¾⅓⅔]))?\s*(sec(?:ond)?s?|min(?:ute)?s?|h(?:ou)?rs?|hrs?|h)(?![\p{L}])/giu;
 const FRACTION_VALUES: Record<string, number> = {
   "½": 0.5,
   "¼": 0.25,
@@ -2039,10 +2039,10 @@ function timeMentionsIn(
     if (
       next &&
       /^\s*$/.test(between) &&
-      /min/i.test(currentRaw) &&
-      /sec/i.test(nextRaw) &&
       current.values.length === 1 &&
-      next.values.length === 1
+      next.values.length === 1 &&
+      ((/\b(?:h|hrs?|hours?)\b/i.test(currentRaw) && /\b(?:min|mins|minutes?)\b/i.test(nextRaw)) ||
+        (/min/i.test(currentRaw) && /sec/i.test(nextRaw)))
     ) {
       combined.push({
         start: current.start,

@@ -3351,3 +3351,36 @@ describe("duplicate ingredient adds and chops (dup-adds)", () => {
     );
   });
 });
+
+describe("duration text sync (dup-regress)", () => {
+  it("writes an aligned hour and minute duration once across repeated repair passes", () => {
+    const recipe: TestRecipe = {
+      title: "Lasagna",
+      servings: 10,
+      ingredients: [ing(500, "g", "beef mince")],
+      steps: [
+        "Simmer gently with the lid on for 1.5 - 2 hours, stirring occasionally, then remove the lid and simmer for 30 minutes.",
+      ],
+    };
+    const initial = [
+      step(
+        0,
+        "Simmer gently with the lid on for 1.5 - 2 hours, stirring occasionally, then remove the lid and simmer for 30 minutes to thicken the sauce.",
+        {
+          techniqueId: "bechamel_white_sauce",
+          timeSec: 5999,
+          temperature: 100,
+          speed: "1",
+          reverse: true,
+          ingredientRefs: [0],
+        }
+      ),
+    ];
+    const once = repairThermomixNativeText(recipe, "TM7", initial).steps;
+    const twice = repairThermomixNativeText(recipe, "TM7", once).steps;
+    assert.match(once[0]!.text ?? "", /for 1 h 40 min, stirring occasionally/);
+    assert.match(once[0]!.text ?? "", /simmer for 30 minutes to thicken the sauce/);
+    assert.equal((once[0]!.text ?? "").match(/\b1 h 40 min\b/g)?.length, 1);
+    assert.equal(twice[0]!.text, once[0]!.text);
+  });
+});
