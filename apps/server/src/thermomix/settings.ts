@@ -2,6 +2,7 @@ import type {
   ThermomixAccessoryId,
   ThermomixModel,
   ThermomixProvider,
+  ThermomixProviderModelStates,
   ThermomixReviewerSettings,
   ThermomixSecretState,
   ThermomixSettings,
@@ -79,6 +80,29 @@ export function normaliseStoredReviewerSettings(raw: unknown): ThermomixReviewer
   return reviewer;
 }
 
+/** Best-effort read of saved per-provider converter and reviewer models. */
+export function normaliseProviderModels(raw: unknown): ThermomixProviderModelStates {
+  const models: ThermomixProviderModelStates = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return models;
+  const source = raw as Record<string, unknown>;
+  for (const provider of THERMOMIX_PROVIDERS) {
+    const entry = source[provider];
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+    const rawEntry = entry as Record<string, unknown>;
+    const converter = typeof rawEntry.converter === "string" ? rawEntry.converter.trim() : "";
+    const reviewer = typeof rawEntry.reviewer === "string" ? rawEntry.reviewer.trim() : "";
+    if (!converter || !reviewer) continue;
+    if (
+      provider === "abacus" &&
+      (isForbiddenAbacusModel(converter) || isForbiddenAbacusModel(reviewer))
+    ) {
+      continue;
+    }
+    models[provider] = { converter, reviewer };
+  }
+  return models;
+}
+
 /** Best-effort read of stored settings: invalid fields fall back to defaults. */
 export function normaliseStoredThermomixSettings(raw: unknown): ThermomixSettings {
   const source: Record<string, unknown> =
@@ -132,6 +156,12 @@ export function normaliseStoredThermomixSettings(raw: unknown): ThermomixSetting
     settings.reviewer = reviewer;
   }
   settings.accessories = normaliseStoredAccessories(source.accessories, settings.defaultModel);
+  const providerModels = normaliseProviderModels(source.providerModels);
+  providerModels[settings.aiProvider] = {
+    converter: settings.aiModel,
+    reviewer: settings.reviewer.model,
+  };
+  settings.providerModels = providerModels;
   return settings;
 }
 
@@ -350,6 +380,12 @@ export function validateThermomixSettingsUpdate(
     }
     next.reviewer = reviewer;
   }
+  const providerModels = normaliseProviderModels(current.providerModels);
+  providerModels[next.aiProvider] = {
+    converter: next.aiModel.trim(),
+    reviewer: next.reviewer.model,
+  };
+  next.providerModels = providerModels;
   return { ok: true, settings: { ...next, aiModel: next.aiModel.trim() } };
 }
 

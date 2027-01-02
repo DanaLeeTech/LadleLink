@@ -306,6 +306,65 @@ describe("Thermomix settings routes", () => {
     });
   });
 
+  it("remembers converter and reviewer models per provider without wiping others", async () => {
+    await withThermomixServer({}, async ({ baseUrl }) => {
+      const initial = (await (
+        await fetch(`${baseUrl}/api/thermomix/settings`)
+      ).json()) as ThermomixSettingsResponse;
+      assert.deepEqual(initial.providerModels, {
+        openrouter: {
+          converter: THERMOMIX_DEFAULT_MODELS.openrouter,
+          reviewer: THERMOMIX_DEFAULT_MODELS.openrouter,
+        },
+      });
+
+      const saveOpenRouter = await fetch(`${baseUrl}/api/thermomix/settings`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          aiProvider: "openrouter",
+          aiModel: "openrouter/custom-converter",
+          reviewer: {
+            enabled: true,
+            provider: "openrouter",
+            model: "openrouter/custom-reviewer",
+            baseUrl: "",
+          },
+        }),
+      });
+      assert.equal(saveOpenRouter.status, 200);
+      const openRouterSaved = (await saveOpenRouter.json()) as ThermomixSettingsResponse;
+      assert.deepEqual(openRouterSaved.providerModels?.openrouter, {
+        converter: "openrouter/custom-converter",
+        reviewer: "openrouter/custom-reviewer",
+      });
+
+      const saveOpenAi = await fetch(`${baseUrl}/api/thermomix/settings`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          aiProvider: "openai",
+          aiModel: "gpt-4.1-mini",
+          reviewer: { enabled: false, provider: "openai", model: "gpt-4o", baseUrl: "" },
+        }),
+      });
+      assert.equal(saveOpenAi.status, 200);
+      const openAiSaved = (await saveOpenAi.json()) as ThermomixSettingsResponse;
+      assert.deepEqual(openAiSaved.providerModels, {
+        openrouter: {
+          converter: "openrouter/custom-converter",
+          reviewer: "openrouter/custom-reviewer",
+        },
+        openai: { converter: "gpt-4.1-mini", reviewer: "gpt-4o" },
+      });
+
+      const fetched = (await (
+        await fetch(`${baseUrl}/api/thermomix/settings`)
+      ).json()) as ThermomixSettingsResponse;
+      assert.deepEqual(fetched.providerModels, openAiSaved.providerModels);
+    });
+  });
+
   it("stores secrets write-only with masking, replace, remove and empty rejection", async () => {
     await withThermomixServer({}, async ({ baseUrl }) => {
       const save = await fetch(`${baseUrl}/api/thermomix/secrets/ai-key`, {

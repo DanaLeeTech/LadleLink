@@ -424,6 +424,15 @@ export function defaultThermomixAccessories(
 
 export type ThermomixAccessoriesOwned = Record<ThermomixAccessoryId, boolean>;
 
+export interface ThermomixProviderModels {
+  converter: string;
+  reviewer: string;
+}
+
+export type ThermomixProviderModelStates = Partial<
+  Record<ThermomixProvider, ThermomixProviderModels>
+>;
+
 export interface ThermomixSettings {
   enabled: boolean;
   defaultModel: ThermomixModel;
@@ -436,6 +445,8 @@ export interface ThermomixSettings {
   cookidooEmail?: string;
   reviewer: ThermomixReviewerSettings;
   accessories: ThermomixAccessoriesOwned;
+  /** Saved converter and reviewer models by provider, restored when switching back. */
+  providerModels?: ThermomixProviderModelStates;
 }
 
 export interface ThermomixSecretState {
@@ -673,6 +684,12 @@ export const DEFAULT_THERMOMIX_SETTINGS: ThermomixSettings = {
     baseUrl: "",
   },
   accessories: /* @__PURE__ */ defaultThermomixAccessories("TM7"),
+  providerModels: {
+    openrouter: {
+      converter: THERMOMIX_DEFAULT_MODELS.openrouter,
+      reviewer: THERMOMIX_DEFAULT_MODELS.openrouter,
+    },
+  },
 };
 
 export type ThermomixFlagSeverity = "info" | "warning" | "error";

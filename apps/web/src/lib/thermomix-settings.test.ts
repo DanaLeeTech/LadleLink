@@ -4,7 +4,11 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ThermomixSettings, ThermomixSettingsResponse } from "@ladlelink/types";
-import { defaultThermomixAccessories } from "@ladlelink/types";
+import {
+  DEFAULT_THERMOMIX_SETTINGS,
+  THERMOMIX_DEFAULT_MODELS,
+  defaultThermomixAccessories,
+} from "@ladlelink/types";
 import {
   aiTestLabel,
   aiTestResultText,
@@ -14,6 +18,7 @@ import {
   saveThermomixSecret,
   saveThermomixSettings,
   savedProviderKeysSummary,
+  switchThermomixProvider,
   testThermomixAi,
   testThermomixReviewerAi,
 } from "./thermomix-settings";
@@ -53,12 +58,75 @@ const settings: ThermomixSettingsResponse = {
     baseUrl: "",
   },
   accessories: defaultThermomixAccessories("TM6"),
+  providerModels: {
+    openrouter: { converter: "openrouter/converter", reviewer: "openrouter/reviewer" },
+    abacus: { converter: "gpt-4o-mini", reviewer: "gpt-4o-mini" },
+  },
   aiApiKey: { saved: true, last4: "5678" },
   cookidooPassword: { saved: false },
   aiProviderKeys: { abacus: { saved: true, last4: "5678" } },
 };
 
 describe("thermomix-settings client", () => {
+  it("restores a provider's saved converter and reviewer models when switching back", () => {
+    const start: ThermomixSettings = {
+      ...settings,
+      aiProvider: "openai",
+      aiModel: "gpt-4o-mini",
+      reviewer: { ...settings.reviewer, enabled: true, provider: "openai", model: "gpt-4o-mini" },
+      providerModels: {
+        openai: { converter: "gpt-4o-mini", reviewer: "gpt-4o" },
+        openrouter: {
+          converter: "openrouter/custom-converter",
+          reviewer: "openrouter/custom-reviewer",
+        },
+      },
+    };
+    const switched = switchThermomixProvider(start, "openrouter");
+    assert.equal(switched.aiProvider, "openrouter");
+    assert.equal(switched.aiModel, "openrouter/custom-converter");
+    assert.equal(switched.reviewer.model, "openrouter/custom-reviewer");
+    assert.equal(switched.reviewer.provider, "openrouter");
+  });
+
+  it("falls back to provider defaults only when nothing is saved for it", () => {
+    const start: ThermomixSettings = {
+      ...DEFAULT_THERMOMIX_SETTINGS,
+      providerModels: {
+        openai: { converter: "gpt-4o-mini", reviewer: "gpt-4o" },
+      },
+    };
+    const switched = switchThermomixProvider(start, "gemini");
+    assert.equal(switched.aiModel, THERMOMIX_DEFAULT_MODELS.gemini);
+    assert.equal(switched.reviewer.model, THERMOMIX_DEFAULT_MODELS.gemini);
+    const withNoMap = switchThermomixProvider(
+      { ...DEFAULT_THERMOMIX_SETTINGS, providerModels: undefined },
+      "anthropic"
+    );
+    assert.equal(withNoMap.aiModel, THERMOMIX_DEFAULT_MODELS.anthropic);
+    assert.equal(withNoMap.reviewer.model, THERMOMIX_DEFAULT_MODELS.anthropic);
+  });
+
+  it("leaves every provider's saved models untouched when switching without saving", () => {
+    const saved = {
+      openai: { converter: "gpt-4o-mini", reviewer: "gpt-4o" },
+      openrouter: { converter: "openrouter/custom", reviewer: "openrouter/reviewer" },
+    };
+    const start: ThermomixSettings = {
+      ...settings,
+      aiProvider: "openai",
+      aiModel: "gpt-4o-mini",
+      providerModels: saved,
+    };
+    const away = switchThermomixProvider(start, "gemini");
+    const back = switchThermomixProvider(away, "openai");
+    assert.equal(back.aiModel, "gpt-4o-mini");
+    assert.equal(back.reviewer.model, "gpt-4o");
+    assert.deepEqual(away.providerModels, saved);
+    assert.deepEqual(back.providerModels, saved);
+    assert.deepEqual(start.providerModels, saved);
+  });
+
   it("orders the AI card as provider, key entry, Base URL, then the rest", () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const source = readFileSync(join(here, "../components/ThermomixSettingsSection.tsx"), "utf8");

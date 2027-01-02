@@ -2,13 +2,16 @@ import type {
   ThermomixAiTestResult,
   ThermomixProvider,
   ThermomixProviderKeyStates,
+  ThermomixProviderModelStates,
   ThermomixReviewerSettings,
   ThermomixSecretState,
   ThermomixSettings,
   ThermomixSettingsResponse,
 } from "@ladlelink/types";
 import {
+  THERMOMIX_ABACUS_BASE_URL,
   THERMOMIX_ACCESSORIES,
+  THERMOMIX_DEFAULT_MODELS,
   THERMOMIX_PROVIDERS,
   THERMOMIX_PROVIDER_LABELS,
   THERMOMIX_MODELS,
@@ -111,6 +114,54 @@ function parseProviderKeyStates(value: unknown): ThermomixProviderKeyStates {
   return states;
 }
 
+function parseProviderModelStates(value: unknown): ThermomixProviderModelStates {
+  const models: ThermomixProviderModelStates = {};
+  if (!value || typeof value !== "object" || Array.isArray(value)) return models;
+  for (const provider of THERMOMIX_PROVIDERS) {
+    const entry = (value as Record<string, unknown>)[provider];
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+    const raw = entry as Record<string, unknown>;
+    if (typeof raw.converter !== "string" || !raw.converter.trim()) continue;
+    if (typeof raw.reviewer !== "string" || !raw.reviewer.trim()) continue;
+    models[provider] = { converter: raw.converter.trim(), reviewer: raw.reviewer.trim() };
+  }
+  return models;
+}
+
+/** Switch provider and restore that provider's saved models, else its defaults. */
+export function switchThermomixProvider(
+  current: ThermomixSettings,
+  provider: ThermomixProvider
+): ThermomixSettings {
+  if (current.aiProvider === provider) return current;
+  const saved = current.providerModels?.[provider];
+  const converter = saved?.converter.trim() || THERMOMIX_DEFAULT_MODELS[provider];
+  const reviewer = saved?.reviewer.trim() || THERMOMIX_DEFAULT_MODELS[provider];
+  const next: ThermomixSettings = {
+    ...current,
+    aiProvider: provider,
+    aiModel: converter,
+  };
+  if (provider === "abacus") {
+    next.aiBaseUrl =
+      current.aiProvider === "abacus" && current.aiBaseUrl
+        ? current.aiBaseUrl
+        : THERMOMIX_ABACUS_BASE_URL;
+  } else if (provider === "openai-compatible") {
+    next.aiBaseUrl = current.aiProvider === "openai-compatible" ? current.aiBaseUrl : "";
+  } else {
+    next.aiBaseUrl = "";
+  }
+  // WAN-51: the reviewer shares the converter's provider and base URL.
+  next.reviewer = {
+    ...current.reviewer,
+    provider,
+    baseUrl: next.aiBaseUrl ?? "",
+    model: reviewer,
+  };
+  return next;
+}
+
 function parseSettingsResponse(value: unknown): ThermomixSettingsResponse {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error("The Thermomix settings could not be read.");
@@ -141,6 +192,7 @@ function parseSettingsResponse(value: unknown): ThermomixSettingsResponse {
     cookidooEmail: typeof data.cookidooEmail === "string" ? data.cookidooEmail : "",
     reviewer: parseReviewerSettings(data.reviewer),
     accessories: parseAccessories(data.accessories, data.defaultModel),
+    providerModels: parseProviderModelStates(data.providerModels),
     aiApiKey: parseSecretState(data.aiApiKey),
     cookidooPassword: parseSecretState(data.cookidooPassword),
     aiProviderKeys: parseProviderKeyStates(data.aiProviderKeys),

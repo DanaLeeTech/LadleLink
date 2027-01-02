@@ -11,7 +11,6 @@ import type {
 import {
   THERMOMIX_ABACUS_BASE_URL,
   THERMOMIX_ACCESSORIES,
-  THERMOMIX_DEFAULT_MODELS,
   THERMOMIX_MODELS,
   THERMOMIX_PROVIDER_KEY_URLS,
   THERMOMIX_PROVIDER_LABELS,
@@ -37,6 +36,7 @@ import {
   saveThermomixSecret,
   saveThermomixSettings,
   savedProviderKeysSummary,
+  switchThermomixProvider,
   testThermomixAi,
   testThermomixReviewerAi,
 } from "../lib/thermomix-settings";
@@ -418,32 +418,7 @@ export function ThermomixSettingsSection({ active = true }: { active?: boolean }
 
   function onProviderChange(provider: ThermomixProvider) {
     setAiTestResult(null);
-    setSettings((current) => {
-      if (!current || current.aiProvider === provider) return current;
-      const next: ThermomixSettings = {
-        ...current,
-        aiProvider: provider,
-        aiModel: THERMOMIX_DEFAULT_MODELS[provider],
-      };
-      if (provider === "abacus") {
-        next.aiBaseUrl =
-          current.aiProvider === "abacus" && current.aiBaseUrl
-            ? current.aiBaseUrl
-            : THERMOMIX_ABACUS_BASE_URL;
-      } else if (provider === "openai-compatible") {
-        next.aiBaseUrl = current.aiProvider === "openai-compatible" ? current.aiBaseUrl : "";
-      } else {
-        next.aiBaseUrl = "";
-      }
-      // WAN-51: the reviewer shares the converter's provider and base URL.
-      next.reviewer = {
-        ...current.reviewer,
-        provider,
-        baseUrl: next.aiBaseUrl ?? "",
-        model: THERMOMIX_DEFAULT_MODELS[provider],
-      };
-      return next;
-    });
+    setSettings((current) => (current ? switchThermomixProvider(current, provider) : current));
   }
 
   function updateReviewer(patchValue: Partial<ThermomixReviewerSettings>) {
