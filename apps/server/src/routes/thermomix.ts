@@ -14,7 +14,7 @@ import type {
   ThermomixSettingsResponse,
   ThermomixStepSetting,
 } from "@ladlelink/types";
-import { THERMOMIX_MODELS, isThermomixModel } from "@ladlelink/types";
+import { THERMOMIX_MODELS, isThermomixModel, orderModelFinderResult } from "@ladlelink/types";
 import { isMeasurementRegion } from "@ladlelink/units";
 import type { RecipeStore } from "../db/store.js";
 import {
@@ -438,7 +438,7 @@ export function thermomixRouter(store: RecipeStore, options: ThermomixRouterOpti
         fetchImpl ?? globalThis.fetch,
         () => undefined
       );
-      res.json(result);
+      res.json(orderModelFinderResult(result));
     } catch (err) {
       const message = err instanceof Error ? err.message : "Could not compare models.";
       res.status(502).json({

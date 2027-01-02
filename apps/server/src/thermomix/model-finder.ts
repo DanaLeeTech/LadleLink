@@ -6,7 +6,7 @@ import type {
   ThermomixSettings,
   ThermomixStepSetting,
 } from "@ladlelink/types";
-import { thermomixSourceStepIndexes } from "@ladlelink/types";
+import { orderModelFinderResult, thermomixSourceStepIndexes } from "@ladlelink/types";
 import type { AiFetch } from "./ai/index.js";
 import { convertRecipe, type ConvertibleRecipe } from "./convert.js";
 import { detectNonThermomixText, modelBowlStates } from "./repairs.js";
@@ -252,13 +252,14 @@ export async function runModelFinder(
       recipes: recipes.length,
     });
   }
-  const ranked = [...rows].sort(
-    (a, b) => b.qualityScore - a.qualityScore || (a.costUsd ?? 1e9) - (b.costUsd ?? 1e9)
-  );
-  const best = ranked.find((row) => row.failures === 0) ?? null;
-  return {
+  const ordered = orderModelFinderResult({
     rows,
-    recommended: best ? { converter: best.converter, reviewer: best.reviewer } : null,
+    recommended: null,
     recipes: recipes.length,
+  });
+  return {
+    rows: ordered.rows as ModelFinderRow[],
+    recommended: ordered.recommended,
+    recipes: ordered.recipes,
   };
 }

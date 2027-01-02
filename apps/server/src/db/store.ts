@@ -31,6 +31,7 @@ import {
 import {
   DEFAULT_MEASUREMENT_PREFS,
   FRESH_MEASUREMENT_PREFS,
+  orderModelFinderResult,
   validateCardThemes,
 } from "@ladlelink/types";
 import { photoCoverFields, resolveInputPhotos, resolveStoredPhotos } from "@ladlelink/types";
@@ -613,19 +614,21 @@ export class RecipeStore {
       ) {
         return null;
       }
-      return job as ThermomixModelFinderJob;
+      const valid = job as ThermomixModelFinderJob;
+      return valid.result ? { ...valid, result: orderModelFinderResult(valid.result) } : valid;
     } catch {
       return null;
     }
   }
 
   setThermomixModelFinderJob(job: ThermomixModelFinderJob): void {
+    const ordered = job.result ? { ...job, result: orderModelFinderResult(job.result) } : job;
     this.db
       .prepare(
         `INSERT INTO settings (key, value) VALUES (?, ?)
          ON CONFLICT(key) DO UPDATE SET value = excluded.value`
       )
-      .run(THERMOMIX_MODEL_FINDER_JOB_SETTING, JSON.stringify(job));
+      .run(THERMOMIX_MODEL_FINDER_JOB_SETTING, JSON.stringify(ordered));
   }
 
   getThermomixConversion(recipeId: string, model: ThermomixModel): ThermomixConversion | null {

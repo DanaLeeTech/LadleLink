@@ -277,6 +277,40 @@ export interface ThermomixModelFinderResult {
   recipes: number;
 }
 
+export function sortModelFinderRows<
+  Row extends Pick<ThermomixModelFinderRow, "qualityScore" | "costUsd" | "seconds">,
+>(rows: readonly Row[]): Row[] {
+  return rows
+    .map((row, index) => ({ row, index }))
+    .sort((a, b) => {
+      const score = b.row.qualityScore - a.row.qualityScore;
+      if (score !== 0) return score;
+      const aKnown = typeof a.row.costUsd === "number" && Number.isFinite(a.row.costUsd);
+      const bKnown = typeof b.row.costUsd === "number" && Number.isFinite(b.row.costUsd);
+      if (aKnown !== bKnown) return aKnown ? -1 : 1;
+      if (aKnown && bKnown) {
+        const cost = (a.row.costUsd as number) - (b.row.costUsd as number);
+        if (cost !== 0) return cost;
+      }
+      const time = a.row.seconds - b.row.seconds;
+      if (time !== 0) return time;
+      return a.index - b.index;
+    })
+    .map((entry) => entry.row);
+}
+
+export function orderModelFinderResult(
+  result: ThermomixModelFinderResult
+): ThermomixModelFinderResult {
+  const rows = sortModelFinderRows(result.rows);
+  const first = rows[0];
+  return {
+    ...result,
+    rows,
+    recommended: first ? { converter: first.converter, reviewer: first.reviewer } : null,
+  };
+}
+
 export interface ThermomixModelFinderProgress {
   completed: number;
   total: number;

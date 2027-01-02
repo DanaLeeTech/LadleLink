@@ -38,6 +38,63 @@ const sampleResult: ThermomixModelFinderResult = {
   recipes: 3,
 };
 
+const unsortedResult: ThermomixModelFinderResult = {
+  rows: [
+    {
+      converter: "slow-cheap",
+      reviewer: "slow-cheap",
+      qualityScore: 95,
+      costUsd: 0.01,
+      seconds: 3.2,
+      failures: 1,
+      recipes: 3,
+    },
+    {
+      converter: "unknown-cost",
+      reviewer: "unknown-cost",
+      qualityScore: 95,
+      costUsd: null,
+      seconds: 0.5,
+      failures: 0,
+      recipes: 3,
+    },
+    {
+      converter: "best",
+      reviewer: "best",
+      qualityScore: 100,
+      costUsd: 0.02,
+      seconds: 2.4,
+      failures: 0,
+      recipes: 3,
+    },
+    {
+      converter: "fast-cheap",
+      reviewer: "fast-cheap",
+      qualityScore: 95,
+      costUsd: 0.01,
+      seconds: 1.1,
+      failures: 0,
+      recipes: 3,
+    },
+    {
+      converter: "free",
+      reviewer: "free",
+      qualityScore: 95,
+      costUsd: 0,
+      seconds: 9.9,
+      failures: 0,
+      recipes: 3,
+    },
+  ],
+  recommended: { converter: "slow-cheap", reviewer: "slow-cheap" },
+  recipes: 3,
+};
+
+const unsortedExpected = {
+  rows: ["best", "free", "fast-cheap", "slow-cheap", "unknown-cost"],
+  recommended: { converter: "best", reviewer: "best" },
+};
+
 async function withServer(
   options: {
     runner?: ModelFinderJobRunner;
@@ -282,6 +339,102 @@ describe("Find best models routes", () => {
       const res = await postJson(`${baseUrl}/api/thermomix/models/find`, { confirm: true });
       assert.equal(res.status, 200);
       assert.deepEqual(await res.json(), sampleResult);
+    });
+  });
+
+  it("orders new job results everywhere, including a mocked runner and the legacy route", async () => {
+    const control = deferredRunner();
+    await withServer({ runner: control.runner }, async (baseUrl, store) => {
+      const startRes = await postJson(`${baseUrl}/api/thermomix/models/find/jobs`, {
+        confirm: true,
+      });
+      const started = (await startRes.json()) as ThermomixModelFinderJob;
+      control.resolve(unsortedResult);
+      const done = await waitForJob(baseUrl, started.id, "done");
+      assert.deepEqual(
+        done.result?.rows.map((item) => item.converter),
+        unsortedExpected.rows
+      );
+      assert.deepEqual(done.result?.recommended, unsortedExpected.recommended);
+      assert.equal(done.result?.recipes, 3);
+
+      const byId = (await (
+        await fetch(`${baseUrl}/api/thermomix/models/find/jobs/${started.id}`)
+      ).json()) as ThermomixModelFinderJob;
+      const latest = (await (
+        await fetch(`${baseUrl}/api/thermomix/models/find/jobs/latest`)
+      ).json()) as { job: ThermomixModelFinderJob };
+      const persisted = store.getThermomixModelFinderJob();
+      for (const result of [byId.result, latest.job.result, persisted?.result]) {
+        assert.deepEqual(
+          result?.rows.map((item) => item.converter),
+          unsortedExpected.rows
+        );
+        assert.deepEqual(result?.recommended, unsortedExpected.recommended);
+      }
+    });
+
+    const runner: ModelFinderJobRunner = async () => unsortedResult;
+    await withServer({ runner }, async (baseUrl) => {
+      const legacy = await postJson(`${baseUrl}/api/thermomix/models/find`, { confirm: true });
+      assert.equal(legacy.status, 200);
+      const legacyResult = (await legacy.json()) as ThermomixModelFinderResult;
+      assert.deepEqual(
+        legacyResult.rows.map((item) => item.converter),
+        unsortedExpected.rows
+      );
+      assert.deepEqual(legacyResult.recommended, unsortedExpected.recommended);
+    });
+  });
+
+  it("sorts an older persisted unsorted result without AI calls or settings changes", async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), "ladlelink-model-finder-old-"));
+    tempDirs.push(dataDir);
+    const paths = resolvePaths(dataDir);
+    const db = openDatabase(paths.dbPath);
+    const store = new RecipeStore(db, paths.photosDir);
+    const oldJob: ThermomixModelFinderJob = {
+      id: "mfj-old-unsorted",
+      status: "done",
+      progress: { completed: 3, total: 3 },
+      result: unsortedResult,
+      error: null,
+      createdAt: "2027-01-02T00:00:00.000Z",
+      updatedAt: "2027-01-02T00:01:00.000Z",
+      finishedAt: "2027-01-02T00:01:00.000Z",
+    };
+    store.setThermomixModelFinderJob(oldJob);
+    db.prepare("UPDATE settings SET value = ? WHERE key = ?").run(
+      JSON.stringify(oldJob),
+      "thermomix.modelFinderJob"
+    );
+    db.close();
+
+    let calls = 0;
+    const runner: ModelFinderJobRunner = async () => {
+      calls += 1;
+      throw new Error("must not rerun AI");
+    };
+    await withServer({ runner, dataDir }, async (baseUrl, reopenedStore) => {
+      const settingsBefore = JSON.stringify(reopenedStore.getThermomixSettings());
+      const latest = (await (
+        await fetch(`${baseUrl}/api/thermomix/models/find/jobs/latest`)
+      ).json()) as { job: ThermomixModelFinderJob };
+      const byId = (await (
+        await fetch(`${baseUrl}/api/thermomix/models/find/jobs/${oldJob.id}`)
+      ).json()) as ThermomixModelFinderJob;
+      for (const job of [latest.job, byId]) {
+        assert.equal(job.id, oldJob.id);
+        assert.equal(job.status, "done");
+        assert.equal(job.finishedAt, oldJob.finishedAt);
+        assert.deepEqual(
+          job.result?.rows.map((item) => item.converter),
+          unsortedExpected.rows
+        );
+        assert.deepEqual(job.result?.recommended, unsortedExpected.recommended);
+      }
+      assert.equal(calls, 0);
+      assert.equal(JSON.stringify(reopenedStore.getThermomixSettings()), settingsBefore);
     });
   });
 });

@@ -17,6 +17,7 @@ import {
   THERMOMIX_PROVIDERS,
   defaultThermomixAccessories,
   formatThermomixSnippet,
+  orderModelFinderResult,
 } from "@ladlelink/types";
 import {
   deleteThermomixCustomTechnique,
@@ -172,7 +173,10 @@ export function ThermomixSettingsSection() {
   const jobs = useJobsState();
   const finderJob = jobs.finder;
   const finderRunning = finderJob.status === "running";
-  const finderResult = finderJob.status === "done" ? finderJob.result : null;
+  const finderResult =
+    finderJob.status === "done" && finderJob.result
+      ? orderModelFinderResult(finderJob.result)
+      : null;
   const finderJobError = finderJob.status === "failed" ? finderJob.error : null;
   const [aiTesting, setAiTesting] = useState(false);
   const [finderBusy, setFinderBusy] = useState(false);

@@ -3,6 +3,7 @@ import type {
   ThermomixModelFinderProgress,
   ThermomixModelFinderResult,
 } from "@ladlelink/types";
+import { orderModelFinderResult } from "@ladlelink/types";
 import type { SyncResult } from "../data/repository";
 import { modelFinderJobsApi, type ModelFinderJobsApi } from "../lib/thermomix-jobs-api";
 import {
@@ -221,7 +222,7 @@ export function createJobStore(options: JobStoreOptions = {}) {
       status: job.status,
       jobId: job.id,
       progress: job.progress,
-      result: job.result,
+      result: job.result ? orderModelFinderResult(job.result) : null,
       error: job.error,
       interrupted: Boolean(job.interrupted),
       dismissed,

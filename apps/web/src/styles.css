@@ -2856,7 +2856,7 @@ textarea::placeholder {
     display: none;
   }
   .tm-model-finder-results tr {
-    border: 1px solid var(--line);
+    border: 1px solid var(--control-border);
     border-radius: var(--radius);
     padding: 0.35rem 0.5rem;
     margin-bottom: 0.6rem;

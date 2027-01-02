@@ -5,6 +5,7 @@ import type {
   ThermomixModelFinderResult,
   ThermomixSettings,
 } from "@ladlelink/types";
+import { orderModelFinderResult } from "@ladlelink/types";
 import type { RecipeStore } from "../db/store.js";
 import type { AiFetch } from "./ai/index.js";
 import { candidatePairs, loadModelFinderRecipes, runModelFinder } from "./model-finder.js";
@@ -33,14 +34,19 @@ export interface ModelFinderJobService {
 const INTERRUPTED_MESSAGE =
   "Finding best models was interrupted when the server restarted. Run it again.";
 
+function withOrderedResult(job: ThermomixModelFinderJob): ThermomixModelFinderJob {
+  return job.result ? { ...job, result: orderModelFinderResult(job.result) } : job;
+}
+
 function recoverInterruptedJob(
   store: RecipeStore,
   stored: ThermomixModelFinderJob | null
 ): ThermomixModelFinderJob | null {
-  if (!stored || stored.status !== "running") return stored;
+  const ordered = stored ? withOrderedResult(stored) : null;
+  if (!ordered || ordered.status !== "running") return ordered;
   const now = new Date().toISOString();
   const interrupted: ThermomixModelFinderJob = {
-    ...stored,
+    ...ordered,
     status: "failed",
     error: INTERRUPTED_MESSAGE,
     interrupted: true,
@@ -91,7 +97,7 @@ export function createModelFinderJobService(
             ...current,
             status: "done",
             progress: { ...current.progress, completed: current.progress.total },
-            result,
+            result: orderModelFinderResult(result),
             error: null,
             finishedAt,
             updatedAt: finishedAt,
@@ -115,10 +121,10 @@ export function createModelFinderJobService(
       return { job, created: true };
     },
     latest() {
-      return current;
+      return current ? withOrderedResult(current) : null;
     },
     get(id) {
-      return current && current.id === id ? current : null;
+      return current && current.id === id ? withOrderedResult(current) : null;
     },
   };
 }

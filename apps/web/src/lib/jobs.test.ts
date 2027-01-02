@@ -324,6 +324,75 @@ describe("app job manager", () => {
     assert.match(indicator, /ad-banner-slot/);
   });
 
+  it("orders restored finder results and makes the first row the recommendation", async () => {
+    const unsorted: ThermomixModelFinderResult = {
+      rows: [
+        {
+          converter: "unknown",
+          reviewer: "unknown",
+          qualityScore: 90,
+          costUsd: null,
+          seconds: 1,
+          failures: 0,
+          recipes: 3,
+        },
+        {
+          converter: "slow",
+          reviewer: "slow",
+          qualityScore: 100,
+          costUsd: 0.01,
+          seconds: 3,
+          failures: 2,
+          recipes: 3,
+        },
+        {
+          converter: "cheap",
+          reviewer: "cheap",
+          qualityScore: 90,
+          costUsd: 0,
+          seconds: 4,
+          failures: 0,
+          recipes: 3,
+        },
+        {
+          converter: "fast",
+          reviewer: "fast",
+          qualityScore: 90,
+          costUsd: 0.01,
+          seconds: 2,
+          failures: 0,
+          recipes: 3,
+        },
+      ],
+      recommended: { converter: "cheap", reviewer: "cheap" },
+      recipes: 3,
+    };
+    const transport = api({
+      fetchLatestModelFinderJob: async () =>
+        job({
+          status: "done",
+          progress: { completed: 18, total: 18 },
+          result: unsorted,
+        }),
+    });
+    const store = createJobStore({
+      api: transport,
+      serverAvailable: true,
+      storage: memoryStorage(),
+    });
+    try {
+      await store.reattachModelFinder();
+      const restored = store.getState().finder.result;
+      assert.deepEqual(
+        restored?.rows.map((row) => row.converter),
+        ["slow", "cheap", "fast", "unknown"]
+      );
+      assert.deepEqual(restored?.recommended, { converter: "slow", reviewer: "slow" });
+    } finally {
+      store.close();
+    }
+  });
+
   it("keeps Find best models results out of saved settings until Save is pressed", () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const source = readFileSync(join(here, "../components/ThermomixSettingsSection.tsx"), "utf8");
