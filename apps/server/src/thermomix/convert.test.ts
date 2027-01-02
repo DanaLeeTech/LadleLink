@@ -7081,4 +7081,64 @@ describe("Thermomix duplicate ingredient adds and chops (dup-adds)", () => {
       true
     );
   });
+
+  it("does not add duplicate placements for salt and pepper already in the pesto list", async () => {
+    const recipe: ConvertibleRecipe = {
+      title: "Pesto",
+      servings: 4,
+      ingredients: [
+        ingredient("pine nuts", 23, "g"),
+        ingredient("basil leaves", 60, "g"),
+        ingredient("parmesan", 50, "g"),
+        ingredient("cooking/kosher salt", 1.8, "g"),
+        ingredient("black pepper", 0.6, "g"),
+        ingredient("garlic", 1, ""),
+        ingredient("extra virgin olive oil", 140, "ml"),
+      ],
+      steps: [
+        "Toast the pine nuts until light brown, then let cool slightly.",
+        "Place the pine nuts, basil, parmesan, salt, pepper and garlic in the bowl and chop finely.",
+        "With the motor running, slowly pour in the olive oil and emulsify until smooth.",
+      ],
+    };
+    const chopText =
+      "Place 23 g toasted pine nuts, 60 g fresh basil leaves, 50 g finely grated parmesan, 1.8 g cooking/kosher salt, 0.6 g black pepper and 1 small garlic clove in the bowl and chop finely.";
+    const result = await run(recipe, [
+      ai(0, "Toast 23 g pine nuts in a dry pan until light brown, then let cool slightly.", null, {
+        ingredientRefs: [0],
+        sourceStepIndexes: [0],
+      }),
+      ai(1, chopText, "chop_fine", {
+        timeSec: 10,
+        ingredientRefs: [0, 1, 2, 3, 4, 5],
+        sourceStepIndexes: [1],
+      }),
+      ai(
+        2,
+        "With the motor running, slowly pour in 140 ml extra virgin olive oil and emulsify until smooth.",
+        "emulsify",
+        {
+          timeSec: 60,
+          ingredientRefs: [6],
+          sourceStepIndexes: [2],
+        }
+      ),
+    ]);
+    const chop = result.steps.find((step) => /chop finely/i.test(step.text ?? ""))!;
+    assert.equal(
+      (chop.text ?? "").match(/\bplace\b/gi)?.length,
+      1,
+      "keeps the single original placement for the whole ingredient list"
+    );
+    assert.match(chop.text ?? "", /^Place 23 g toasted pine nuts/);
+    assert.doesNotMatch(chop.text ?? "", /place the kosher salt|place the black pepper/i);
+    assert.equal(
+      result.flags.some(
+        (flag) =>
+          flag.code === "reviewer_check" ||
+          /missing placement|duplicate (?:chop|addition)/i.test(flag.message)
+      ),
+      false
+    );
+  });
 });

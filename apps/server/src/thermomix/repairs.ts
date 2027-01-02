@@ -4700,6 +4700,45 @@ function usageIngredientPhrase(
   return /^(?:the|a|an|your)\b/i.test(name) ? name : `the ${name}`;
 }
 
+function usageSentencePlacesIngredient(
+  sentence: string,
+  ref: number,
+  ingredients: Ingredient[]
+): boolean {
+  const ingredient = ingredients[ref];
+  if (!ingredient) return false;
+  const positions = ingredientMentionPositions(sentence, ingredient).filter(
+    (pos) => !mentionIsDonenessReference(sentence, pos)
+  );
+  if (!positions.length) return false;
+  const addVerbs = usageVerbMatches(sentence).filter((verb) => verb.kind === "add");
+  if (!addVerbs.length) return false;
+  for (const pos of positions) {
+    for (const verb of addVerbs) {
+      if (verb.index <= pos && verb.end > pos) continue;
+      const between =
+        verb.end <= pos ? sentence.slice(verb.end, pos) : sentence.slice(pos, verb.index);
+      if (/(?:[!?;]|\.(?:\s|$))/u.test(between) || USAGE_GOVERNING_STOP.test(between)) continue;
+      return true;
+    }
+  }
+  return false;
+}
+
+function stepPlacesIngredient(
+  step: ThermomixStepSetting | undefined,
+  ref: number,
+  ingredients: Ingredient[]
+): boolean {
+  if (!step) return false;
+  const texts = [step.text ?? "", ...(step.subSteps ?? []).map((sub) => sub.text ?? "")];
+  return texts.some((text) =>
+    splitUsageSentences(text).some((sentence) =>
+      usageSentencePlacesIngredient(sentence, ref, ingredients)
+    )
+  );
+}
+
 /**
  * Deterministic bowl-content check after conversion: drop repeated ingredient
  * additions/chops where safe, add a missing "Place ..." before a first action,
@@ -4938,6 +4977,7 @@ export function repairIngredientUsage(
       if (
         !addedLater &&
         !repairedSentences.has(sentenceKey) &&
+        !stepPlacesIngredient(targetStep, ref, recipe.ingredients) &&
         targetStep?.techniqueId !== "manual_offmachine" &&
         (first.kind === "cook" || first.kind === "chop") &&
         !USAGE_INTRO_COOK_VERB.test(first.verbText) &&
