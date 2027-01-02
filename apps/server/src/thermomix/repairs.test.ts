@@ -3286,6 +3286,131 @@ describe("set_aside_unused warnings and missing source ingredients", () => {
   });
 });
 
+const dupRegress4Fixtures = JSON.parse(
+  readFileSync(join(dirname(fileURLToPath(import.meta.url)), "dup-regress4.fixtures.json"), "utf8")
+) as Record<string, { recipe: TestRecipe; steps: ThermomixStepSetting[] }>;
+
+describe("battery5 regression checks (dup-regress4)", () => {
+  it("matches the coriander head noun in the real battery19/B21 output", () => {
+    const fixture = dupRegress4Fixtures["battery19-B21"]!;
+    const issues = auditPhysicalPlausibility(
+      fixture.recipe,
+      "TM7",
+      fixture.steps,
+      defaultThermomixAccessories("TM7")
+    );
+    assert.equal(issues.filter((issue) => issue.code === "ingredient_missing").length, 0);
+    const missingSteps = fixture.steps.map((item) => ({
+      ...item,
+      text: (item.text ?? "").replace(/coriander/gi, "herbs"),
+    }));
+    assert.equal(
+      auditPhysicalPlausibility(fixture.recipe, "TM7", missingSteps).filter(
+        (issue) => issue.code === "ingredient_missing"
+      ).length,
+      1
+    );
+  });
+
+  it("does not flag sauté as too wet when a simmer sub-step handles the liquid (battery19/B02)", () => {
+    const fixture = dupRegress4Fixtures["battery19-B02"]!;
+    const issues = auditPhysicalPlausibility(
+      fixture.recipe,
+      "TM7",
+      fixture.steps,
+      defaultThermomixAccessories("TM7")
+    );
+    assert.equal(
+      issues.some((issue) => issue.code === "saute_too_wet"),
+      false
+    );
+    const classicChicken = dupRegress4Fixtures["battery19-B19"]!;
+    const chickenIssues = auditPhysicalPlausibility(
+      classicChicken.recipe,
+      "TM7",
+      classicChicken.steps,
+      defaultThermomixAccessories("TM7")
+    );
+    assert.equal(chickenIssues.filter((issue) => issue.code === "saute_too_wet").length, 1);
+  });
+
+  it("ignores negated set-aside wording in the real battery26/N21 note", () => {
+    const fixture = dupRegress4Fixtures["battery26-N21"]!;
+    const issues = auditPhysicalPlausibility(
+      fixture.recipe,
+      "TM7",
+      fixture.steps,
+      defaultThermomixAccessories("TM7")
+    );
+    assert.equal(issues.filter((issue) => issue.code === "set_aside_unused").length, 0);
+    const noteOnly: TestRecipe = {
+      title: "Garlic",
+      servings: 2,
+      ingredients: [ing(2, "clove", "garlic")],
+      steps: ["Chop the garlic."],
+    };
+    const genuine = [
+      step(0, "Chop 2 cloves garlic.", {
+        techniqueId: "chop_fine",
+        ingredientRefs: [0],
+        note: "Set aside for later use.",
+      }),
+    ];
+    assert.equal(
+      auditPhysicalPlausibility(noteOnly, "TM7", genuine).filter(
+        (issue) => issue.code === "set_aside_unused"
+      ).length,
+      1
+    );
+  });
+
+  it("treats transferred herb oil used later as returned (stress-set/S50)", () => {
+    const fixture = dupRegress4Fixtures["stress-set-S50"]!;
+    const issues = auditPhysicalPlausibility(
+      fixture.recipe,
+      "TM7",
+      fixture.steps,
+      defaultThermomixAccessories("TM7")
+    );
+    assert.equal(issues.filter((issue) => issue.code === "set_aside_unused").length, 0);
+    const recipe: TestRecipe = {
+      title: "Transfer test",
+      servings: 2,
+      ingredients: [ing(1, "", "onion"), ing(500, "ml", "stock")],
+      steps: ["Fry the onion and transfer to a jug.", "Simmer the stock."],
+    };
+    const steps = [
+      step(0, "Fry 1 onion and transfer to a jug.", {
+        techniqueId: "saute",
+        ingredientRefs: [0],
+      }),
+      step(1, "Simmer 500 ml stock for 10 min.", {
+        techniqueId: "simmer",
+        ingredientRefs: [1],
+      }),
+    ];
+    assert.equal(
+      auditPhysicalPlausibility(recipe, "TM7", steps).filter(
+        (issue) => issue.code === "set_aside_unused"
+      ).length,
+      1
+    );
+  });
+
+  it("counts scatter over pasta to finish as serving parmesan in the same step (battery26/N03)", () => {
+    const fixture = dupRegress4Fixtures["battery26-N03"]!;
+    const steps = fixture.steps.map((item, index) =>
+      index === 0 ? { ...item, note: "Grate the parmesan cheese finely and set aside." } : item
+    );
+    assert.equal(
+      auditPhysicalPlausibility(fixture.recipe, "TM7", steps).filter(
+        (issue) => issue.code === "set_aside_unused"
+      ).length,
+      0
+    );
+  });
+});
+
 describe("duplicate ingredient adds and chops (dup-adds)", () => {
   it("flags ambiguous duplicate additions for the reviewer instead of rewriting a shared sentence", () => {
     const recipe: TestRecipe = {

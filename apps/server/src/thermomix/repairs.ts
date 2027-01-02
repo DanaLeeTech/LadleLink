@@ -113,6 +113,13 @@ function isServingStepText(text: string): boolean {
   );
 }
 
+export function isServingOrFinishText(text: string): boolean {
+  const trimmed = text.trim();
+  if (/^(?:serve|serving|divide|garnish|scatter|top with|plate|to serve)\b/i.test(trimmed))
+    return true;
+  return /\b(?:scatter|sprinkle|drizzle)\b[^.]*\b(?:over|onto)\b/i.test(trimmed);
+}
+
 function ingredientTokens(ingredient: Ingredient): string[] {
   const stop = new Set([
     "fresh",
@@ -313,7 +320,10 @@ export function modelBowlStates(
     const text = texts[i]!;
     const refs = refsList[i]!;
     const stateBefore: BowlState = state;
-    const dryPrep = isDryPrepStep(step, text) && !isBlendingOrEmulsifying(step, text);
+    const dryPrep =
+      isDryPrepStep(step, text) &&
+      !isBlendingOrEmulsifying(step, text) &&
+      !isServingOrFinishText(text);
     let prepForLater = false;
     if (dryPrep) {
       const sourceText = thermomixSourceStepIndexes(step)
@@ -3317,6 +3327,9 @@ const MISSING_INGREDIENT_DESCRIPTORS = new Set([
   "drumsticks",
   "tenderloin",
   "tenderloins",
+  "only",
+  "part",
+  "diagonally",
 ]);
 
 const INGREDIENT_STEM_IRREGULAR: Record<string, string> = {
@@ -3366,7 +3379,8 @@ function missingIngredientHeadStems(ingredient: Ingredient): string[] {
   const name = ingredient.name
     .replace(/\([^)]*\)/g, " ")
     .replace(/\[[^\]]*\]/g, " ")
-    .split(",")[0]!;
+    .split(",")[0]!
+    .split(/\s+(?:with|without|plus|but|for|to|on|in|into|from|at|by|such\s+as)\b/i)[0]!;
   const words = (name.match(/\p{L}[\p{L}\p{N}'’-]*/gu) ?? [])
     .flatMap((word) => word.split(/[-'’]/))
     .map((word) => word.replace(/[^\p{L}\p{N}]+/gu, ""))
@@ -3421,6 +3435,55 @@ export interface PhysicalIssue {
   message: string;
 }
 
+const NEGATED_SET_ASIDE_RE =
+  /\b(?:do\s+not|don['’]?t|never|not|no\s+need\s+to|without|avoid)\s+(?:be\s+|being\s+)?(?:set(?:ting)?)\s+(?:(?:them|it|this|these|those)\s+)?aside\b/gi;
+
+function hasSetAsideDirective(sentence: string): boolean {
+  return SET_ASIDE_STEP_RE.test(sentence.replace(NEGATED_SET_ASIDE_RE, " "));
+}
+
+const TRANSFER_TO_CONTAINER_RE =
+  /\btransfer(?:red)?\s+(?:(?:the|a|an|some)\s+)?([^.;,]{2,60}?)\s+(?:to|into)\s+(?:a\s+|an\s+|the\s+)?(?:bowl|plate|dish|container|jug|jar)(?=[\s.;,]|$)/gi;
+const TRANSFER_STOP_WORDS = new Set([
+  "the",
+  "and",
+  "with",
+  "into",
+  "from",
+  "to",
+  "a",
+  "an",
+  "of",
+  "for",
+  "all",
+  "any",
+  "some",
+]);
+
+function transferredObjectUsedLater(steps: ThermomixStepSetting[], fromIndex: number): boolean {
+  const source = [steps[fromIndex]?.text ?? "", steps[fromIndex]?.note ?? ""].join(" ");
+  const objects: string[][] = [];
+  for (const match of source.matchAll(TRANSFER_TO_CONTAINER_RE)) {
+    const tokens = (match[1] ?? "")
+      .toLowerCase()
+      .match(/\p{L}[\p{L}\p{N}]*/gu)
+      ?.filter((word) => word.length >= 3 && !TRANSFER_STOP_WORDS.has(word));
+    if (tokens?.length) objects.push(tokens);
+  }
+  if (!objects.length) return false;
+  return steps.slice(fromIndex + 1).some((step) => {
+    const text = [
+      step.text ?? "",
+      step.note ?? "",
+      ...(step.subSteps ?? []).map((sub) => `${sub.text ?? ""} ${sub.note ?? ""}`),
+    ]
+      .join(" ")
+      .toLowerCase();
+    const words = new Set(text.match(/\p{L}[\p{L}\p{N}]*/gu) ?? []);
+    return objects.some((tokens) => tokens.every((token) => words.has(token)));
+  });
+}
+
 function setAsideRefsForStep(
   step: ThermomixStepSetting,
   recipe: Pick<RecipeLike, "ingredients">
@@ -3440,7 +3503,7 @@ function setAsideRefsForStep(
     .filter(Boolean);
   for (let index = 0; index < sentences.length; index += 1) {
     const sentence = sentences[index]!;
-    if (!SET_ASIDE_STEP_RE.test(sentence)) continue;
+    if (!hasSetAsideDirective(sentence)) continue;
     let picks = mentioned(sentence);
     if (!picks.length && index > 0) picks = mentioned(sentences[index - 1]!);
     if (!picks.length) picks = mentioned(text);
@@ -3452,7 +3515,7 @@ function setAsideRefsForStep(
       .split(/(?<=[.!?])\s+/)
       .map((item) => item.trim())
       .filter(Boolean)) {
-      if (!SET_ASIDE_STEP_RE.test(sentence)) continue;
+      if (!hasSetAsideDirective(sentence)) continue;
       let picks = mentioned(sentence);
       if (!picks.length) picks = mentioned(text);
       if (!picks.length) picks = refs;
@@ -3646,6 +3709,15 @@ export function auditPhysicalPlausibility(
       });
     }
     if (tech === "saute") {
+      const hasLiquidSubStep = (step.subSteps ?? []).some((sub) => {
+        const subTech = String(sub.techniqueId ?? "");
+        return (
+          COOKING_TECHNIQUES.has(subTech) &&
+          !["saute", "brown_meat", "caramelise_onions", "melt_butter", "melt_chocolate"].includes(
+            subTech
+          )
+        );
+      });
       const liquidMl = refs.reduce((total, ref) => {
         const ingredient = recipe.ingredients[ref];
         if (!ingredient) return total;
@@ -3653,7 +3725,7 @@ export function auditPhysicalPlausibility(
         if (!LIQUID_UNITS.has(unit)) return total;
         return total + ingredientVolumeMl(ingredient);
       }, 0);
-      if (liquidMl > 500) {
+      if (liquidMl > 500 && !hasLiquidSubStep) {
         add({
           stepIndex: step.stepIndex,
           code: "saute_too_wet",
@@ -3688,11 +3760,13 @@ export function auditPhysicalPlausibility(
   for (const [ref, fromIndex] of setAsideRefs) {
     const ingredient = recipe.ingredients[ref];
     if (!ingredient) continue;
-    const sameStepServed = /\b(?:divide|serv(?:e|ing)|plates?|bowls?|top\s+with|garnish)\b/i.test(
-      steps[fromIndex]?.text ?? ""
-    );
+    const sameStepServed =
+      /\b(?:divide|serv(?:e|ing)|plates?|bowls?|top\s+with|garnish|scatter|sprinkle|drizzle|to\s+finish)\b/i.test(
+        steps[fromIndex]?.text ?? ""
+      );
     const returned =
       sameStepServed ||
+      transferredObjectUsedLater(steps, fromIndex) ||
       steps.slice(fromIndex + 1).some((step) => {
         if ((step.ingredientRefs ?? []).includes(ref)) return true;
         if (textMentionsIngredient(step.text ?? "", ingredient)) return true;

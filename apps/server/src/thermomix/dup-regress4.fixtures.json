@@ -1,0 +1,944 @@
+{
+  "battery19-B02": {
+    "recipe": {
+      "title": "Easy pumpkin soup",
+      "servings": 4,
+      "ingredients": [
+        {
+          "quantity": 2,
+          "unit": "tbsp",
+          "name": "Coles Classic Olive Oil",
+          "conversionKey": "olive oil"
+        },
+        {
+          "quantity": 1,
+          "unit": "",
+          "name": "brown onion",
+          "conversionKey": "onion",
+          "size": "medium",
+          "notes": "finely chopped"
+        },
+        {
+          "quantity": 1,
+          "unit": "",
+          "name": "leek white part only, finely sliced",
+          "conversionKey": "leek",
+          "size": "medium"
+        },
+        {
+          "quantity": 1,
+          "unit": "clove",
+          "name": "garlic",
+          "conversionKey": "garlic",
+          "size": "medium",
+          "notes": "crushed"
+        },
+        {
+          "quantity": 0.5,
+          "unit": "tsp",
+          "name": "ground coriander",
+          "conversionKey": "cilantro"
+        },
+        {
+          "quantity": 1,
+          "unit": "tsp",
+          "name": "ground cumin",
+          "conversionKey": "spice"
+        },
+        {
+          "quantity": 0.5,
+          "unit": "tsp",
+          "name": "freshly grated nutmeg",
+          "conversionKey": "spice"
+        },
+        {
+          "quantity": 1,
+          "unit": "kg",
+          "name": "peeled pumpkin",
+          "conversionKey": "pumpkin",
+          "notes": "diced"
+        },
+        {
+          "quantity": 1,
+          "unit": "",
+          "name": "potato",
+          "size": "large",
+          "conversionKey": "potato",
+          "notes": "peeled, diced"
+        },
+        {
+          "quantity": 1,
+          "unit": "l",
+          "name": "chicken stock or vegetable stock",
+          "conversionKey": "chicken"
+        },
+        {
+          "quantity": 125,
+          "unit": "ml",
+          "name": "thin cream",
+          "conversionKey": "cream"
+        }
+      ],
+      "steps": [
+        "Heat oil 2 tbsp Classic Olive Oil in a large saucepan over low heat, add onion 1 brown onion, finely chopped and leek 1 leek, white part only, finely sliced and cook for 2-3 minutes, until softened but not coloured.",
+        "Add garlic 1 garlic clove, crushed, coriander 1/2 tsp ground coriander, cumin 1 tsp ground cumin, and nutmeg 1/2 tsp freshly grated nutmeg and cook, stirring, for 30 seconds. Add pumpkin 1kg peeled pumpkin, diced, potato 1 large potato, peeled, diced and stock 1L chicken stock or vegetable stock and bring to the boil. Turn heat to low, cover and simmer for 30 minutes. Allow to cool slightly, then blend in batches.",
+        "Return soup to pan, stir through cream 1/2 cup (125ml) thin cream and reheat gently. Season and add a little more nutmeg if desired."
+      ]
+    },
+    "steps": [
+      {
+        "stepIndex": 0,
+        "techniqueId": "chop_coarse",
+        "timeSec": 5,
+        "speed": "5",
+        "reverse": false,
+        "ingredientRefs": [1, 2],
+        "sourceStepIndexes": [0],
+        "text": "Chop 1 brown onion and 1 leek white part only, finely sliced.",
+        "flags": [
+          {
+            "code": "accessory_note",
+            "severity": "info",
+            "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Only prep steps can be reordered; kept this cooking step in its original order."
+          }
+        ],
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+      },
+      {
+        "stepIndex": 1,
+        "techniqueId": "saute",
+        "timeSec": 2100,
+        "temperature": 120,
+        "speed": "1",
+        "reverse": true,
+        "ingredientRefs": [0, 3, 4, 5, 6, 7, 8, 9],
+        "sourceStepIndexes": [1],
+        "text": "Heat 40 ml Coles Classic Olive Oil, add the reserved chopped onion and leek, and sauté for 3 minutes until softened but not coloured. Then add 1 clove garlic, 1 g ground coriander, 2 g ground cumin, and 1 g freshly grated nutmeg and cook, stirring, for 30 seconds. Add 1 kg peeled pumpkin, 1 peeled potato, and 1 L chicken stock or vegetable stock, bring to the boil, then simmer for 35 min.",
+        "note": "Sauté onion and leek in oil for 3 minutes until softened but not coloured; then add garlic, coriander, cumin and nutmeg and cook, stirring, for 30 seconds. Add pumpkin, potato and stock, bring to the boil and simmer for 30 minutes.",
+        "flags": [
+          {
+            "code": "saute_too_wet",
+            "severity": "warning",
+            "message": "Sauté step has too much liquid; use simmer instead."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+          }
+        ],
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard.",
+        "subSteps": [
+          {
+            "techniqueId": "saute",
+            "flags": [],
+            "timeSec": 180,
+            "temperature": 120,
+            "speed": "1",
+            "reverse": true,
+            "text": "Sauté the reserved chopped onion and leek in oil for 3 minutes until softened but not coloured."
+          },
+          {
+            "techniqueId": "mix_combine",
+            "flags": [],
+            "timeSec": 30,
+            "speed": "3",
+            "reverse": false,
+            "text": "Add garlic, ground coriander, ground cumin and freshly grated nutmeg and cook, stirring, for 30 seconds."
+          },
+          {
+            "techniqueId": "simmer",
+            "flags": [],
+            "timeSec": 1800,
+            "temperature": 100,
+            "speed": "1",
+            "reverse": true,
+            "text": "Add pumpkin, potato and stock, bring to the boil and simmer for 30 minutes."
+          }
+        ]
+      },
+      {
+        "stepIndex": 2,
+        "techniqueId": "simmer",
+        "sourceStepIndexes": [2],
+        "text": "Stir through 125 ml thin cream and reheat gently.",
+        "note": "Reheating cream gently: about 2–3 minutes at 90 °C, reverse, speed 2.",
+        "cleaningNote": "No need to clean the bowl",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Reheating cream gently: about 2–3 minutes at 90 °C, reverse, speed 2."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Normalised unknown technique “warm_up” to Heat milk or cream (warm_milk)."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Added a blend sub-step for a blended or creamy soup."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+          }
+        ],
+        "timeSec": 150,
+        "temperature": 90,
+        "speed": "2",
+        "reverse": true,
+        "subSteps": [
+          {
+            "techniqueId": "blend_smooth",
+            "flags": [],
+            "timeSec": 30,
+            "speed": "8",
+            "reverse": false,
+            "mode": "blend",
+            "text": "Blend the soup until smooth. Increase the speed gradually to speed 8. Keep the measuring cup on."
+          }
+        ]
+      }
+    ]
+  },
+  "battery19-B21": {
+    "recipe": {
+      "title": "Steamed sea bass",
+      "servings": 4,
+      "ingredients": [
+        {
+          "quantity": 30,
+          "unit": "g",
+          "name": "ginger peeled and cut into matchsticks (use a julienne peeler if you have one)",
+          "conversionKey": "ginger"
+        },
+        {
+          "quantity": 800,
+          "unit": "g",
+          "name": "large sea bass , gutted and cleaned (ask your fishmonger to do this), or of sea bass"
+        },
+        {
+          "quantity": 1,
+          "unit": "tbsp",
+          "name": "light soy sauce",
+          "conversionKey": "soy sauce"
+        },
+        {
+          "quantity": 1,
+          "unit": "tbsp",
+          "name": "dark soy sauce",
+          "conversionKey": "soy sauce"
+        },
+        {
+          "quantity": 1,
+          "unit": "tbsp",
+          "name": "vegetable oil",
+          "conversionKey": "oil"
+        },
+        {
+          "quantity": 1,
+          "unit": "tsp",
+          "name": "palm sugar",
+          "conversionKey": "sugar"
+        },
+        {
+          "quantity": 1,
+          "unit": "",
+          "name": "spring onion sliced diagonally",
+          "conversionKey": "spring onion",
+          "size": "medium"
+        },
+        {
+          "quantity": 0.5,
+          "unit": "",
+          "name": "pack coriander trimmed but still with most of the stalks on",
+          "size": "small",
+          "conversionKey": "cilantro"
+        },
+        {
+          "quantity": 0.5,
+          "unit": "",
+          "name": "red chilli finely sliced diagonally",
+          "conversionKey": "chilli",
+          "size": "medium"
+        }
+      ],
+      "steps": [
+        "Heat oven to 180C/160C fan/gas 4. Put half the ginger in the cavity of the fish, then lay it on foil. Pull the sides of the foil up around the fish to create a foil bowl, then add 1 tbsp water (this will steam the fish), seal and cook in the oven for 15-20 mins or a large bamboo steamer until the fish is flaking apart.",
+        "Transfer to a serving platter, leaving the juices in the foil. Heat the soy sauces, oil and palm sugar in a saucepan with 1 tbsp water until boiling and bubbling. Top the fish with the spring onion, chilli, most of the coriander and the rest of the ginger. Pour the hot liquid over the fish to ‘cook’ the aromatics on top. Scatter over any leftover coriander stalks to serve."
+      ]
+    },
+    "steps": [
+      {
+        "stepIndex": 0,
+        "techniqueId": "manual_offmachine",
+        "reverse": false,
+        "ingredientRefs": [0, 1],
+        "sourceStepIndexes": [0],
+        "text": "Place half of the 30 g peeled ginger cut into matchsticks into the cavity of the 800 g sea bass. Add 15 ml water to the bowl, place the fish on foil shaped into a bowl around it, seal the foil and steam the fish for 15-20 minutes until it flakes apart.",
+        "note": "Varoma not owned: steam on the stovetop in a steamer basket or saucepan instead.",
+        "flags": [
+          {
+            "code": "accessory_note",
+            "severity": "info",
+            "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+          }
+        ]
+      },
+      {
+        "stepIndex": 1,
+        "techniqueId": "simmer",
+        "ingredientRefs": [2, 3, 4, 5, 6, 7, 8],
+        "sourceStepIndexes": [1],
+        "text": "Add 20 ml light soy sauce, 20 ml dark soy sauce, 20 ml vegetable oil, 4 g palm sugar and 15 ml water to the bowl and heat to boiling and bubbling. Pour the hot liquid over the steamed fish, then top with 1 sliced spring onion, 0.5 finely sliced red chilli and half a pack of coriander (trimmed but with stalks). Scatter over any leftover coriander stalks to serve.",
+        "note": "Heating a small sauce until boiling: about 4 minutes at 100 °C, speed 2.",
+        "flags": [
+          {
+            "code": "ingredient_missing",
+            "severity": "warning",
+            "message": "Ingredient “pack coriander trimmed but still with most of the stalks on” from original step 2 is missing from the converted steps."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Heating a small sauce until boiling: about 4 minutes at 100 °C, speed 2."
+          }
+        ],
+        "timeSec": 240,
+        "temperature": 100,
+        "speed": "2",
+        "reverse": true,
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+      }
+    ]
+  },
+  "battery19-B19": {
+    "recipe": {
+      "title": "Classic chicken soup",
+      "servings": 4,
+      "ingredients": [
+        {
+          "quantity": 1,
+          "unit": "",
+          "name": "(size 14) chicken",
+          "conversionKey": "chicken",
+          "notes": "1.4 kg each"
+        },
+        {
+          "quantity": 2,
+          "unit": "",
+          "name": "brown onions",
+          "size": "large",
+          "conversionKey": "onion",
+          "notes": "finely chopped"
+        },
+        {
+          "quantity": 2,
+          "unit": "cup",
+          "name": "loosely packed fresh continental parsley leaves",
+          "conversionKey": "parsley"
+        },
+        {
+          "quantity": 4,
+          "unit": "clove",
+          "name": "garlic",
+          "conversionKey": "garlic",
+          "size": "medium",
+          "notes": "crushed"
+        },
+        {
+          "quantity": 60,
+          "unit": "ml",
+          "name": "fresh lemon juice",
+          "conversionKey": "lemon juice"
+        },
+        {
+          "quantity": 2,
+          "unit": "tbsp",
+          "name": "soy sauce",
+          "conversionKey": "soy sauce"
+        },
+        {
+          "quantity": 5,
+          "unit": "",
+          "name": "celery sticks",
+          "conversionKey": "celery",
+          "size": "medium",
+          "notes": "cut into lcm pieces"
+        },
+        {
+          "quantity": 5,
+          "unit": "",
+          "name": "carrot",
+          "size": "medium",
+          "conversionKey": "carrot",
+          "notes": "cut into lcm pieces"
+        },
+        {
+          "quantity": 2,
+          "unit": "",
+          "name": "tomato",
+          "size": "medium",
+          "conversionKey": "tomato",
+          "notes": "halved"
+        },
+        {
+          "quantity": 0,
+          "unit": "to_taste",
+          "name": "Salt & ground black pepper",
+          "conversionKey": "black pepper"
+        },
+        {
+          "quantity": 1.5,
+          "unit": "l",
+          "name": "water",
+          "conversionKey": "water"
+        }
+      ],
+      "steps": [
+        "Rinse the inside of the chicken 1 x 1.4kg (size 14) chicken. Remove the tail and neck, and as much skin as possible from the chicken.",
+        "Combine the onions 2 large brown onions, finely chopped, parsley 2 cups loosely packed fresh continental parsley leaves, garlic 4 garlic cloves, crushed, lemon juice 60mls (1/4 cup) fresh lemon juice and soy sauce 2 tbsp soy sauce in a large saucepan. Cook over medium heat for 5-8 minutes or until the onions are soft. Add the chicken, celery 5 celery sticks, cut into lcm pieces, carrots 5 medium carrots, cut into lcm pieces and tomatoes 2 medium tomatoes, halved and season with pepper Salt & ground black pepper, to . Add the water 1.5L (6 cups) water and bring to the boil.",
+        "Reduce heat to low and simmer, covered, for 1 hour or until the chicken is tender and comes away from the bones easily.",
+        "Remove from heat, cool for 10 minutes and place the soup in the fridge to chill overnight. (This allows the fat to rise to the surface and set.)",
+        "Next day, remove the soup from the fridge and use a large metal spoon to remove the layer of solidified fat from the surface.",
+        "Remove the chicken from the soup and place in a large bowl. Use your fingers to remove the meat from the bones and shred into pieces. Discard the bones. Return the chicken meat to the soup.",
+        "Bring the soup to the boil over medium heat and simmer until the chicken and vegetables are heated through. Remove the soup from the heat and skim a piece of paper towel over the surface to absorb any excess fat.",
+        "Season with salt and ladle the soup into deep soup bowls. Sprinkle with pepper and serve."
+      ]
+    },
+    "steps": [
+      {
+        "stepIndex": 0,
+        "techniqueId": "manual_offmachine",
+        "ingredientRefs": [0],
+        "sourceStepIndexes": [0],
+        "text": "Remove the tail and neck, and as much skin as possible from the 1.4 kg chicken, then rinse the inside.",
+        "note": "This preparation is done by hand before cooking in the Thermomix.",
+        "flags": [
+          {
+            "code": "bowl_capacity",
+            "severity": "warning",
+            "message": "Estimated ~3.5 L exceeds the TM7 2.2 L bowl max — cook in two batches or halve the servings"
+          },
+          {
+            "code": "accessory_note",
+            "severity": "info",
+            "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+          }
+        ]
+      },
+      {
+        "stepIndex": 1,
+        "techniqueId": "chop_fine",
+        "timeSec": 10,
+        "speed": "7",
+        "reverse": false,
+        "ingredientRefs": [1, 2, 3],
+        "sourceStepIndexes": [1],
+        "text": "Finely chop 2 brown onions, 500 ml loosely packed fresh continental parsley leaves, and 4 garlic cloves.",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Only prep steps can be reordered; kept this cooking step in its original order."
+          }
+        ],
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+      },
+      {
+        "stepIndex": 2,
+        "techniqueId": "saute",
+        "timeSec": 480,
+        "temperature": 120,
+        "speed": "1",
+        "reverse": true,
+        "ingredientRefs": [4, 5, 1, 2, 3, 0, 6, 7, 8, 9, 10],
+        "sourceStepIndexes": [1],
+        "text": "Add 60 ml fresh lemon juice and 40 ml soy sauce to the bowl with the reserved chopped onions, parsley and garlic, then sauté for 8 min until the onions are soft. Add the chicken, 5 celery sticks cut into 1 cm pieces, 5 carrots cut into 1 cm pieces, 2 halved tomatoes, and season with salt and ground black pepper to taste. Add 1.5 L water and bring to the boil.",
+        "note": "Sauté step has too much liquid; changed to simmer at 100 °C for 8 minutes to soften onions safely before adding other ingredients and bringing to boil.",
+        "flags": [
+          {
+            "code": "saute_too_wet",
+            "severity": "warning",
+            "message": "Sauté step has too much liquid; use simmer instead."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+          }
+        ],
+        "cleaningNote": "No need to clean the bowl"
+      },
+      {
+        "stepIndex": 3,
+        "techniqueId": "simmer",
+        "timeSec": 3600,
+        "temperature": 100,
+        "speed": "1",
+        "reverse": true,
+        "ingredientRefs": [0],
+        "sourceStepIndexes": [2],
+        "text": "Simmer, with the lid on, for 1 hour or until the chicken is tender and comes away from the bones easily.",
+        "note": "Simmer gently for 1 hour as stated in the recipe.",
+        "cleaningNote": "No need to clean the bowl",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+          }
+        ]
+      },
+      {
+        "stepIndex": 4,
+        "techniqueId": "manual_offmachine",
+        "sourceStepIndexes": [3],
+        "text": "Remove from heat, cool for 10 minutes and place the soup in the fridge to chill overnight to allow the fat to rise and set.",
+        "note": "Cooling and chilling are done outside the Thermomix.",
+        "flags": []
+      },
+      {
+        "stepIndex": 5,
+        "techniqueId": "manual_offmachine",
+        "sourceStepIndexes": [4],
+        "text": "Next day, remove the soup from the fridge and use a large metal spoon to remove the layer of solidified fat from the surface.",
+        "note": "Removing fat is done by hand before reheating.",
+        "flags": []
+      },
+      {
+        "stepIndex": 6,
+        "techniqueId": "manual_offmachine",
+        "sourceStepIndexes": [5],
+        "text": "Remove the chicken from the soup and place in a large bowl. Use your fingers to remove the meat from the bones and shred into pieces. Discard the bones.",
+        "note": "Shredding the chicken meat is done by hand and then returned to the soup.",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Removed a duplicate addition of “(size 14) chicken”."
+          }
+        ]
+      },
+      {
+        "stepIndex": 7,
+        "techniqueId": "simmer",
+        "timeSec": 1200,
+        "temperature": 100,
+        "speed": "1",
+        "reverse": true,
+        "sourceStepIndexes": [6],
+        "text": "Bring the soup to the boil and simmer until the chicken and vegetables are heated through. Stop heating the soup and skim a piece of paper towel over the surface to absorb any excess fat.",
+        "note": "Reheat the soup to boiling and simmer until hot, then remove excess fat by skimming.",
+        "cleaningNote": "No need to clean the bowl",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+          }
+        ]
+      },
+      {
+        "stepIndex": 8,
+        "techniqueId": "manual_offmachine",
+        "ingredientRefs": [9],
+        "sourceStepIndexes": [7],
+        "text": "Season with salt and ladle the soup into deep soup bowls. Sprinkle with pepper and serve.",
+        "note": "Seasoning and serving are done by hand.",
+        "flags": []
+      }
+    ]
+  },
+  "battery26-N03": {
+    "recipe": {
+      "title": "Creamy Garlic Pasta",
+      "servings": 4,
+      "ingredients": [
+        {
+          "quantity": 350,
+          "unit": "g",
+          "name": "spaghetti"
+        },
+        {
+          "quantity": 1,
+          "unit": "l",
+          "name": "water"
+        },
+        {
+          "quantity": 30,
+          "unit": "g",
+          "name": "butter"
+        },
+        {
+          "quantity": 200,
+          "unit": "ml",
+          "name": "cream"
+        },
+        {
+          "quantity": 80,
+          "unit": "g",
+          "name": "parmesan cheese"
+        },
+        {
+          "quantity": 2,
+          "unit": "clove",
+          "name": "garlic",
+          "notes": "crushed"
+        }
+      ],
+      "steps": [
+        "Bring a large pot of water to the boil and cook the spaghetti for 9 minutes.",
+        "Meanwhile, melt the butter in a frying pan and sauté the garlic for 1 minute. Add cream and simmer 2 minutes.",
+        "Drain pasta and toss with the cream sauce.",
+        "Grate the parmesan cheese finely and scatter over the pasta to finish."
+      ]
+    },
+    "steps": [
+      {
+        "stepIndex": 0,
+        "techniqueId": "grate",
+        "timeSec": 10,
+        "speed": "9",
+        "reverse": false,
+        "ingredientRefs": [4],
+        "sourceStepIndexes": [3],
+        "text": "Grate 80 g parmesan cheese finely and scatter over the pasta to finish.",
+        "reordered": true,
+        "note": "Grate the parmesan cheese finely in the bowl and add to the pasta.",
+        "flags": [
+          {
+            "code": "accessory_note",
+            "severity": "info",
+            "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+          }
+        ],
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+      },
+      {
+        "stepIndex": 1,
+        "techniqueId": "cook_rice_basket",
+        "timeSec": 540,
+        "temperature": 100,
+        "speed": "4",
+        "reverse": false,
+        "accessory": "simmering_basket",
+        "ingredientRefs": [0, 1],
+        "sourceStepIndexes": [0],
+        "text": "Add 1 L water to the bowl and cook 350 g spaghetti in the simmering basket for 9 minutes at 100 °C, speed 4.",
+        "note": "Cook spaghetti in the simmering basket with water in the bowl.",
+        "cleaningNote": "No need to clean the bowl.",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Reordered converted steps back into the original recipe order; only prep steps may move to the start."
+          }
+        ]
+      },
+      {
+        "stepIndex": 2,
+        "techniqueId": "manual_offmachine",
+        "ingredientRefs": [2, 5, 3],
+        "sourceStepIndexes": [1],
+        "text": "Melt 30 g butter, add 2 crushed garlic cloves and sauté for 1 minute, then add 200 ml cream and simmer for 2 minutes.",
+        "note": "Melt butter gently and sauté crushed garlic for 1 minute in the bowl.",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Kept a parallel pan-frying step manual_offmachine."
+          },
+          {
+            "code": "technique_suggestion",
+            "severity": "info",
+            "message": "This step looks like Melt butter (melt_butter) could be done in the Thermomix; review the technique."
+          }
+        ],
+        "speed": "1",
+        "reverse": true
+      },
+      {
+        "stepIndex": 3,
+        "techniqueId": "mix_combine",
+        "timeSec": 20,
+        "speed": "3",
+        "reverse": false,
+        "ingredientRefs": [0, 3, 2, 5],
+        "sourceStepIndexes": [2],
+        "text": "Drain the cooked spaghetti and add it to 200 ml cream sauce in the bowl, then mix to combine.",
+        "note": "Mix the drained spaghetti with the cream sauce.",
+        "flags": [
+          {
+            "code": "reviewer_check",
+            "severity": "info",
+            "message": "Check duplicate addition of “cream”; it could not be removed safely."
+          }
+        ],
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+      }
+    ]
+  },
+  "battery26-N21": {
+    "recipe": {
+      "title": "Stuffed Mushrooms",
+      "servings": 4,
+      "ingredients": [
+        {
+          "quantity": 8,
+          "unit": "",
+          "name": "large mushrooms"
+        },
+        {
+          "quantity": 2,
+          "unit": "",
+          "name": "stale bread slices"
+        },
+        {
+          "quantity": 2,
+          "unit": "clove",
+          "name": "garlic"
+        },
+        {
+          "quantity": 20,
+          "unit": "g",
+          "name": "parsley"
+        },
+        {
+          "quantity": 40,
+          "unit": "g",
+          "name": "parmesan"
+        },
+        {
+          "quantity": 2,
+          "unit": "tbsp",
+          "name": "olive oil"
+        }
+      ],
+      "steps": [
+        "Remove mushroom stalks and place caps in a baking dish.",
+        "Blitz the bread slices into breadcrumbs.",
+        "Chop the garlic and parsley, then mix with breadcrumbs, parmesan and oil.",
+        "Spoon the stuffing into the mushrooms and bake at 200°C for 20 minutes."
+      ]
+    },
+    "steps": [
+      {
+        "stepIndex": 0,
+        "techniqueId": "pulse_chop",
+        "speed": "turbo",
+        "reverse": false,
+        "turboPulseSec": 1,
+        "ingredientRefs": [1, 2, 3, 4, 5],
+        "sourceStepIndexes": [1, 2],
+        "text": "Blitz 2 stale bread slices into breadcrumbs and chop 2 cloves garlic and 20 g parsley, then mix with 40 g parmesan and 40 ml olive oil.",
+        "reordered": true,
+        "note": "Chop garlic and parsley first, then pulse chop the bread slices into breadcrumbs, then mix all ingredients together in the bowl; do not set aside as unused, keep all ingredients in the bowl for stuffing.",
+        "flags": [
+          {
+            "code": "set_aside_unused",
+            "severity": "warning",
+            "message": "Set-aside ingredient “stale bread slices” is never returned to the recipe."
+          },
+          {
+            "code": "set_aside_unused",
+            "severity": "warning",
+            "message": "Set-aside ingredient “garlic” is never returned to the recipe."
+          },
+          {
+            "code": "set_aside_unused",
+            "severity": "warning",
+            "message": "Set-aside ingredient “parsley” is never returned to the recipe."
+          },
+          {
+            "code": "accessory_note",
+            "severity": "info",
+            "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+          }
+        ],
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard.",
+        "subSteps": [
+          {
+            "techniqueId": "chop_fine",
+            "flags": [],
+            "timeSec": 10,
+            "speed": "7",
+            "reverse": false,
+            "text": "Chop the garlic and parsley first."
+          },
+          {
+            "techniqueId": "pulse_chop",
+            "flags": [],
+            "speed": "turbo",
+            "reverse": false,
+            "turboPulseSec": 1,
+            "text": "Pulse the bread slices into breadcrumbs.",
+            "note": "Use 1 s Turbo pulses."
+          },
+          {
+            "techniqueId": "mix_combine",
+            "flags": [],
+            "timeSec": 20,
+            "speed": "3",
+            "reverse": false,
+            "text": "Mix the chopped garlic and parsley with breadcrumbs, parmesan and olive oil."
+          }
+        ]
+      },
+      {
+        "stepIndex": 1,
+        "techniqueId": "manual_offmachine",
+        "ingredientRefs": [0],
+        "sourceStepIndexes": [0],
+        "text": "Remove mushroom stalks and place 8 mushroom caps in a baking dish.",
+        "note": "Remove stalks and prepare caps by hand; Thermomix does not do this step.",
+        "flags": []
+      },
+      {
+        "stepIndex": 2,
+        "techniqueId": "manual_offmachine",
+        "sourceStepIndexes": [3],
+        "text": "Spoon the stuffing into the mushrooms and bake at 200°C for 20 minutes.",
+        "note": "Baking at 200°C for 20 minutes is done outside the Thermomix.",
+        "flags": []
+      }
+    ]
+  },
+  "stress-set-S50": {
+    "recipe": {
+      "title": "Lemon Herb Oil and Icing Sugar Glaze Cake",
+      "servings": 8,
+      "ingredients": [
+        {
+          "quantity": 150,
+          "unit": "g",
+          "name": "caster sugar"
+        },
+        {
+          "quantity": 30,
+          "unit": "g",
+          "name": "fresh rosemary and thyme"
+        },
+        {
+          "quantity": 100,
+          "unit": "ml",
+          "name": "olive oil"
+        },
+        {
+          "quantity": 200,
+          "unit": "g",
+          "name": "plain flour"
+        },
+        {
+          "quantity": 3,
+          "unit": "",
+          "name": "eggs"
+        },
+        {
+          "quantity": 100,
+          "unit": "g",
+          "name": "icing sugar"
+        },
+        {
+          "quantity": 30,
+          "unit": "ml",
+          "name": "lemon juice"
+        }
+      ],
+      "steps": [
+        "Blend fresh rosemary, thyme and olive oil for 20 seconds until vibrant green. Transfer herb oil to a jug.",
+        "Milling sugar for glaze: mill 100 g caster sugar into fine icing sugar for 10 seconds at speed 10 and set aside.",
+        "Mix eggs, remaining 150 g caster sugar, flour and herb oil for 30 seconds until smooth batter forms.",
+        "Pour batter into a lined 20 cm tin and bake at 175 C for 35 minutes.",
+        "Whisk milled icing sugar with lemon juice and drizzle over the cooled cake."
+      ]
+    },
+    "steps": [
+      {
+        "stepIndex": 0,
+        "techniqueId": "mill_grind",
+        "timeSec": 10,
+        "speed": "10",
+        "reverse": false,
+        "ingredientRefs": [0],
+        "sourceStepIndexes": [1],
+        "text": "Mill 150 g caster sugar into fine icing sugar for 10 seconds at speed 10 and set aside.",
+        "reordered": true,
+        "note": "Mill the caster sugar first in the empty bowl and set aside for later use.",
+        "flags": [
+          {
+            "code": "accessory_note",
+            "severity": "info",
+            "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+          }
+        ],
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+      },
+      {
+        "stepIndex": 1,
+        "techniqueId": "blend_smooth",
+        "timeSec": 20,
+        "speed": "8",
+        "reverse": false,
+        "mode": "blend",
+        "ingredientRefs": [1, 2],
+        "sourceStepIndexes": [0],
+        "text": "Blend 30 g fresh rosemary and thyme with 100 ml olive oil for 20 seconds until vibrant green and transfer the herb oil to a jug. Place the simmering basket on the lid instead of the measuring cup.",
+        "flags": [
+          {
+            "code": "set_aside_unused",
+            "severity": "warning",
+            "message": "Set-aside ingredient “fresh rosemary and thyme” is never returned to the recipe."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Reordered converted steps back into the original recipe order; only prep steps may move to the start."
+          }
+        ],
+        "cleaningNote": "No need to clean the bowl"
+      },
+      {
+        "stepIndex": 2,
+        "techniqueId": "mix_combine",
+        "timeSec": 30,
+        "speed": "3",
+        "reverse": false,
+        "ingredientRefs": [0, 3, 4],
+        "sourceStepIndexes": [2],
+        "text": "Mix 3 eggs, 150 g caster sugar, 200 g plain flour and the herb oil for 30 seconds until a smooth batter forms.",
+        "cleaningNote": "Rinse and dry the bowl thoroughly before this step",
+        "flags": []
+      },
+      {
+        "stepIndex": 3,
+        "techniqueId": "manual_offmachine",
+        "sourceStepIndexes": [3],
+        "text": "Pour the batter into a lined 20 cm tin and bake at 175 °C for 35 minutes.",
+        "note": "Bake in the oven; the Thermomix does not bake.",
+        "flags": []
+      },
+      {
+        "stepIndex": 4,
+        "techniqueId": "mix_combine",
+        "timeSec": 20,
+        "speed": "3",
+        "reverse": false,
+        "ingredientRefs": [5, 6],
+        "sourceStepIndexes": [4],
+        "text": "Whisk the milled 100 g icing sugar with 30 ml lemon juice and drizzle over the cooled cake.",
+        "note": "Whisk by hand or use the Thermomix to combine; drizzle by hand.",
+        "cleaningNote": "Rinse and dry the bowl thoroughly before this step",
+        "flags": []
+      }
+    ]
+  }
+}

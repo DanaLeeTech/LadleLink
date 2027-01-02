@@ -46,7 +46,7 @@ import {
 } from "./time.js";
 import { validateThermomixSteps } from "./validate.js";
 import type { ThermomixStepInput, ThermomixSubStepInput } from "./validate.js";
-import { applyDeterministicRepairs } from "./repairs.js";
+import { applyDeterministicRepairs, isServingOrFinishText } from "./repairs.js";
 
 export { parseAiJson } from "./json.js";
 
@@ -240,7 +240,7 @@ function isPrepReorderStep(step: AiStepOutput): boolean {
     step.techniqueId !== null && PREP_REORDER_TECHNIQUES.has(step.techniqueId.toLowerCase());
   const prepWords = PREP_REORDER_WORDS.test(converted);
   const cookingWords = COOKING_ACTION_WORDS.test(converted);
-  return (prepTechnique || prepWords) && !cookingWords;
+  return (prepTechnique || prepWords) && !cookingWords && !isServingOrFinishText(converted);
 }
 
 const REORDER_EARLIER_COOKING =

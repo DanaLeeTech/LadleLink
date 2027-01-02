@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { ThermomixSettings } from "@ladlelink/types";
+import type { ThermomixSettings, ThermomixStepSetting } from "@ladlelink/types";
 import {
   DEFAULT_MEASUREMENT_PREFS,
   DEFAULT_THERMOMIX_SETTINGS,
@@ -7231,6 +7231,34 @@ const batteryFixtures = JSON.parse(
 const dupRegress3Fixtures = JSON.parse(
   readFileSync(join(dirname(fileURLToPath(import.meta.url)), "dup-regress3.fixtures.json"), "utf8")
 ) as Record<string, BatteryFixture>;
+const dupRegress4Fixtures = JSON.parse(
+  readFileSync(join(dirname(fileURLToPath(import.meta.url)), "dup-regress4.fixtures.json"), "utf8")
+) as Record<string, { recipe: ConvertibleRecipe; steps: ThermomixStepSetting[] }>;
+
+function savedStepToAi(saved: ThermomixStepSetting): AiStepOutput {
+  return {
+    stepIndex: saved.stepIndex,
+    text: saved.text ?? "",
+    techniqueId: saved.techniqueId ?? null,
+    timeSec: typeof saved.timeSec === "number" ? saved.timeSec : null,
+    ingredientRefs: saved.ingredientRefs ?? [],
+    note: saved.note ?? "",
+    ...(saved.varomaSuggestion ? { varomaSuggestion: saved.varomaSuggestion } : {}),
+    ...(saved.cleaningNote ? { cleaningNote: saved.cleaningNote } : {}),
+    ...(saved.subSteps?.length
+      ? {
+          subSteps: saved.subSteps.map((sub) => ({
+            techniqueId: sub.techniqueId,
+            text: sub.text ?? "",
+            timeSec: typeof sub.timeSec === "number" ? sub.timeSec : null,
+            note: sub.note ?? "",
+          })),
+        }
+      : {}),
+    ...(saved.sourceStepIndexes ? { sourceStepIndexes: saved.sourceStepIndexes } : {}),
+    ...(saved.reordered ? { reordered: true } : {}),
+  };
+}
 
 async function runBatteryFixture(name: string) {
   const fixture = batteryFixtures[name]!;
@@ -7448,5 +7476,57 @@ describe("Thermomix battery regressions (dup-regress3)", () => {
       .map((step) => (step.text ?? "").toLowerCase().replace(/\s+/g, " ").trim())
       .filter(Boolean);
     assert.equal(texts.length, new Set(texts).size);
+  });
+});
+
+describe("Thermomix battery regressions (dup-regress4)", () => {
+  it("keeps the finishing parmesan step in original order (battery5 battery26/N03)", async () => {
+    const fixture = dupRegress4Fixtures["battery26-N03"]!;
+    const result = await convertRecipe({
+      recipe: fixture.recipe,
+      model: "TM7",
+      settings: { ...DEFAULT_THERMOMIX_SETTINGS },
+      apiKey: "key",
+      fetchImpl: sequenceFetch([
+        completion(JSON.stringify({ steps: fixture.steps.map(savedStepToAi) })),
+      ]).fetchImpl,
+    });
+    const parmesan = result.steps.find((item) => thermomixSourceStepIndexes(item).includes(3))!;
+    assert.equal(parmesan.reordered, undefined);
+    assert.equal(result.steps[result.steps.length - 1], parmesan);
+    assert.match(parmesan.text ?? "", /scatter over the pasta to finish/i);
+    assert.equal(
+      result.flags.some((flag) => flag.code === "set_aside_unused"),
+      false
+    );
+
+    const originalOrder = fixture.steps
+      .map(savedStepToAi)
+      .map((item, index) => ({
+        ...item,
+        stepIndex: index,
+        ...(item.reordered ? { reordered: undefined } : {}),
+      }))
+      .sort(
+        (a, b) =>
+          Math.min(...(a.sourceStepIndexes ?? [a.stepIndex])) -
+          Math.min(...(b.sourceStepIndexes ?? [b.stepIndex]))
+      )
+      .map((item, index) => ({ ...item, stepIndex: index }));
+    const repaired = await convertRecipe({
+      recipe: fixture.recipe,
+      model: "TM7",
+      settings: { ...DEFAULT_THERMOMIX_SETTINGS },
+      apiKey: "key",
+      fetchImpl: sequenceFetch([completion(JSON.stringify({ steps: originalOrder }))]).fetchImpl,
+    });
+    const lastStep = repaired.steps[repaired.steps.length - 1]!;
+    assert.ok(thermomixSourceStepIndexes(lastStep).includes(3));
+    assert.match(lastStep.text ?? "", /scatter over the pasta to finish/i);
+    assert.doesNotMatch(lastStep.text ?? "", /and set aside/i);
+    assert.equal(
+      repaired.flags.some((flag) => flag.code === "set_aside_unused"),
+      false
+    );
   });
 });
