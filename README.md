@@ -15,10 +15,10 @@ You can try it first in the [online demo](https://danaleetech.github.io/LadleLin
 - **Makes temperatures tappable.** Write `200c` or `400F` in a step or note, and one tap converts it.
 - **Has a cooking mode.** One step at a time, with ingredients you can tick off and the screen kept awake.
 - **Looks after photos and sections.** Keep several photos in any order, and split ingredients or steps into named groups such as "Wet ingredients" and "Dry ingredients".
-- **Converts recipes for Thermomix.** Optional AI conversion for TM5, TM6 and TM7, with a reviewer, your own accessories and a dedicated Thermomix view. See [Thermomix](#thermomix-optional).
+- **Converts recipes for Thermomix.** Optional AI conversion for TM31, TM5, TM6 and TM7, with a reviewer, your own accessories and a dedicated Thermomix view. See [Thermomix](#thermomix-optional).
 - **Exports recipe cards.** Save a recipe as one or more images with a QR code, and import them back into LadleLink from the images alone.
 
-It also has tags, notes, source links, search, undo delete, dark mode and JSON backup. The recipe list shows the newest first, and editing or reimporting never moves a recipe.
+It also has tags, notes, source links, search, a delete confirmation, dark mode and JSON backup. The recipe list shows the newest first, and editing or reimporting never moves a recipe.
 
 ## Screenshots
 
@@ -34,12 +34,12 @@ Chocolate Cake in Bread Machine (Vegan), a recipe imported from a link, on its w
 
 ## Thermomix (optional)
 
-LadleLink can turn a saved recipe into instructions for a **Thermomix TM5, TM6 or TM7** (the TM31 is supported too). It's off by default and available in the full self-hosted app, not in the online demo. Turn it on under **Settings → Thermomix → Thermomix and accessories**.
+LadleLink can turn a saved recipe into instructions for a **Thermomix TM31, TM5, TM6 or TM7**. It's off by default and available in the full self-hosted app, not in the online demo. Turn it on under **Settings → Thermomix → Thermomix and accessories**.
 
-- **AI conversion with a reviewer.** Choose your model from the Thermomix button on a recipe and press **Convert**. AI picks a technique for each step, and LadleLink applies and checks the time, temperature, speed and mode for that model. An optional second model reviews the draft on the server, and you see the final recipe with any safety warnings. Your original recipe stays as it was.
-- **Thermomix view, editor and Regenerate.** **Open Thermomix view** shows the converted steps, machine settings and accessory reminders, including in cooking mode. **Edit conversion** lets you change the steps, and **Regenerate** makes a fresh conversion after you confirm.
+- **AI conversion with a reviewer.** Open the **Thermomix options** menu on a recipe, choose your model and press **Convert**. AI picks a technique for each step, and LadleLink applies and checks the time, temperature, speed and mode for that model. An optional second model reviews the draft on the server, and you see the final recipe with any safety warnings. Your original recipe stays as it was.
+- **Thermomix view, editor and Regenerate.** **Open Thermomix view** shows the converted steps, machine settings and accessory reminders, including in cooking mode. **Edit conversion** lets you change the steps, **Ask for a change** requests edits in plain English with a review before applying, and **Regenerate** makes a fresh conversion after you confirm.
 - **Your accessories.** Under **Accessories I own**, mark what you have, such as the dough blade, butterfly whisk or Varoma. Conversions use only those accessories and suggest alternatives for anything missing.
-- **One AI provider.** In **Settings → Thermomix → AI provider and models**, choose OpenAI, OpenRouter, Anthropic, Abacus.AI or an OpenAI-compatible server. The same provider serves both the **Converter model** and the **Reviewer model**. **Find best models** compares pairs of models after showing how many AI calls it will make and, where known, the estimated cost. Your key is saved on the server and is never shown again in full.
+- **AI provider and models.** In **Settings → Thermomix → AI provider and models**, choose from 12 providers in popularity order — OpenAI, Google Gemini, Anthropic, xAI Grok, DeepSeek, OpenRouter, Mistral, Groq, Together AI, Fireworks, Abacus.AI or an OpenAI-compatible server — with a **Get a key** link and a default model for each. The same provider serves both the **Converter model** and the **Reviewer model**. **Find best models** compares up to six candidates (curated per provider, always including your current models) in two stages — each model with itself, then the top three converters paired with the two best other reviewers — and ranks pairs by quality score, then known cost, then time. It shows an estimate for both stages with "Prices as of 2 January 2027" and runs as a background server job that survives reloads; picking **Use this pair** still needs **Save Thermomix settings**. Keys are entered only in Settings and shown only as Saved or the last 4 characters.
 - **Send to Cookidoo (optional).** If you enable Cookidoo in **Settings → Thermomix → Cookidoo (optional)**, your LadleLink server can send a saved Thermomix version to your Cookidoo account. This is an unofficial integration that uses Cookidoo's private web interface, which Vorwerk may change or stop at any time.
 
 ![Thermomix options menu on Chocolate Cake in Bread Machine (Vegan), with the TM7 model selected and the Convert button](docs/screenshots/thermomix-options.png)

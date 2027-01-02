@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Documentation and CI
 
+- Docs: corrected the Thermomix guide, README and related docs to match current code (all twelve AI providers with base URLs, defaults and key links; two-stage Find best models with sorting, pricing and the server background job; the Thermomix options menu, Ask for a change and bowl card shown only in Thermomix view; delete confirmation instead of undo delete; the Devices Settings tab; retryable import statuses 402 and 451).
 - Docs: added a Thermomix section and screenshots to the README, refreshed the existing recipe screenshots, and updated the Thermomix, features and self-hosting docs for the current settings and behaviour.
 - CI: fixed Prettier formatting in nine files, made a source-text test independent of line wrapping, and updated GitHub Actions to versions that run on Node 24.
 
