@@ -81,7 +81,7 @@ export function DeleteRecipeDialog({
         <h2 id={titleId} className="confirm-dialog-title">
           Delete this recipe?
         </h2>
-        <p id={messageId}>Are you sure? This can’t be undone.</p>
+        <p id={messageId}>You’ll have a few seconds to undo it.</p>
         <div className="toolbar confirm-dialog-actions">
           <button ref={cancelRef} className="btn secondary" type="button" onClick={onCancel}>
             Cancel

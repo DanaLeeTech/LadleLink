@@ -18,7 +18,7 @@ You can try it first in the [online demo](https://danaleetech.github.io/LadleLin
 - **Converts recipes for Thermomix.** Optional AI conversion for TM31, TM5, TM6 and TM7, with a reviewer, your own accessories and a dedicated Thermomix view. See [Thermomix](#thermomix-optional).
 - **Exports recipe cards.** Save a recipe as one or more images with a QR code, and import them back into LadleLink from the images alone.
 
-It also has tags, notes, source links, search, a delete confirmation, dark mode and JSON backup. The recipe list shows the newest first, and editing or reimporting never moves a recipe.
+It also has tags, notes, source links, search, a delete confirmation with a few seconds to undo, dark mode and JSON backup. The recipe list shows the newest first, and editing or reimporting never moves a recipe.
 
 ## Screenshots
 

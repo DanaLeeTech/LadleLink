@@ -24,7 +24,15 @@ describe("DeleteRecipeDialog", () => {
     assert.match(html, /aria-labelledby="[^"]+"/);
     assert.match(html, /aria-describedby="[^"]+"/);
     assert.match(html, />Delete this recipe\?</);
-    assert.match(html, />Are you sure\? This can[’']t be undone\.</);
+    assert.match(html, />You[’']ll have a few seconds to undo it\.</);
+    assert.doesNotMatch(html, /can[’']t be undone/i);
+  });
+
+  it("matches the short Undo window offered after deleting", () => {
+    assert.match(readerPage, /const UNDO_MS = 5000;/);
+    assert.match(readerPage, /You can undo this for a few seconds\./);
+    assert.match(readerPage, /onClick=\{onUndo\}/);
+    assert.match(readerPage, />\s*Undo\s*</);
   });
 
   it("offers a Cancel button and a red danger Delete button", () => {
