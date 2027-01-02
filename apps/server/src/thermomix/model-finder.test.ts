@@ -703,6 +703,28 @@ describe("Provider catalogue", () => {
     assert.equal(openAi.length, 6);
   });
 
+  it("curates valid OpenRouter and Fireworks catalogue IDs", () => {
+    assert.deepEqual(
+      [...THERMOMIX_PROVIDER_CANDIDATES.openrouter],
+      [
+        "openai/gpt-4o-mini",
+        "openai/gpt-5-mini",
+        "google/gemini-2.5-flash-lite",
+        "anthropic/claude-haiku-4.5",
+        "deepseek/deepseek-v4.1-flash",
+        "x-ai/grok-4.3",
+      ]
+    );
+    assert.deepEqual(
+      [...THERMOMIX_PROVIDER_CANDIDATES.fireworks],
+      [
+        "accounts/fireworks/models/deepseek-v4p1-flash",
+        "accounts/fireworks/models/glm-5p3-flash",
+        "accounts/fireworks/models/qwen3p8-27b",
+      ]
+    );
+  });
+
   it("keeps the exact 2 January 2027 static prices per 1M tokens", () => {
     const expected: Record<string, Record<string, [number, number]>> = {
       openai: {
@@ -753,7 +775,7 @@ describe("Provider catalogue", () => {
         "Qwen/Qwen3.5-9B": [0.17, 0.25],
       },
       fireworks: {
-        "accounts/fireworks/models/deepseek-v4p1-flash-1214": [0.15, 0.6],
+        "accounts/fireworks/models/deepseek-v4p1-flash": [0.15, 0.6],
         "accounts/fireworks/models/glm-5p3-flash": [0.15, 0.5],
         "accounts/fireworks/models/qwen3p8-27b": [0.35, 1.5],
       },

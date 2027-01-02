@@ -200,6 +200,19 @@ describe("WAN-51 shared AI provider migration", () => {
     assert.equal(oldNormalised.reviewer.model, "openai/gpt-4o-mini");
     assert.equal(oldNormalised.reviewer.baseUrl, "");
 
+    const oldModelIds = normaliseStoredThermomixSettings({
+      ...oldSaved,
+      aiProvider: "fireworks",
+      aiModel: "accounts/fireworks/models/deepseek-v4p1-flash-1214",
+      reviewer: {
+        ...oldSaved.reviewer,
+        provider: "fireworks",
+        model: "accounts/fireworks/models/deepseek-v4p1-flash-1214",
+      },
+    });
+    assert.equal(oldModelIds.aiModel, "accounts/fireworks/models/deepseek-v4p1-flash-1214");
+    assert.equal(oldModelIds.reviewer.model, "accounts/fireworks/models/deepseek-v4p1-flash-1214");
+
     for (const provider of [
       "gemini",
       "xai",

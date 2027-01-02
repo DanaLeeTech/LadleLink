@@ -124,7 +124,7 @@ export const THERMOMIX_PROVIDER_CANDIDATES: Record<ThermomixProvider, readonly s
     "openai/gpt-5-mini",
     "google/gemini-2.5-flash-lite",
     "anthropic/claude-haiku-4.5",
-    "deepseek/deepseek-flash",
+    "deepseek/deepseek-v4.1-flash",
     "x-ai/grok-4.3",
   ],
   mistral: ["mistral-5-nano", "mistral-5-flash"],
@@ -136,7 +136,7 @@ export const THERMOMIX_PROVIDER_CANDIDATES: Record<ThermomixProvider, readonly s
     "Qwen/Qwen3.5-9B",
   ],
   fireworks: [
-    "accounts/fireworks/models/deepseek-v4p1-flash-1214",
+    "accounts/fireworks/models/deepseek-v4p1-flash",
     "accounts/fireworks/models/glm-5p3-flash",
     "accounts/fireworks/models/qwen3p8-27b",
   ],
@@ -212,7 +212,7 @@ export const THERMOMIX_STATIC_MODEL_PRICES: Partial<
     "Qwen/Qwen3.5-9B": { input: 0.17, output: 0.25 },
   },
   fireworks: {
-    "accounts/fireworks/models/deepseek-v4p1-flash-1214": { input: 0.15, output: 0.6 },
+    "accounts/fireworks/models/deepseek-v4p1-flash": { input: 0.15, output: 0.6 },
     "accounts/fireworks/models/glm-5p3-flash": { input: 0.15, output: 0.5 },
     "accounts/fireworks/models/qwen3p8-27b": { input: 0.35, output: 1.5 },
   },
