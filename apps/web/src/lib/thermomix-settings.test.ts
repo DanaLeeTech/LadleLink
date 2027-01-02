@@ -1,5 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { ThermomixSettings, ThermomixSettingsResponse } from "@ladlelink/types";
 import { defaultThermomixAccessories } from "@ladlelink/types";
 import {
@@ -59,6 +62,47 @@ const settings: ThermomixSettingsResponse = {
 };
 
 describe("thermomix-settings client", () => {
+  it("orders the AI card as provider, key entry, Base URL, then the rest", () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const source = readFileSync(join(here, "../components/ThermomixSettingsSection.tsx"), "utf8");
+    const cardStart = source.indexOf('className="tm-settings-card tm-ai-card"');
+    assert.ok(cardStart >= 0);
+    const card = source.slice(cardStart);
+    const order = [
+      'id="thermomix-provider"',
+      "savedProviderKeysSummary(aiKeys)",
+      "<ProviderKeyControls",
+      'status("aikey")',
+      'id="thermomix-base-url"',
+      "tm-model-finder",
+      'id="thermomix-ai-model"',
+      "thermomix-reviewer-enabled",
+    ];
+    const positions = order.map((needle) => card.indexOf(needle));
+    assert.ok(
+      positions.every((position) => position >= 0),
+      JSON.stringify(positions)
+    );
+    assert.deepEqual(
+      [...positions].sort((a, b) => a - b),
+      positions
+    );
+    const beforeFinder = card.slice(0, card.indexOf("tm-model-finder"));
+    assert.doesNotMatch(beforeFinder, /href=\{THERMOMIX_PROVIDER_KEY_URLS/);
+
+    const controls = source.slice(
+      source.indexOf("function ProviderKeyControls"),
+      source.indexOf("function updateProviderKeyState")
+    );
+    const inputAt = controls.indexOf("id={`${idPrefix}-input`}");
+    const keyLinkAt = controls.indexOf("Get a key");
+    const submitAt = controls.indexOf('type="submit"');
+    const removeAt = controls.indexOf("Remove key");
+    assert.ok(inputAt >= 0 && keyLinkAt > inputAt && submitAt > keyLinkAt);
+    assert.ok(removeAt > submitAt);
+    assert.match(controls.slice(0, keyLinkAt), /className="hint tm-provider-key"/);
+  });
+
   it("loads masked settings with the auth token", async () => {
     stubLocalStorage();
     store.clear();

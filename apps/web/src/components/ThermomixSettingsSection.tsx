@@ -92,6 +92,7 @@ function ProviderKeyControls({
   const [draft, setDraft] = useState("");
   const [confirming, setConfirming] = useState(false);
   const providerLabel = THERMOMIX_PROVIDER_LABELS[provider];
+  const keyUrl = THERMOMIX_PROVIDER_KEY_URLS[provider];
   const saved = state?.saved === true;
 
   async function submit(e: React.FormEvent) {
@@ -105,18 +106,46 @@ function ProviderKeyControls({
     <div className="field tm-provider-key-controls">
       <span className="field-label">{label}</span>
       <p className="meta tm-key-status">{providerKeyStatusText(provider, state)}</p>
-      {saved && !confirming && (
+      <form onSubmit={(e) => void submit(e)}>
+        <label htmlFor={`${idPrefix}-input`}>
+          {saved ? `Replace ${providerLabel} key` : `Save ${providerLabel} key`}
+        </label>
+        <input
+          id={`${idPrefix}-input`}
+          type="password"
+          autoComplete="off"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder={saved ? "Enter a new key" : "Enter the API key"}
+        />
+        {keyUrl && (
+          <p className="hint tm-provider-key">
+            <a
+              href={keyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Get a ${providerLabel} API key`}
+            >
+              Get a key
+            </a>
+          </p>
+        )}
         <div className="toolbar">
-          <button
-            className="btn secondary"
-            type="button"
-            disabled={busy}
-            onClick={() => setConfirming(true)}
-          >
-            Remove key
+          <button className="btn secondary" type="submit" disabled={busy || !draft.trim()}>
+            {saved ? "Replace key" : "Save key"}
           </button>
+          {saved && !confirming && (
+            <button
+              className="btn secondary"
+              type="button"
+              disabled={busy}
+              onClick={() => setConfirming(true)}
+            >
+              Remove key
+            </button>
+          )}
         </div>
-      )}
+      </form>
       {saved && confirming && (
         <div className="tm-key-confirm" role="group" aria-label="Remove saved key confirmation">
           <p>Remove the saved {providerLabel} key?</p>
@@ -143,24 +172,6 @@ function ProviderKeyControls({
           </div>
         </div>
       )}
-      <form onSubmit={(e) => void submit(e)}>
-        <label htmlFor={`${idPrefix}-input`}>
-          {saved ? `Replace ${providerLabel} key` : `Save ${providerLabel} key`}
-        </label>
-        <input
-          id={`${idPrefix}-input`}
-          type="password"
-          autoComplete="off"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder={saved ? "Enter a new key" : "Enter the API key"}
-        />
-        <div className="toolbar">
-          <button className="btn secondary" type="submit" disabled={busy || !draft.trim()}>
-            {saved ? "Replace key" : "Save key"}
-          </button>
-        </div>
-      </form>
     </div>
   );
 }
@@ -876,19 +887,58 @@ export function ThermomixSettingsSection() {
                       ? " Use a pinned model such as gpt-4o-mini, not the route-llm auto-router."
                       : ""}
                   </p>
-                  {THERMOMIX_PROVIDER_KEY_URLS[settings.aiProvider] && (
-                    <p className="hint tm-provider-key">
-                      <a
-                        href={THERMOMIX_PROVIDER_KEY_URLS[settings.aiProvider]}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Get a ${THERMOMIX_PROVIDER_LABELS[settings.aiProvider]} API key`}
-                      >
-                        Get a key
-                      </a>
-                    </p>
-                  )}
                 </div>
+
+                <p className="hint tm-key-summary">{savedProviderKeysSummary(aiKeys)}</p>
+                <ProviderKeyControls
+                  key={settings.aiProvider}
+                  idPrefix="thermomix-ai-key"
+                  provider={settings.aiProvider}
+                  label="AI API key"
+                  state={aiKeys[settings.aiProvider]}
+                  busy={busy}
+                  onSave={(value) => onSaveAiKey(settings.aiProvider, value)}
+                  onRemove={() => onRemoveAiKey(settings.aiProvider)}
+                />
+                {status("aikey")}
+
+                {(settings.aiProvider === "abacus" ||
+                  settings.aiProvider === "openai-compatible") && (
+                  <div className="field">
+                    <label htmlFor="thermomix-base-url">
+                      Base URL
+                      {settings.aiProvider === "openai-compatible" ? " (required)" : " (optional)"}
+                    </label>
+                    <input
+                      id="thermomix-base-url"
+                      value={settings.aiBaseUrl ?? ""}
+                      onChange={(e) => {
+                        setAiTestResult(null);
+                        const aiBaseUrl = e.target.value;
+                        setSettings((current) =>
+                          current
+                            ? {
+                                ...current,
+                                aiBaseUrl,
+                                reviewer: { ...current.reviewer, baseUrl: aiBaseUrl },
+                              }
+                            : current
+                        );
+                      }}
+                      placeholder={
+                        settings.aiProvider === "abacus"
+                          ? THERMOMIX_ABACUS_BASE_URL
+                          : "http://localhost:11434/v1"
+                      }
+                    />
+                    {settings.aiProvider === "abacus" && (
+                      <p className="hint">
+                        Leave blank for the preset URL. Enterprise workspaces can enter their own
+                        https://&lt;workspace&gt;.abacus.ai/v1 address.
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 <div className="tm-model-finder">
                   <h3 className="tm-settings-heading">Find best models</h3>
@@ -1035,57 +1085,6 @@ export function ThermomixSettingsSection() {
                     />
                   </div>
                 )}
-
-                {(settings.aiProvider === "abacus" ||
-                  settings.aiProvider === "openai-compatible") && (
-                  <div className="field">
-                    <label htmlFor="thermomix-base-url">
-                      Base URL
-                      {settings.aiProvider === "openai-compatible" ? " (required)" : " (optional)"}
-                    </label>
-                    <input
-                      id="thermomix-base-url"
-                      value={settings.aiBaseUrl ?? ""}
-                      onChange={(e) => {
-                        setAiTestResult(null);
-                        const aiBaseUrl = e.target.value;
-                        setSettings((current) =>
-                          current
-                            ? {
-                                ...current,
-                                aiBaseUrl,
-                                reviewer: { ...current.reviewer, baseUrl: aiBaseUrl },
-                              }
-                            : current
-                        );
-                      }}
-                      placeholder={
-                        settings.aiProvider === "abacus"
-                          ? THERMOMIX_ABACUS_BASE_URL
-                          : "http://localhost:11434/v1"
-                      }
-                    />
-                    {settings.aiProvider === "abacus" && (
-                      <p className="hint">
-                        Leave blank for the preset URL. Enterprise workspaces can enter their own
-                        https://&lt;workspace&gt;.abacus.ai/v1 address.
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                <p className="hint tm-key-summary">{savedProviderKeysSummary(aiKeys)}</p>
-                <ProviderKeyControls
-                  key={settings.aiProvider}
-                  idPrefix="thermomix-ai-key"
-                  provider={settings.aiProvider}
-                  label="AI API key"
-                  state={aiKeys[settings.aiProvider]}
-                  busy={busy}
-                  onSave={(value) => onSaveAiKey(settings.aiProvider, value)}
-                  onRemove={() => onRemoveAiKey(settings.aiProvider)}
-                />
-                {status("aikey")}
 
                 {settings.reviewer.enabled && (
                   <>
