@@ -7530,3 +7530,76 @@ describe("Thermomix battery regressions (dup-regress4)", () => {
     );
   });
 });
+
+const dupRegress5Fixtures = JSON.parse(
+  readFileSync(join(dirname(fileURLToPath(import.meta.url)), "dup-regress5.fixtures.json"), "utf8")
+) as Record<string, { recipe: ConvertibleRecipe; steps: ThermomixStepSetting[] }>;
+
+describe("Thermomix battery regressions (dup-regress5)", () => {
+  it("keeps the split Lasagna simmer continuation at its remaining chunk time (battery23/B10)", async () => {
+    const fixture = dupRegress5Fixtures["battery23-B10"]!;
+    const savedRagu = fixture.steps.find((step) => (step.sourceStepIndexes ?? []).includes(3))!;
+    const aiSteps: AiStepOutput[] = [
+      {
+        stepIndex: 3,
+        text: savedRagu.text ?? "",
+        techniqueId: "bechamel_white_sauce",
+        timeSec: 7200,
+        ingredientRefs: savedRagu.ingredientRefs ?? [],
+        note: "",
+        sourceStepIndexes: [3],
+      },
+    ];
+    const result = await convertRecipe({
+      recipe: fixture.recipe,
+      model: "TM7",
+      settings: {
+        ...DEFAULT_THERMOMIX_SETTINGS,
+        reviewer: { enabled: true, provider: "openai", model: "gpt-4.1-mini", baseUrl: "" },
+      },
+      apiKey: "key",
+      fetchImpl: sequenceFetch([
+        completion(JSON.stringify({ steps: aiSteps })),
+        completion(
+          JSON.stringify({
+            corrections: [
+              {
+                stepIndex: 3,
+                temperature: 100,
+                speed: "1",
+                reverse: true,
+                reason:
+                  "Use simmer technique at 100 °C with reverse and speed 1 for simmering ragu.",
+              },
+              {
+                stepIndex: 4,
+                techniqueId: "simmer",
+                timeSec: 1201,
+                temperature: 100,
+                speed: "1",
+                reverse: true,
+                reason:
+                  "Continuation of simmering for 30 minutes after lid removal; keep simmer technique with correct temperature and reverse.",
+              },
+            ],
+          })
+        ),
+      ]).fetchImpl,
+    });
+    const raguSteps = result.steps.filter((step) => thermomixSourceStepIndexes(step).includes(3));
+    const continuation = raguSteps.find((step) => /^Repeat for/.test(step.text ?? ""))!;
+    assert.ok(continuation);
+    assert.equal(continuation.timeSec, 1201);
+    assert.equal(continuation.techniqueId, "simmer");
+    assert.equal(continuation.text, "Repeat for 20 min.");
+    assert.equal(continuation.note, undefined);
+    assert.equal(
+      detectNonThermomixText(fixture.recipe, "TM7", result.steps).some((issue) =>
+        ["time_mismatch", "temperature_mismatch", "speed_mismatch", "hot_blend_wording"].includes(
+          issue.code
+        )
+      ),
+      false
+    );
+  });
+});

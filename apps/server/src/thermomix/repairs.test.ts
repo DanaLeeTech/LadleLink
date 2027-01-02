@@ -3537,3 +3537,114 @@ describe("duration text sync (dup-regress)", () => {
     assert.equal(twice[0]!.text, once[0]!.text);
   });
 });
+
+const dupRegress5Fixtures = JSON.parse(
+  readFileSync(join(dirname(fileURLToPath(import.meta.url)), "dup-regress5.fixtures.json"), "utf8")
+) as Record<string, { recipe: TestRecipe; steps: ThermomixStepSetting[] }>;
+
+describe("battery6 regression checks (dup-regress5)", () => {
+  for (const name of ["battery19-B01", "battery22-B01"] as const) {
+    it(`aligns the old Browning mode duration with the 3 minute chicken step (${name})`, () => {
+      const fixture = dupRegress5Fixtures[name]!;
+      assert.equal(
+        detectNonThermomixText(fixture.recipe, "TM7", fixture.steps).some(
+          (issue) => issue.code === "time_mismatch"
+        ),
+        true
+      );
+      const repaired = repairThermomixNativeText(fixture.recipe, "TM7", fixture.steps).steps;
+      assert.equal(
+        detectNonThermomixText(fixture.recipe, "TM7", repaired).some((issue) =>
+          ["time_mismatch", "temperature_mismatch", "speed_mismatch", "hot_blend_wording"].includes(
+            issue.code
+          )
+        ),
+        false
+      );
+      const chicken = repaired.find(
+        (item) => item.techniqueId === "brown_meat" && item.sourceStepIndexes?.includes(2)
+      )!;
+      assert.equal(chicken.timeSec, 180);
+      assert.match(chicken.text ?? "", /3 min/i);
+      assert.doesNotMatch(chicken.text ?? "", /\b8 min\b/i);
+    });
+  }
+
+  it("aligns the creamed butter and sugar time in the real battery S18 output", () => {
+    const fixture = dupRegress5Fixtures["stress-set-S18"]!;
+    assert.equal(
+      detectNonThermomixText(fixture.recipe, "TM7", fixture.steps).some(
+        (issue) => issue.code === "time_mismatch"
+      ),
+      true
+    );
+    const repaired = repairThermomixNativeText(fixture.recipe, "TM7", fixture.steps).steps;
+    assert.equal(
+      detectNonThermomixText(fixture.recipe, "TM7", repaired).some((issue) =>
+        ["time_mismatch", "temperature_mismatch", "speed_mismatch", "hot_blend_wording"].includes(
+          issue.code
+        )
+      ),
+      false
+    );
+    const creamed = repaired.find(
+      (item) => item.techniqueId === "mix_combine" && item.sourceStepIndexes?.includes(1)
+    )!;
+    assert.equal(creamed.timeSec, 20);
+    assert.match(creamed.text ?? "", /for 20 sec/i);
+    assert.doesNotMatch(creamed.text ?? "", /for 2 minutes/i);
+  });
+
+  it("accepts the blend sub-step speed inside the real battery26/N18 simmer step", () => {
+    const fixture = dupRegress5Fixtures["battery26-N18"]!;
+    const issues = detectNonThermomixText(fixture.recipe, "TM7", fixture.steps);
+    assert.equal(
+      issues.some((issue) => issue.code === "speed_mismatch"),
+      false
+    );
+    const simmer = fixture.steps.find((item) => item.techniqueId === "simmer")!;
+    assert.equal(simmer.speed, "1");
+    assert.match(simmer.text ?? "", /speed 8/i);
+  });
+
+  it("drops the reserved modifier and false set-aside warning in the real stress-set/S36 output", () => {
+    const fixture = dupRegress5Fixtures["stress-set-S36"]!;
+    const steps = fixture.steps.map((item) => ({
+      ...item,
+      flags: [...(item.flags ?? [])],
+      ...(item.subSteps
+        ? { subSteps: item.subSteps.map((sub) => ({ ...sub, flags: [...(sub.flags ?? [])] })) }
+        : {}),
+    }));
+    steps[0] = {
+      ...steps[0]!,
+      text: "Grate 150 g mozzarella and chop 1 onion and 2 cloves garlic and set aside.",
+    };
+    steps[1] = {
+      ...steps[1]!,
+      text: "Add 1 tbsp olive oil and sauté the reserved onion and garlic for 4 minutes.",
+    };
+    const repaired = applyDeterministicRepairs("TM7", fixture.recipe, steps, {
+      accessories: defaultThermomixAccessories("TM7"),
+    });
+    assert.match(
+      repaired.steps[0]!.text ?? "",
+      /^Grate 150 g mozzarella and chop 1 onion and 2 cloves garlic\.$/
+    );
+    assert.equal(repaired.steps[1]!.text, "Add 1 tbsp olive oil and sauté for 4 minutes.");
+    const issues = auditPhysicalPlausibility(
+      fixture.recipe,
+      "TM7",
+      repaired.steps,
+      defaultThermomixAccessories("TM7")
+    );
+    assert.equal(issues.filter((issue) => issue.code === "set_aside_unused").length, 0);
+    assert.equal(
+      rewriteTargetWithoutChoppedIngredients(
+        "Add 1 tbsp olive oil and sauté the reserved onion and garlic for 4 minutes.",
+        [fixture.recipe.ingredients[2]!, fixture.recipe.ingredients[3]!]
+      ),
+      "Add 1 tbsp olive oil and sauté for 4 minutes."
+    );
+  });
+});

@@ -771,6 +771,7 @@ const REWRITE_DESCRIPTOR_WORDS = new Set([
   "whole",
   "raw",
   "cooked",
+  "reserved",
   "frozen",
   "thawed",
   "cold",
@@ -1148,6 +1149,13 @@ export function isCleanRewrittenTargetText(
   }
   if (/\b(?:until|when|while|then|that|the|a|an)\s+are\b/iu.test(rewritten)) return false;
   if (/\b(?:is\s+are|are\s+is)\b/iu.test(rewritten)) return false;
+  if (
+    /\b(?:the|a|an|your|its)\s+(?:reserved|remaining|leftover|prepared)\s+(?=(?:and|then|for|to|until|[.,;!?]|$))/iu.test(
+      rewritten
+    )
+  ) {
+    return false;
+  }
   if (/[§]/u.test(rewritten)) return false;
   if (/[,;:]\s*$/u.test(rewritten)) return false;
   if (/(?:^|[\s,;:])(?:and|or|then|with|to|of|the|a|an|for)\s*[.!?]?$/iu.test(rewritten)) {
@@ -2139,7 +2147,14 @@ function replaceTimeToSettings(text: string, settingsTimes: number[]): string {
     let normalised = text;
     for (let i = singles.length - 1; i >= 0; i -= 1) {
       const mention = singles[i]!;
-      if (!near(mention.values[0]!, mainSeconds) || mention.values[0]! < 60) continue;
+      const value = mention.values[0]!;
+      if (!near(value, mainSeconds)) {
+        if (value > mainSeconds) {
+          normalised = `${normalised.slice(0, mention.start)}${formatNativeTime(mainSeconds)}${normalised.slice(mention.end)}`;
+        }
+        continue;
+      }
+      if (value < 60) continue;
       const raw = text.slice(mention.start, mention.end);
       if (/\bx\b|×/i.test(raw) || !/sec/i.test(raw)) continue;
       normalised = `${normalised.slice(0, mention.start)}${formatNativeTime(mainSeconds)}${normalised.slice(mention.end)}`;
@@ -2168,7 +2183,7 @@ function replaceTimeToSettings(text: string, settingsTimes: number[]): string {
       const endMatch = /[.!?]/.exec(after);
       const sentenceEnd = mention.end + (endMatch ? endMatch.index! : after.length);
       const sentence = text.slice(sentenceStart, sentenceEnd).toLowerCase();
-      return /\b(?:cook|simmer|bake|roast|fry|saut[eé]|sear|brown|steam|heat|boil|grill|knead|whip|beat|mix|blend|chop|pulse|stir|thicken|reduce|caramel|melt)/i.test(
+      return /\b(?:cook|simmer|bake|roast|fry|saut[eé]|sear|brown|steam|heat|boil|grill|knead|whip|whisk|beat|cream|mix|blend|chop|pulse|stir|thicken|reduce|caramel|melt)/i.test(
         sentence
       );
     };
@@ -2501,11 +2516,15 @@ export function detectNonThermomixText(
     }
     if (settings.speed) {
       const speedMatch = /\bspeed\s*(\d+(?:[.,]\d+)?)\b/i.exec(text);
-      if (
-        speedMatch &&
-        String(Number(speedMatch[1]!.replace(",", "."))) !==
-          String(Number(String(settings.speed).replace(",", ".")))
-      ) {
+      const allowedSpeeds = [
+        settings.speed,
+        ...(scope === "step"
+          ? (step.subSteps ?? [])
+              .map((sub) => sub.speed)
+              .filter((value): value is string => typeof value === "string" && value.length > 0)
+          : []),
+      ].map((value) => String(Number(String(value).replace(",", "."))));
+      if (speedMatch && !allowedSpeeds.includes(String(Number(speedMatch[1]!.replace(",", "."))))) {
         issues.push({
           stepIndex: step.stepIndex,
           scope,

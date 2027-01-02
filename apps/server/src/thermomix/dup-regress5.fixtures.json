@@ -1,0 +1,1599 @@
+{
+  "battery19-B01": {
+    "recipe": {
+      "title": "Butter Chicken",
+      "servings": 3,
+      "ingredients": [
+        {
+          "quantity": 0.5,
+          "unit": "cup",
+          "name": "plain yoghurt",
+          "conversionKey": "yogurt",
+          "notes": "full fat"
+        },
+        {
+          "quantity": 1,
+          "unit": "tbsp",
+          "name": "lemon juice",
+          "conversionKey": "lemon juice"
+        },
+        {
+          "quantity": 1,
+          "unit": "tsp",
+          "name": "tumeric powder",
+          "conversionKey": "spice"
+        },
+        {
+          "quantity": 2,
+          "unit": "tsp",
+          "name": "garam masala (Note 1)",
+          "conversionKey": "spice"
+        },
+        {
+          "quantity": 0.5,
+          "unit": "tsp",
+          "name": "chilli powder or cayenne pepper powder (Note 2)",
+          "conversionKey": "spice"
+        },
+        {
+          "quantity": 1,
+          "unit": "tsp",
+          "name": "ground cumin",
+          "conversionKey": "spice"
+        },
+        {
+          "quantity": 1,
+          "unit": "tbsp",
+          "name": "ginger",
+          "conversionKey": "ginger",
+          "notes": "freshly grated"
+        },
+        {
+          "quantity": 2,
+          "unit": "clove",
+          "name": "garlic",
+          "conversionKey": "garlic",
+          "size": "medium",
+          "notes": "crushed"
+        },
+        {
+          "quantity": 1.5,
+          "unit": "lb",
+          "name": "chicken thigh fillets",
+          "conversionKey": "chicken thigh",
+          "notes": "cut into bite size pieces"
+        },
+        {
+          "quantity": 30,
+          "unit": "g",
+          "name": "ghee or butter",
+          "conversionKey": "butter",
+          "notes": "OR 1 tbsp vegetable oil, Note 3"
+        },
+        {
+          "quantity": 1,
+          "unit": "cup",
+          "name": "tomato passata (aka tomato puree) (Note 4)",
+          "conversionKey": "tomato"
+        },
+        {
+          "quantity": 1,
+          "unit": "cup",
+          "name": "heavy / thickened cream (Note 5)",
+          "conversionKey": "cream"
+        },
+        {
+          "quantity": 1,
+          "unit": "tbsp",
+          "name": "sugar",
+          "conversionKey": "sugar"
+        },
+        {
+          "quantity": 1.25,
+          "unit": "tsp",
+          "name": "salt",
+          "conversionKey": "table salt"
+        },
+        {
+          "quantity": 0,
+          "unit": "",
+          "name": "Basmati rice",
+          "conversionKey": "rice"
+        },
+        {
+          "quantity": 0,
+          "unit": "",
+          "name": "White rice",
+          "conversionKey": "rice"
+        },
+        {
+          "quantity": 0,
+          "unit": "",
+          "name": "Coriander/cilantro",
+          "conversionKey": "cilantro",
+          "notes": "optional"
+        }
+      ],
+      "steps": [
+        "Optional blitz: for an extra smooth sauce, combine the Marinade ingredients (except the chicken) in a food processor and blend until smooth. (I do not do this)",
+        "Marinade: Combine the Marinade ingredients with the chicken in a bowl. Cover and refrigerate overnight, or up to 24 hours (minimum 3 hrs).",
+        "Cook chicken: Heat the ghee (butter or oil) over high heat in a large fry pan. Take the chicken out of the Marinade but do not wipe or shake off the marinade from the chicken (but don't pour the Marinade left in the bowl into the fry pan).",
+        "Place chicken in the fry pan and cook for around 3 minutes, or until the chicken is white all over (it doesn't really brown because of the Marinade).",
+        "Sauce: Add the tomato passata, cream, sugar and salt. Also add any remaining marinade left in the bowl. Turn down to low and simmer for 20 minutes. Do a taste test to see if it needs more salt.",
+        "Garnish with coriander/cilantro leaves if using. Serve with basmati rice.",
+        "The Butter Chicken is pictured with my very easy No Yeast Flatbread and no-fry papadums (Note 5)."
+      ]
+    },
+    "steps": [
+      {
+        "stepIndex": 0,
+        "techniqueId": "blend_smooth",
+        "sourceStepIndexes": [
+          0
+        ],
+        "text": "Optional blitz: for an extra smooth sauce, combine the Marinade ingredients (except the chicken) in the Thermomix and blend 30 sec, gradually increasing to speed 8, until smooth. (I do not do this). Place the simmering basket on the lid instead of the measuring cup.",
+        "note": "Blend the marinade or sauce smoothly in the Thermomix.",
+        "timeSec": 30,
+        "speed": "8",
+        "reverse": false,
+        "mode": "blend",
+        "flags": [
+          {
+            "code": "accessory_note",
+            "severity": "info",
+            "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Blend the marinade or sauce smoothly in the Thermomix."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "AI reply was missing step 1; kept it as a manual step."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Reordered converted steps back into the original recipe order; only prep steps may move to the start."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+          }
+        ],
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+      },
+      {
+        "stepIndex": 1,
+        "techniqueId": "manual_offmachine",
+        "ingredientRefs": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "sourceStepIndexes": [
+          1
+        ],
+        "text": "Combine the Marinade ingredients with 680 g chicken thigh fillets in the bowl and mix well. Cover and refrigerate for at least 3 hours or up to 24 hours.",
+        "note": "Marinating and chilling are done outside the Thermomix.",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Marinating and refrigerating stay manual."
+          }
+        ]
+      },
+      {
+        "stepIndex": 2,
+        "techniqueId": "brown_meat",
+        "ingredientRefs": [
+          9,
+          8
+        ],
+        "sourceStepIndexes": [
+          2,
+          3
+        ],
+        "text": "Heat 30 g ghee or butter or vegetable oil in Browning mode for 8 min at 120\u00b0C, then add the marinated 680 g chicken pieces and brown for 3 minutes until the chicken is white all over.",
+        "note": "Brown the chicken pieces for around 3 minutes until white all over; do not heat fat separately for 8 minutes in Browning mode as this is excessive and not stated in the recipe.",
+        "varomaSuggestion": "Cook the basmati rice in the simmering basket while the bowl cooks",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+          }
+        ],
+        "cleaningNote": "No need to clean the bowl",
+        "timeSec": 180,
+        "temperature": 120,
+        "speed": "1",
+        "reverse": true,
+        "subSteps": [
+          {
+            "techniqueId": "brown_meat",
+            "flags": [],
+            "timeSec": 180,
+            "temperature": 120,
+            "speed": "1",
+            "reverse": true,
+            "text": "Brown the chicken pieces for around 3 minutes until white all over.",
+            "note": "Brown the chicken pieces gently with reverse and speed 1."
+          }
+        ]
+      },
+      {
+        "stepIndex": 3,
+        "techniqueId": "simmer",
+        "timeSec": 1200,
+        "temperature": 100,
+        "speed": "1",
+        "reverse": true,
+        "ingredientRefs": [
+          10,
+          11,
+          12,
+          13
+        ],
+        "sourceStepIndexes": [
+          4
+        ],
+        "text": "Add 250 ml tomato passata, 250 ml heavy cream, 17 g sugar, 7.5 g salt and any remaining marinade left in the bowl. Simmer gently for 20 minutes at 100 \u00b0C, reverse speed 1.",
+        "note": "Simmer the sauce ingredients with the chicken and marinade for 20 minutes; taste and adjust salt if needed.",
+        "flags": [],
+        "cleaningNote": "No need to clean the bowl"
+      },
+      {
+        "stepIndex": 4,
+        "techniqueId": "manual_offmachine",
+        "ingredientRefs": [
+          16,
+          14,
+          15
+        ],
+        "sourceStepIndexes": [
+          5
+        ],
+        "text": "Garnish with coriander/cilantro leaves if using and serve with basmati rice or white rice as preferred.",
+        "note": "Garnish and serve by hand.",
+        "flags": []
+      },
+      {
+        "stepIndex": 5,
+        "techniqueId": "manual_offmachine",
+        "sourceStepIndexes": [
+          6
+        ],
+        "text": "The Butter Chicken is pictured with my very easy No Yeast Flatbread and no-fry papadums (Note 5).",
+        "note": "Informational step; prepare flatbread and papadums by hand.",
+        "flags": []
+      }
+    ]
+  },
+  "battery22-B01": {
+    "recipe": {
+      "title": "Butter Chicken",
+      "servings": 3,
+      "ingredients": [
+        {
+          "quantity": 0.5,
+          "unit": "cup",
+          "name": "plain yoghurt",
+          "conversionKey": "yogurt",
+          "notes": "full fat"
+        },
+        {
+          "quantity": 1,
+          "unit": "tbsp",
+          "name": "lemon juice",
+          "conversionKey": "lemon juice"
+        },
+        {
+          "quantity": 1,
+          "unit": "tsp",
+          "name": "tumeric powder",
+          "conversionKey": "spice"
+        },
+        {
+          "quantity": 2,
+          "unit": "tsp",
+          "name": "garam masala (Note 1)",
+          "conversionKey": "spice"
+        },
+        {
+          "quantity": 0.5,
+          "unit": "tsp",
+          "name": "chilli powder or cayenne pepper powder (Note 2)",
+          "conversionKey": "spice"
+        },
+        {
+          "quantity": 1,
+          "unit": "tsp",
+          "name": "ground cumin",
+          "conversionKey": "spice"
+        },
+        {
+          "quantity": 1,
+          "unit": "tbsp",
+          "name": "ginger",
+          "conversionKey": "ginger",
+          "notes": "freshly grated"
+        },
+        {
+          "quantity": 2,
+          "unit": "clove",
+          "name": "garlic",
+          "conversionKey": "garlic",
+          "size": "medium",
+          "notes": "crushed"
+        },
+        {
+          "quantity": 1.5,
+          "unit": "lb",
+          "name": "chicken thigh fillets",
+          "conversionKey": "chicken thigh",
+          "notes": "cut into bite size pieces"
+        },
+        {
+          "quantity": 30,
+          "unit": "g",
+          "name": "ghee or butter",
+          "conversionKey": "butter",
+          "notes": "OR 1 tbsp vegetable oil, Note 3"
+        },
+        {
+          "quantity": 1,
+          "unit": "cup",
+          "name": "tomato passata (aka tomato puree) (Note 4)",
+          "conversionKey": "tomato"
+        },
+        {
+          "quantity": 1,
+          "unit": "cup",
+          "name": "heavy / thickened cream (Note 5)",
+          "conversionKey": "cream"
+        },
+        {
+          "quantity": 1,
+          "unit": "tbsp",
+          "name": "sugar",
+          "conversionKey": "sugar"
+        },
+        {
+          "quantity": 1.25,
+          "unit": "tsp",
+          "name": "salt",
+          "conversionKey": "table salt"
+        },
+        {
+          "quantity": 0,
+          "unit": "",
+          "name": "Basmati rice",
+          "conversionKey": "rice"
+        },
+        {
+          "quantity": 0,
+          "unit": "",
+          "name": "White rice",
+          "conversionKey": "rice"
+        },
+        {
+          "quantity": 0,
+          "unit": "",
+          "name": "Coriander/cilantro",
+          "conversionKey": "cilantro",
+          "notes": "optional"
+        }
+      ],
+      "steps": [
+        "Optional blitz: for an extra smooth sauce, combine the Marinade ingredients (except the chicken) in a food processor and blend until smooth. (I do not do this)",
+        "Marinade: Combine the Marinade ingredients with the chicken in a bowl. Cover and refrigerate overnight, or up to 24 hours (minimum 3 hrs).",
+        "Cook chicken: Heat the ghee (butter or oil) over high heat in a large fry pan. Take the chicken out of the Marinade but do not wipe or shake off the marinade from the chicken (but don't pour the Marinade left in the bowl into the fry pan).",
+        "Place chicken in the fry pan and cook for around 3 minutes, or until the chicken is white all over (it doesn't really brown because of the Marinade).",
+        "Sauce: Add the tomato passata, cream, sugar and salt. Also add any remaining marinade left in the bowl. Turn down to low and simmer for 20 minutes. Do a taste test to see if it needs more salt.",
+        "Garnish with coriander/cilantro leaves if using. Serve with basmati rice.",
+        "The Butter Chicken is pictured with my very easy No Yeast Flatbread and no-fry papadums (Note 5)."
+      ]
+    },
+    "steps": [
+      {
+        "stepIndex": 0,
+        "techniqueId": "blend_smooth",
+        "sourceStepIndexes": [
+          0
+        ],
+        "text": "Optional blitz: for an extra smooth sauce, combine the Marinade ingredients (except the chicken) in the Thermomix and blend 30 sec, gradually increasing to speed 8, until smooth. (I do not do this). Place the simmering basket on the lid instead of the measuring cup.",
+        "note": "Blend the marinade or sauce smoothly in the Thermomix.",
+        "timeSec": 30,
+        "speed": "8",
+        "reverse": false,
+        "mode": "blend",
+        "flags": [
+          {
+            "code": "accessory_note",
+            "severity": "info",
+            "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Blend the marinade or sauce smoothly in the Thermomix."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "AI reply was missing step 1; kept it as a manual step."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Reordered converted steps back into the original recipe order; only prep steps may move to the start."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+          }
+        ],
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+      },
+      {
+        "stepIndex": 1,
+        "techniqueId": "manual_offmachine",
+        "ingredientRefs": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "sourceStepIndexes": [
+          1
+        ],
+        "text": "Combine the Marinade ingredients with 680 g chicken thigh fillets in the bowl and mix well. Cover and refrigerate overnight or up to 24 hours (minimum 3 hours).",
+        "note": "Marinating and chilling are done outside the Thermomix.",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Marinating and refrigerating stay manual."
+          }
+        ]
+      },
+      {
+        "stepIndex": 2,
+        "techniqueId": "brown_meat",
+        "ingredientRefs": [
+          9,
+          8
+        ],
+        "sourceStepIndexes": [
+          2,
+          3
+        ],
+        "text": "Heat 30 g ghee or butter (or vegetable oil) in Browning mode for 8 min at 120\u00b0C, then add the marinated 680 g chicken pieces and brown for about 3 minutes until the chicken is white all over.",
+        "note": "Use brown_meat technique at 120 \u00b0C for about 3 minutes to brown chicken until white all over; do not use Browning mode for this light browning.",
+        "varomaSuggestion": "Cook the basmati rice in the simmering basket while the bowl cooks",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+          }
+        ],
+        "cleaningNote": "No need to clean the bowl",
+        "timeSec": 180,
+        "temperature": 120,
+        "speed": "1",
+        "reverse": true
+      },
+      {
+        "stepIndex": 3,
+        "techniqueId": "simmer",
+        "timeSec": 1200,
+        "temperature": 100,
+        "speed": "1",
+        "reverse": true,
+        "ingredientRefs": [
+          10,
+          11,
+          12,
+          13
+        ],
+        "sourceStepIndexes": [
+          4
+        ],
+        "text": "Add 250 ml tomato passata, 250 ml heavy cream, 17 g sugar, 7.5 g salt and any remaining marinade left in the bowl. Simmer gently for 20 minutes at 100 \u00b0C, reverse, speed 1.",
+        "note": "Simmer the sauce ingredients and remaining marinade for 20 minutes; taste and adjust salt if needed.",
+        "flags": [],
+        "cleaningNote": "No need to clean the bowl"
+      },
+      {
+        "stepIndex": 4,
+        "techniqueId": "manual_offmachine",
+        "ingredientRefs": [
+          16,
+          14,
+          15
+        ],
+        "sourceStepIndexes": [
+          5
+        ],
+        "text": "Garnish with coriander/cilantro leaves if using and serve with basmati rice or white rice as preferred.",
+        "note": "Garnish and serve by hand.",
+        "flags": []
+      },
+      {
+        "stepIndex": 5,
+        "techniqueId": "manual_offmachine",
+        "sourceStepIndexes": [
+          6
+        ],
+        "text": "The Butter Chicken is pictured with very easy No Yeast Flatbread and no-fry papadums.",
+        "note": "Informational step; no Thermomix action.",
+        "flags": []
+      }
+    ]
+  },
+  "battery23-B10": {
+    "recipe": {
+      "title": "Lasagna",
+      "servings": 10,
+      "ingredients": [
+        {
+          "quantity": 1,
+          "unit": "tbsp",
+          "name": "olive oil",
+          "conversionKey": "olive oil"
+        },
+        {
+          "quantity": 1,
+          "unit": "",
+          "name": "onion",
+          "conversionKey": "onion",
+          "size": "medium",
+          "notes": "finely chopped, white, yellow or brown"
+        },
+        {
+          "quantity": 1,
+          "unit": "",
+          "name": "carrot",
+          "size": "medium",
+          "conversionKey": "carrot",
+          "notes": "peeled and very finely diced"
+        },
+        {
+          "quantity": 1,
+          "unit": "",
+          "name": "celery stick",
+          "conversionKey": "celery",
+          "size": "medium",
+          "notes": "very finely diced"
+        },
+        {
+          "quantity": 2,
+          "unit": "clove",
+          "name": "garlic",
+          "conversionKey": "garlic",
+          "size": "medium",
+          "notes": "minced"
+        },
+        {
+          "quantity": 1,
+          "unit": "kg",
+          "name": "beef mince (ground beef) (Note 1)",
+          "conversionKey": "beef"
+        },
+        {
+          "quantity": 800,
+          "unit": "g",
+          "name": "canned crushed tomato",
+          "conversionKey": "tomato"
+        },
+        {
+          "quantity": 0.25,
+          "unit": "cup",
+          "name": "tomato paste",
+          "conversionKey": "tomato"
+        },
+        {
+          "quantity": 1,
+          "unit": "cup",
+          "name": "pinot noir red wine",
+          "conversionKey": "wine",
+          "notes": "or other dry red wine, Note 2"
+        },
+        {
+          "quantity": 3,
+          "unit": "",
+          "name": "beef bouillon cubes",
+          "conversionKey": "beef",
+          "notes": "crumbled"
+        },
+        {
+          "quantity": 2,
+          "unit": "",
+          "name": "bay leaf",
+          "conversionKey": "bay leaf",
+          "size": "medium",
+          "notes": "dried or fresh"
+        },
+        {
+          "quantity": 0.5,
+          "unit": "tsp",
+          "name": "dried thyme and oregano",
+          "conversionKey": "spice",
+          "notes": "each"
+        },
+        {
+          "quantity": 2,
+          "unit": "tsp",
+          "name": "Worcestershire Sauce",
+          "conversionKey": "worcestershire sauce"
+        },
+        {
+          "quantity": 1,
+          "unit": "tsp",
+          "name": "sugar (if needed - Note 3)",
+          "conversionKey": "sugar",
+          "quantityMax": 2
+        },
+        {
+          "quantity": 0.5,
+          "unit": "tsp",
+          "name": "salt and black pepper",
+          "conversionKey": "black pepper"
+        },
+        {
+          "quantity": 60,
+          "unit": "g",
+          "name": "butter",
+          "conversionKey": "butter"
+        },
+        {
+          "quantity": 0.5,
+          "unit": "cup",
+          "name": "flour",
+          "conversionKey": "flour"
+        },
+        {
+          "quantity": 4,
+          "unit": "cup",
+          "name": "milk",
+          "conversionKey": "milk",
+          "notes": "preferably full fat but low fat ok"
+        },
+        {
+          "quantity": 2,
+          "unit": "cup",
+          "name": "gruyere or Colby cheese",
+          "conversionKey": "cheese",
+          "notes": "shred yourself, or cheddar, Monterey Jack, OR 1 cup / 100g shredded parmesan, , Note 4"
+        },
+        {
+          "quantity": 1,
+          "unit": "pinch",
+          "name": "freshly ground nutmeg",
+          "conversionKey": "spice"
+        },
+        {
+          "quantity": 0,
+          "unit": "",
+          "name": "Salt and pepper",
+          "conversionKey": "table salt"
+        },
+        {
+          "quantity": 350,
+          "unit": "g",
+          "name": "fresh lasagna sheets (or dried) (Note 5)"
+        },
+        {
+          "quantity": 1.5,
+          "unit": "cup",
+          "name": "(tightly packed) mozzarella cheese",
+          "conversionKey": "mozzarella cheese",
+          "notes": "shred yourself, Note 4"
+        },
+        {
+          "quantity": 0,
+          "unit": "",
+          "name": "Finely chopped basil or parsley",
+          "conversionKey": "parsley",
+          "notes": "for garnish, optional"
+        }
+      ],
+      "steps": [
+        "Heat oil in a large heavy based pot over medium heat. Add garlic, onion, celery and carrots. Cook for 10 minutes until softened and sweet - they should not brown (if they do, turn heat down).",
+        "Add beef, turn heat up and cook the beef, breaking it up as you go.",
+        "Once the beef has all turned brown, add the remaining Ragu ingredients EXCEPT the sugar.",
+        "Stir then adjust the heat so it is bubbling very gently. Place the lid on and cook for 1.5 - 2 hours, stirring every now and then, then remove the lid and simmer for 30 minutes.",
+        "The ragu is ready when the meat is really tender and the sauce has thickened and is rich - see video for consistency (Note 6). Adjust salt and pepper to taste, and add sugar if required (Note 3)",
+        "Warm milk up in a saucepan (optional - just makes sauce thicken faster).",
+        "In a large saucepan, melt butter over medium low heat. Add flour and mix constantly for 1 minute.",
+        "Pour about 1 cup of the milk in, mixing as you go to incorporate into the flour mixture. Once mostly lump free, add remaining milk. Use a whisk if needed to make it lump free.",
+        "Turn heat up to medium high. Stir occasionally at first then regularly after a few minutes until sauce thickens - about 5 - 8 minutes. It should coat the back of the wooden spoon.",
+        "Remove from heat, add cheese, nutmeg, salt and pepper. Mix until the cheese is melted. The Sauce should be thick but still easily pourable - the consistency of heavy cream (you need to be able to drizzle it over the Ragu when layering - see video). If it's too thick, add a splash of water or milk.",
+        "Preheat oven to 180\u00b0C/350\u00b0F.",
+        "Use a 33 x 22 x 7 cm / 13 x 9 x 2.5\" baking dish.",
+        "Smear a bit of Ragu on the base, then cover with lasagna sheets. Tear sheets to fit.",
+        "Spread over 2 1/2 cups of Ragu (enough to cover sheets), then drizzle over 1 cup of Cheese Sauce.",
+        "Top with lasagna sheets (Note 7). Spread with another 2 1/2 cups of Ragu, then 1 cup of Cheese Sauce. Top with lasagna sheets then repeat 1 more time.",
+        "Top with a 4th layer of lasagna sheets, then pour over the remaining Cheese Sauce.",
+        "Sprinkle with Mozzarella, then bake for 25 minutes or until golden and bubbling.",
+        "Stand for 5 to 10 minutes before cutting and serving, garnished with basil or parsley if desired."
+      ]
+    },
+    "steps": [
+      {
+        "stepIndex": 0,
+        "techniqueId": "chop_fine",
+        "ingredientRefs": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "sourceStepIndexes": [
+          0
+        ],
+        "text": "Chop 1 onion white, yellow or brown, 1 carrot, peeled and very, 1 celery stick, very, and 2 cloves garlic.",
+        "note": "Chop the vegetables and garlic finely for the ragu base as per typical settings for garlic and aromatic vegetables.",
+        "flags": [
+          {
+            "code": "bowl_capacity",
+            "severity": "warning",
+            "message": "Estimated ~3.9 L exceeds the TM7 2.2 L bowl max \u2014 cook in two batches or halve the servings"
+          },
+          {
+            "code": "accessory_note",
+            "severity": "info",
+            "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Only prep steps can be reordered; kept this cooking step in its original order."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Reordered converted steps back into the original recipe order; only prep steps may move to the start."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Adjusted onion and garlic/herb chop speed to 7 (section 9.6)."
+          }
+        ],
+        "timeSec": 600,
+        "speed": "7",
+        "reverse": false,
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+      },
+      {
+        "stepIndex": 1,
+        "techniqueId": "saute",
+        "timeSec": 600,
+        "temperature": 120,
+        "speed": "1",
+        "reverse": true,
+        "ingredientRefs": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "sourceStepIndexes": [
+          0
+        ],
+        "text": "Add 20 ml olive oil in the bowl and add the reserved and saut\u00e9 for 10 minutes until softened and sweet without browning.",
+        "note": "Saut\u00e9 the chopped vegetables and garlic in oil for 10 minutes as per recipe.",
+        "flags": [],
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+      },
+      {
+        "stepIndex": 2,
+        "techniqueId": "brown_meat",
+        "timeSec": 300,
+        "temperature": 120,
+        "speed": "1",
+        "reverse": true,
+        "ingredientRefs": [
+          5
+        ],
+        "sourceStepIndexes": [
+          1
+        ],
+        "text": "Add 1 kg beef mince and brown it by cooking for 5 minutes, breaking it up as you go.",
+        "note": "Brown the beef mince until fully cooked and browned.",
+        "cleaningNote": "No need to clean the bowl",
+        "flags": []
+      },
+      {
+        "stepIndex": 3,
+        "techniqueId": "mix_combine",
+        "timeSec": 20,
+        "speed": "3",
+        "reverse": false,
+        "ingredientRefs": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "sourceStepIndexes": [
+          2
+        ],
+        "text": "Add 800 g canned crushed tomato, 63 ml tomato paste, 250 ml pinot noir red wine, 3 crumbled beef bouillon cubes, 2 bay leaves, 0.6 g dried thyme and 0.6 g dried oregano, and 10 ml Worcestershire Sauce. Stir to combine.",
+        "note": "Add all remaining ragu ingredients except sugar and seasoning, then stir.",
+        "cleaningNote": "No need to clean the bowl",
+        "flags": [
+          {
+            "code": "reviewer_check",
+            "severity": "info",
+            "message": "Check duplicate addition of \u201cbeef mince (ground beef) (Note 1)\u201d; it could not be removed safely."
+          },
+          {
+            "code": "reviewer_check",
+            "severity": "info",
+            "message": "Check duplicate addition of \u201cbeef bouillon cubes\u201d; it could not be removed safely."
+          }
+        ]
+      },
+      {
+        "stepIndex": 4,
+        "techniqueId": "bechamel_white_sauce",
+        "sourceStepIndexes": [
+          3
+        ],
+        "text": "Simmer gently with the lid on for 1 h 40 min, stirring occasionally, then remove the lid and simmer for 30 minutes to thicken the sauce.",
+        "note": "Simmer gently with lid on for 2 hours, stirring occasionally, then remove lid and simmer for 30 minutes to thicken the sauce as per recipe.",
+        "timeSec": 5999,
+        "temperature": 100,
+        "speed": "1",
+        "reverse": true,
+        "cleaningNote": "No need to clean the bowl",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Cook the b\u00e9chamel or white sauce at 90 \u00b0C, speed 4, keeping the stated time."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "TM7 manual timer maxes out at 99:59; this step is split into consecutive steps."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+          }
+        ]
+      },
+      {
+        "stepIndex": 5,
+        "techniqueId": "slow_cook",
+        "sourceStepIndexes": [
+          3
+        ],
+        "text": "Repeat for 20 min 1 sec.",
+        "cleaningNote": "No need to clean the bowl",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Simmer keeps the upper stated range time (120 min)."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Continuation 2 of a step longer than the TM7 manual timer."
+          }
+        ],
+        "timeSec": 7200,
+        "temperature": 98,
+        "note": "Simmer keeps the upper stated range time (120 min).",
+        "mode": "slow_cook"
+      },
+      {
+        "stepIndex": 6,
+        "techniqueId": "manual_offmachine",
+        "ingredientRefs": [
+          13,
+          14
+        ],
+        "sourceStepIndexes": [
+          4
+        ],
+        "text": "Adjust 1.2 g salt and black pepper to taste, and add 4\u20138.5 g sugar if required.",
+        "note": "Checking doneness and adjusting seasoning to taste is done by hand.",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Kept a doneness and seasoning check manual_offmachine."
+          }
+        ]
+      },
+      {
+        "stepIndex": 7,
+        "techniqueId": "warm_milk",
+        "sourceStepIndexes": [
+          5
+        ],
+        "text": "Warm milk up in the bowl (optional - just makes sauce thicken faster).",
+        "note": "Warm milk at 90 \u00b0C, speed 2, keeping the stated time.",
+        "timeSec": 300,
+        "temperature": 90,
+        "speed": "2",
+        "reverse": false,
+        "cleaningNote": "No need to clean the bowl",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Warm milk at 90 \u00b0C, speed 2, keeping the stated time."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "AI reply was missing step 6; kept it as a manual step."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+          }
+        ]
+      },
+      {
+        "stepIndex": 8,
+        "techniqueId": "cook_roux",
+        "timeSec": 60,
+        "temperature": 100,
+        "speed": "1",
+        "reverse": false,
+        "ingredientRefs": [
+          15,
+          16
+        ],
+        "sourceStepIndexes": [
+          6,
+          7
+        ],
+        "text": "Melt 60 g butter, add 65 g flour and cook for 1 minute at 100 \u00b0C, speed 1 to make a roux.",
+        "note": "Melt butter and cook flour for 1 minute to form roux for cheese sauce.",
+        "cleaningNote": "No need to clean the bowl",
+        "flags": [],
+        "subSteps": [
+          {
+            "techniqueId": "melt_butter",
+            "timeSec": 180,
+            "temperature": 60,
+            "speed": "2",
+            "reverse": false,
+            "text": "Melt the butter first.",
+            "flags": []
+          }
+        ]
+      },
+      {
+        "stepIndex": 9,
+        "techniqueId": "bechamel_white_sauce",
+        "timeSec": 360,
+        "temperature": 90,
+        "speed": "4",
+        "reverse": false,
+        "ingredientRefs": [
+          17
+        ],
+        "sourceStepIndexes": [
+          8
+        ],
+        "text": "Add 1 l milk gradually, mixing as you go to incorporate and avoid lumps, then cook at 90 \u00b0C, speed 4 for 6 minutes until thickened.",
+        "note": "Add milk gradually and cook the sauce until thickened as per recipe.",
+        "cleaningNote": "No need to clean the bowl",
+        "flags": [],
+        "subSteps": [
+          {
+            "techniqueId": "mix_combine",
+            "timeSec": 20,
+            "speed": "3",
+            "reverse": false,
+            "text": "Mix in about 1 cup of milk first to incorporate.",
+            "flags": []
+          }
+        ]
+      },
+      {
+        "stepIndex": 10,
+        "techniqueId": "mix_combine",
+        "timeSec": 20,
+        "speed": "3",
+        "reverse": false,
+        "ingredientRefs": [
+          18,
+          19,
+          20
+        ],
+        "sourceStepIndexes": [
+          9
+        ],
+        "text": "Add 319 g shredded gruyere or Colby cheese, 1 pinch freshly ground nutmeg, salt and black pepper, and mix until the cheese is melted and sauce is thick but pourable.",
+        "note": "Add cheese and seasoning to the sauce and mix until melted and smooth.",
+        "cleaningNote": "No need to clean the bowl",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+          }
+        ]
+      },
+      {
+        "stepIndex": 11,
+        "techniqueId": "manual_offmachine",
+        "sourceStepIndexes": [
+          10
+        ],
+        "text": "Preheat the oven to 180 \u00b0C.",
+        "note": "Preheat oven as per recipe instructions.",
+        "flags": []
+      },
+      {
+        "stepIndex": 12,
+        "techniqueId": "manual_offmachine",
+        "sourceStepIndexes": [
+          11
+        ],
+        "text": "Use a 33 x 22 x 7 cm baking dish for assembling the lasagna.",
+        "note": "Prepare the baking dish as per recipe.",
+        "flags": []
+      },
+      {
+        "stepIndex": 13,
+        "techniqueId": "manual_offmachine",
+        "ingredientRefs": [
+          21
+        ],
+        "sourceStepIndexes": [
+          12
+        ],
+        "text": "Smear a bit of ragu on the base of the dish, then cover with 350 g fresh lasagna sheets, tearing sheets to fit.",
+        "note": "Assemble the first layer with ragu and lasagna sheets.",
+        "flags": []
+      },
+      {
+        "stepIndex": 14,
+        "techniqueId": "manual_offmachine",
+        "sourceStepIndexes": [
+          13
+        ],
+        "text": "Spread over 2 1/2 cups of ragu, then drizzle over 1 cup of cheese sauce.",
+        "note": "Add ragu and cheese sauce layers as per recipe.",
+        "flags": []
+      },
+      {
+        "stepIndex": 15,
+        "techniqueId": "manual_offmachine",
+        "sourceStepIndexes": [
+          14
+        ],
+        "text": "Top with lasagna sheets, spread with another 2 1/2 cups of ragu, then 1 cup of cheese sauce, and top with lasagna sheets again. Repeat one more time.",
+        "note": "Add subsequent layers of lasagna sheets, ragu and cheese sauce as per recipe.",
+        "flags": []
+      },
+      {
+        "stepIndex": 16,
+        "techniqueId": "manual_offmachine",
+        "sourceStepIndexes": [
+          15
+        ],
+        "text": "Top with a 4th layer of lasagna sheets, then pour over the remaining cheese sauce.",
+        "note": "Add final layer of sheets and cheese sauce.",
+        "flags": []
+      },
+      {
+        "stepIndex": 17,
+        "techniqueId": "manual_offmachine",
+        "ingredientRefs": [
+          22
+        ],
+        "sourceStepIndexes": [
+          16
+        ],
+        "text": "Sprinkle 375 ml shredded mozzarella cheese over the top, then bake for 25 minutes or until golden and bubbling.",
+        "note": "Add mozzarella and bake as per recipe instructions.",
+        "flags": []
+      },
+      {
+        "stepIndex": 18,
+        "techniqueId": "manual_offmachine",
+        "ingredientRefs": [
+          23
+        ],
+        "sourceStepIndexes": [
+          17
+        ],
+        "text": "Stand the lasagna for 5 to 10 minutes before cutting and serving, garnished with finely chopped basil or parsley if desired.",
+        "note": "Let the lasagna stand before serving; garnish as desired.",
+        "flags": []
+      }
+    ]
+  },
+  "battery26-N18": {
+    "recipe": {
+      "title": "Roasted Cauliflower Soup",
+      "servings": 4,
+      "ingredients": [
+        {
+          "quantity": 600,
+          "unit": "g",
+          "name": "cauliflower",
+          "notes": "cut into florets"
+        },
+        {
+          "quantity": 1,
+          "unit": "",
+          "name": "onion",
+          "notes": "chopped"
+        },
+        {
+          "quantity": 500,
+          "unit": "ml",
+          "name": "vegetable stock"
+        },
+        {
+          "quantity": 100,
+          "unit": "ml",
+          "name": "cream"
+        },
+        {
+          "quantity": 30,
+          "unit": "g",
+          "name": "hazelnuts"
+        },
+        {
+          "quantity": 20,
+          "unit": "g",
+          "name": "flat-leaf parsley"
+        }
+      ],
+      "steps": [
+        "Roast the cauliflower and onion at 200\u00b0C for 25 minutes.",
+        "Chop the hazelnuts for the topping and set aside.",
+        "Simmer the roasted vegetables in stock for 15 minutes, then blend with cream until smooth.",
+        "Chop the parsley and scatter with the chopped hazelnuts over the soup to serve."
+      ]
+    },
+    "steps": [
+      {
+        "stepIndex": 0,
+        "techniqueId": "pulse_chop",
+        "ingredientRefs": [
+          4
+        ],
+        "sourceStepIndexes": [
+          1
+        ],
+        "text": "Chop 30 g hazelnuts for the topping and set aside.",
+        "reordered": true,
+        "note": "Use 1 s Turbo pulses to chop the hazelnuts coarsely; bowl must be dry and empty.",
+        "flags": [
+          {
+            "code": "accessory_note",
+            "severity": "info",
+            "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+          }
+        ],
+        "speed": "turbo",
+        "reverse": false,
+        "turboPulseSec": 1,
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+      },
+      {
+        "stepIndex": 1,
+        "techniqueId": "manual_offmachine",
+        "ingredientRefs": [
+          0,
+          1
+        ],
+        "sourceStepIndexes": [
+          0
+        ],
+        "text": "Roast 600 g cauliflower florets and 1 onion at 200\u00b0C for 25 minutes.",
+        "note": "Roasting is done outside the Thermomix; do by hand in the oven.",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Reordered converted steps back into the original recipe order; only prep steps may move to the start."
+          }
+        ]
+      },
+      {
+        "stepIndex": 2,
+        "techniqueId": "simmer",
+        "timeSec": 900,
+        "temperature": 100,
+        "speed": "1",
+        "reverse": true,
+        "ingredientRefs": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceStepIndexes": [
+          2
+        ],
+        "text": "Simmer the roasted 600 g cauliflower and onion in 500 ml vegetable stock for 15 minutes, then blend with 100 ml cream 30 sec, gradually increasing to speed 8, until smooth. Place the simmering basket on the lid instead of the measuring cup.",
+        "note": "Simmer at 100 \u00b0C, reverse, speed 1 for 15 minutes with a blend smooth sub-step blending the soup.",
+        "cleaningNote": "No need to clean the bowl.",
+        "flags": [],
+        "subSteps": [
+          {
+            "techniqueId": "blend_smooth",
+            "timeSec": 30,
+            "speed": "8",
+            "reverse": false,
+            "mode": "blend",
+            "text": "Blend the soup with cream until smooth, gradually increasing speed to 8 and keeping the measuring cup on.",
+            "flags": []
+          }
+        ]
+      },
+      {
+        "stepIndex": 3,
+        "techniqueId": "manual_offmachine",
+        "ingredientRefs": [
+          5
+        ],
+        "sourceStepIndexes": [
+          3
+        ],
+        "text": "Chop 20 g flat-leaf parsley and scatter with the chopped hazelnuts over the soup to serve.",
+        "note": "Chop the parsley first in the empty bowl and set aside for garnish with the reserved hazelnuts; garnish and serve by hand.",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Only prep steps can be reordered; kept this cooking step in its original order."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Serving/garnish step kept as a by-hand step without machine settings."
+          }
+        ]
+      }
+    ]
+  },
+  "stress-set-S18": {
+    "recipe": {
+      "title": "Victoria Sponge Cake",
+      "servings": 8,
+      "ingredients": [
+        {
+          "quantity": 200,
+          "unit": "g",
+          "name": "unsalted butter, softened"
+        },
+        {
+          "quantity": 200,
+          "unit": "g",
+          "name": "caster sugar"
+        },
+        {
+          "quantity": 4,
+          "unit": "",
+          "name": "eggs"
+        },
+        {
+          "quantity": 200,
+          "unit": "g",
+          "name": "self-raising flour"
+        },
+        {
+          "quantity": 1,
+          "unit": "tsp",
+          "name": "vanilla extract"
+        },
+        {
+          "quantity": 150,
+          "unit": "g",
+          "name": "raspberry jam"
+        },
+        {
+          "quantity": 200,
+          "unit": "ml",
+          "name": "whipping cream"
+        }
+      ],
+      "steps": [
+        "Preheat oven to 180 C and line two 20 cm round cake tins.",
+        "Cream butter and sugar for 2 minutes until pale and fluffy.",
+        "Add eggs one at a time, mixing 20 seconds after each, then fold in flour and vanilla.",
+        "Divide batter between tins and bake 25 minutes until a skewer comes out clean. Cool on a wire rack.",
+        "Whip cream to soft peaks, spread jam and cream between the cooled sponges and dust with icing sugar."
+      ]
+    },
+    "steps": [
+      {
+        "stepIndex": 0,
+        "techniqueId": "manual_offmachine",
+        "sourceStepIndexes": [
+          0
+        ],
+        "text": "Preheat oven to 180 C and line two 20 cm round cake tins.",
+        "note": "Step missing from the AI reply; set it manually.",
+        "flags": [
+          {
+            "code": "accessory_note",
+            "severity": "info",
+            "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "AI reply was missing step 1; kept it as a manual step."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Reordered converted steps back into the original recipe order; only prep steps may move to the start."
+          }
+        ]
+      },
+      {
+        "stepIndex": 1,
+        "techniqueId": "mix_combine",
+        "timeSec": 20,
+        "speed": "3",
+        "reverse": false,
+        "ingredientRefs": [
+          0,
+          1
+        ],
+        "sourceStepIndexes": [
+          1
+        ],
+        "text": "Cream 200 g unsalted butter and 200 g caster sugar for 2 minutes until pale and fluffy.",
+        "note": "Adjusted the mixing time to 20 s (no egg or cream whisking time stated).",
+        "flags": [
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Adjusted the mixing time to 20 s (no egg or cream whisking time stated)."
+          }
+        ],
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+      },
+      {
+        "stepIndex": 2,
+        "techniqueId": "mix_combine",
+        "timeSec": 20,
+        "speed": "3",
+        "reverse": false,
+        "ingredientRefs": [
+          2,
+          3,
+          4
+        ],
+        "sourceStepIndexes": [
+          2
+        ],
+        "text": "Add 4 eggs one at a time, mixing 20 seconds after each, then fold in 200 g self-raising flour and 5 ml vanilla extract.",
+        "note": "Mix 20 seconds after each egg addition; folding in flour and vanilla after eggs.",
+        "flags": [],
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+      },
+      {
+        "stepIndex": 3,
+        "techniqueId": "manual_offmachine",
+        "sourceStepIndexes": [
+          3
+        ],
+        "text": "Divide batter between tins and bake 25 minutes until a skewer comes out clean. Cool on a wire rack.",
+        "note": "Bake in the oven; the Thermomix does not bake.",
+        "flags": []
+      },
+      {
+        "stepIndex": 4,
+        "techniqueId": "manual_offmachine",
+        "ingredientRefs": [
+          5,
+          6
+        ],
+        "sourceStepIndexes": [
+          4
+        ],
+        "text": "Whip 200 ml whipping cream to soft peaks, spread 150 g raspberry jam and whipped cream between the cooled sponges and dust with icing sugar.",
+        "note": "Whip cream by hand or with a whisk; assembling and dusting are manual steps.",
+        "flags": []
+      }
+    ]
+  },
+  "stress-set-S36": {
+    "recipe": {
+      "title": "Chicken Parmigiana with Napoli Sauce",
+      "servings": 4,
+      "ingredients": [
+        {
+          "quantity": 4,
+          "unit": "",
+          "name": "chicken schnitzels"
+        },
+        {
+          "quantity": 400,
+          "unit": "g",
+          "name": "crushed tomatoes"
+        },
+        {
+          "quantity": 1,
+          "unit": "",
+          "name": "onion"
+        },
+        {
+          "quantity": 2,
+          "unit": "clove",
+          "name": "garlic"
+        },
+        {
+          "quantity": 150,
+          "unit": "g",
+          "name": "mozzarella, grated"
+        },
+        {
+          "quantity": 100,
+          "unit": "g",
+          "name": "breadcrumbs"
+        }
+      ],
+      "steps": [
+        "Grate mozzarella and chop onion and garlic.",
+        "Saut\u00e9 onion and garlic in 1 tbsp olive oil for 4 minutes.",
+        "Add crushed tomatoes and 1 tsp dried oregano and simmer 15 minutes for Napoli sauce.",
+        "Pan-fry crumbed chicken schnitzels in oil for 3 minutes per side until golden.",
+        "Top schnitzels with Napoli sauce and mozzarella and grill under a hot broiler for 5 minutes until bubbling."
+      ]
+    },
+    "steps": [
+      {
+        "stepIndex": 0,
+        "techniqueId": "chop_coarse",
+        "timeSec": 3,
+        "speed": "7",
+        "reverse": false,
+        "ingredientRefs": [
+          2,
+          3,
+          4
+        ],
+        "sourceStepIndexes": [
+          0
+        ],
+        "text": "Grate 150 g mozzarella and chop 1 onion and 2 cloves garlic.",
+        "flags": [
+          {
+            "code": "accessory_note",
+            "severity": "info",
+            "message": "Measuring cup is turned off: use the simmering basket on the lid as a splash guard."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Adjusted onion and garlic/herb chop to 3 s (section 9.6)."
+          },
+          {
+            "code": "post_process_fix",
+            "severity": "info",
+            "message": "Adjusted onion and garlic/herb chop speed to 7 (section 9.6)."
+          }
+        ],
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard.",
+        "subSteps": [
+          {
+            "techniqueId": "grate",
+            "timeSec": 10,
+            "speed": "9",
+            "reverse": false,
+            "text": "Grate the mozzarella.",
+            "flags": []
+          },
+          {
+            "techniqueId": "chop_coarse",
+            "timeSec": 5,
+            "speed": "5",
+            "reverse": false,
+            "text": "Chop the onion and garlic.",
+            "flags": []
+          }
+        ]
+      },
+      {
+        "stepIndex": 1,
+        "techniqueId": "saute",
+        "timeSec": 240,
+        "temperature": 120,
+        "speed": "1",
+        "reverse": true,
+        "ingredientRefs": [
+          2,
+          3
+        ],
+        "sourceStepIndexes": [
+          1
+        ],
+        "text": "Add 1 tbsp olive oil and saut\u00e9 the reserved for 4 minutes.",
+        "varomaSuggestion": "Steam the chicken schnitzels in the Varoma on top while the bowl cooks",
+        "flags": [
+          {
+            "code": "set_aside_unused",
+            "severity": "warning",
+            "message": "Set-aside ingredient \u201conion\u201d is never returned to the recipe."
+          },
+          {
+            "code": "set_aside_unused",
+            "severity": "warning",
+            "message": "Set-aside ingredient \u201cgarlic\u201d is never returned to the recipe."
+          }
+        ],
+        "note": "Saut\u00e9 the chopped onion and garlic in olive oil for 4 minutes.",
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard."
+      },
+      {
+        "stepIndex": 2,
+        "techniqueId": "simmer",
+        "timeSec": 900,
+        "temperature": 100,
+        "speed": "1",
+        "reverse": true,
+        "ingredientRefs": [
+          1
+        ],
+        "sourceStepIndexes": [
+          2
+        ],
+        "text": "Add 400 g crushed tomatoes and 1 tsp dried oregano, then simmer for 15 minutes to make Napoli sauce.",
+        "note": "Simmer the sauce with crushed tomatoes and oregano.",
+        "cleaningNote": "No need to clean the bowl",
+        "flags": []
+      },
+      {
+        "stepIndex": 3,
+        "techniqueId": "manual_offmachine",
+        "ingredientRefs": [
+          0,
+          4
+        ],
+        "sourceStepIndexes": [
+          3,
+          4
+        ],
+        "text": "Pan-fry crumbed chicken schnitzels in oil for 3 minutes per side until golden, then top with Napoli sauce and 150 g grated mozzarella and grill under a hot broiler for 5 minutes until bubbling.",
+        "note": "Pan-fry and grill the schnitzels outside the Thermomix; top with sauce and cheese before grilling.",
+        "flags": []
+      }
+    ]
+  }
+}

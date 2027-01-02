@@ -1870,6 +1870,7 @@ function applyStepAdvice(
   // Cleaning notes: compare each bowl step with the previous bowl step.
   let previousBowl: { techniqueId: string | null; text: string; ingredients: string } | null = null;
   for (const step of steps) {
+    if (isContinuationStep(step)) continue;
     const stepText = textFor(step);
     const techniqueId = techniqueForAdvice(step, stepText, library);
     if (!isAdviceBowlStep(step) || techniqueId === null) {
@@ -2002,6 +2003,7 @@ function applyStepAdvice(
     return candidate;
   };
   for (const step of steps) {
+    if (isContinuationStep(step)) continue;
     const candidate = candidateForWithPrior(step);
     if (!candidate.ok) {
       delete step.varomaSuggestion;
@@ -2026,6 +2028,15 @@ function applyStepAdvice(
   return steps;
 }
 
+function isContinuationStep(step: { text?: string; flags?: ThermomixFlag[] }): boolean {
+  if (/^Repeat for\b/i.test((step.text ?? "").trim())) return true;
+  return (step.flags ?? []).some(
+    (flag) =>
+      flag.code === POST_PROCESS_FLAG &&
+      /^Continuation \d+ of a step longer than/i.test(flag.message)
+  );
+}
+
 function applyRecipePostProcessingFixes(
   model: ThermomixModel,
   recipe: ConvertibleRecipe,
@@ -2046,6 +2057,7 @@ function applyRecipePostProcessingFixes(
   }));
 
   steps = steps.map((setting) => {
+    if (isContinuationStep(setting)) return setting;
     const stepText = stepInspectionText(recipe, setting);
     const sourceIndexes = thermomixSourceStepIndexes(setting);
     const lower = stepText.toLowerCase();
@@ -3133,6 +3145,7 @@ function applyRecipePostProcessingFixes(
 
   // Caramelising onions with a stated range keeps the lower stated time unless the step asks for longer.
   steps = steps.map((setting) => {
+    if (isContinuationStep(setting)) return setting;
     const stepText = stepInspectionText(recipe, setting);
     if (resolvedStepId(setting, stepText) !== "caramelise_onions") return setting;
     const range = statedTimeRangeSeconds(stepText);
@@ -3162,6 +3175,7 @@ function applyRecipePostProcessingFixes(
 
   // A sauté with a stated time range keeps the stated time instead of a default 3 minutes.
   steps = steps.map((setting) => {
+    if (isContinuationStep(setting)) return setting;
     const stepText = stepInspectionText(recipe, setting);
     if (resolvedStepId(setting, stepText) !== "saute") return setting;
     const range = statedTimeRangeSeconds(stepText);
@@ -3183,6 +3197,7 @@ function applyRecipePostProcessingFixes(
 
   // A simmer with a stated range keeps the upper end of the range (except caramelised onions).
   steps = steps.map((setting) => {
+    if (isContinuationStep(setting)) return setting;
     const stepText = stepInspectionText(recipe, setting);
     if (resolvedStepId(setting, stepText) !== "simmer") return setting;
     const range = statedTimeRangeSeconds(stepText);
@@ -3200,6 +3215,7 @@ function applyRecipePostProcessingFixes(
 
   // Flour roux stays at 100 °C with speed 1–2 and the stated time.
   steps = steps.map((setting) => {
+    if (isContinuationStep(setting)) return setting;
     const stepText = stepInspectionText(recipe, setting);
     if (resolvedStepId(setting, stepText) !== "cook_roux") return setting;
     const speed = Number(setting.speed);
@@ -3225,6 +3241,7 @@ function applyRecipePostProcessingFixes(
   // Soup or vegetable steps that boil liquid in a pot and keep cooking in the pot are simmer steps.
   for (let index = 0; index < steps.length; index += 1) {
     const setting = steps[index]!;
+    if (isContinuationStep(setting)) continue;
     const stepText = stepInspectionText(recipe, setting);
     const lower = stepText.toLowerCase();
     const current = resolvedStepId(setting, stepText);
@@ -3277,6 +3294,7 @@ function applyRecipePostProcessingFixes(
   // until smooth is a heating simmer with a blend sub-step, never a cold mix or blend.
   for (let index = 0; index < steps.length; index += 1) {
     const setting = steps[index]!;
+    if (isContinuationStep(setting)) continue;
     const stepText = stepInspectionText(recipe, setting);
     const lower = stepText.toLowerCase();
     const statedTimes = timesInStepSeconds(stepText).filter((value) => value >= 60 && value <= 900);
@@ -3342,6 +3360,7 @@ function applyRecipePostProcessingFixes(
   if (riceRecipe && !/\brisotto\b/i.test(recipe.title)) {
     for (let index = 0; index < steps.length; index += 1) {
       const setting = steps[index]!;
+      if (isContinuationStep(setting)) continue;
       const stepText = stepInspectionText(recipe, setting);
       const lower = stepText.toLowerCase();
       const current = resolvedStepId(setting, stepText);
@@ -3400,6 +3419,7 @@ function applyRecipePostProcessingFixes(
   // A rice cooking continuation step after a simmering-basket step is also cook_rice_basket.
   for (let index = 1; index < steps.length; index += 1) {
     const setting = steps[index]!;
+    if (isContinuationStep(setting)) continue;
     const stepText = stepInspectionText(recipe, setting);
     const lower = stepText.toLowerCase();
     const previous = steps[index - 1]!;
@@ -3436,6 +3456,7 @@ function applyRecipePostProcessingFixes(
   // Fold through vanilla, vinegar or similar in a meringue/egg-white step.
   for (let index = 0; index < steps.length; index += 1) {
     let setting = steps[index]!;
+    if (isContinuationStep(setting)) continue;
     const stepText = stepInspectionText(recipe, setting);
     if (!/\bfold\b/i.test(stepText)) continue;
     const meringueStep =
@@ -3473,6 +3494,7 @@ function applyRecipePostProcessingFixes(
 
   // Buttercream made in the same step as melting chocolate keeps a mix sub-step.
   for (const setting of steps) {
+    if (isContinuationStep(setting)) continue;
     const stepText = stepInspectionText(recipe, setting);
     const lower = stepText.toLowerCase();
     const techniqueId = resolvedStepId(setting, stepText);
@@ -3503,6 +3525,7 @@ function applyRecipePostProcessingFixes(
 
   // Modes a model does not have are rewritten as their manual equivalent.
   steps = steps.map((setting) => {
+    if (isContinuationStep(setting)) return setting;
     const stepText = stepInspectionText(recipe, setting);
     const techniqueId = resolvedStepId(setting, stepText);
     if (techniqueId === "slow_cook" && (model === "TM31" || model === "TM5")) {
@@ -3547,6 +3570,7 @@ function applyRecipePostProcessingFixes(
 
   // A small sauce heated in a saucepan until boiling should boil at 100 °C, not hold at 90 °C.
   for (const setting of steps) {
+    if (isContinuationStep(setting)) continue;
     if (!setting.subSteps?.length) continue;
     const parentText = stepInspectionText(recipe, setting).toLowerCase();
     for (const sub of setting.subSteps) {
@@ -3569,6 +3593,7 @@ function applyRecipePostProcessingFixes(
 
   // A cornstarch slurry stirred into a stew gets a gentle stir before the simmer continues.
   for (const setting of steps) {
+    if (isContinuationStep(setting)) continue;
     const stepText = stepInspectionText(recipe, setting);
     const lower = stepText.toLowerCase();
     const techniqueId = resolvedStepId(setting, stepText);
@@ -3602,6 +3627,7 @@ function applyRecipePostProcessingFixes(
   );
   if (isBreadMachine) {
     steps = steps.map((setting) => {
+      if (isContinuationStep(setting)) return setting;
       const stepText = stepInspectionText(recipe, setting);
       const lower = stepText.toLowerCase();
       const techniqueId = resolvedStepId(setting, stepText);
@@ -3671,6 +3697,7 @@ function applyRecipePostProcessingFixes(
     /\b(?:blend|blended|blending|blitz|blitzed|puree|pureed|purée|puréed|smooth|creamy)\b/;
   const isSoup = /\bsoup\b/.test(recipeText);
   const hasOtherBlendStep = steps.some((setting) => {
+    if (isContinuationStep(setting)) return false;
     const stepText = stepInspectionText(recipe, setting);
     if (
       setting.techniqueId !== null &&
@@ -3690,6 +3717,7 @@ function applyRecipePostProcessingFixes(
   });
   if (isSoup && !hasOtherBlendStep && blendWords.test(recipeText)) {
     const candidates = steps.filter((setting) => {
+      if (isContinuationStep(setting)) return false;
       const stepText = stepInspectionText(recipe, setting);
       const techniqueId =
         setting.techniqueId === null
@@ -3721,6 +3749,7 @@ function applyRecipePostProcessingFixes(
 
   // Never leave an unknown technique id inside a sub-step either.
   for (const setting of steps) {
+    if (isContinuationStep(setting)) continue;
     if (!setting.subSteps?.length) continue;
     const parentText = stepInspectionText(recipe, setting);
     setting.subSteps = setting.subSteps.map((sub) => {
@@ -4176,7 +4205,8 @@ export function applyPostValidationAutoFixes(
     while (remaining > 0) {
       const chunk = Math.min(plan.capSec, remaining);
       const minutes = Math.floor(chunk / 60);
-      const seconds = chunk % 60;
+      const rawSeconds = chunk % 60;
+      const seconds = minutes >= 1 && rawSeconds === 1 ? 0 : rawSeconds;
       const label = seconds ? `${minutes} min ${seconds} sec` : `${minutes} min`;
       expanded.push({
         ...step,
