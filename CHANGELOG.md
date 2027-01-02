@@ -19,6 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Documentation and CI
 
+- Docs: shortened the README Thermomix section to a short summary linking to the Thermomix guide, and moved its screenshots and remaining detail into `docs/thermomix.md`.
 - Docs: the Thermomix guide, README, features and self-hosting pages now describe the shared main key for the reviewer, no separate reviewer key, the collapsible **Find best models** section with its last-run time, and the 30-second auto-dismiss for bottom job notices.
 - Docs: the Thermomix guide and README now describe the Settings order: **AI provider**, then the key entry (**Keys saved for** summary, saved-key status, key field with the **Get a key** link directly under it, **Save key** / **Replace key** and **Remove key**), then **Base URL** when Abacus.AI or OpenAI-compatible is selected, then **Find best models**, **Converter model** and the reviewer options.
 - Docs: corrected the Thermomix guide, README and related docs to match current code (all twelve AI providers with base URLs, defaults and key links; two-stage Find best models with sorting, pricing and the server background job; the Thermomix options menu, Ask for a change and bowl card shown only in Thermomix view; delete confirmation; the Devices Settings tab; retryable import statuses 402 and 451).

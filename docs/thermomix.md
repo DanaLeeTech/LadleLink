@@ -2,6 +2,12 @@
 
 LadleLink can convert your recipes into settings for a Thermomix. It turns each recipe step into a technique from a built-in library and shows the time, temperature, speed, reverse and mode settings for your chosen model.
 
+## Screenshots
+
+![Thermomix options menu on Chocolate Cake in Bread Machine (Vegan), with the TM7 model selected and the Convert button](screenshots/thermomix-options.png)
+
+![Settings for Thermomix and accessories and for the shared AI provider, with per-provider keys shown only as saved](screenshots/thermomix-settings.png)
+
 ## Availability
 
 - **Off by default.** Nothing appears until you turn it on.
@@ -63,6 +69,8 @@ The save confirmation (**Thermomix settings saved.**) appears as a single line d
 2. Choose **Convert**. The AI picks a technique for each step; LadleLink applies the library settings, runs the reviewer if it is on, validates the result and opens the Thermomix editor.
 3. Review the result before saving. The conversion may reorder prep-only steps to the start and combine consecutive steps, so the review page edits the converted sequence 0..M-1. Each converted step shows its converted instruction with any moved-prep or combined-step badge, the mapped original recipe step text in an "Original step" / "Original steps" reference block, and editable Thermomix fields (technique, time, temperature, speed and reverse; the technique sets the mode) plus any warnings or errors. Multi-action steps also show their extra actions (sub-steps) with their own settings.
 4. Choose **Save Thermomix version** to attach it to the same recipe, or **Save as copy** to create a new recipe named "<title> (Thermomix TM6)" with the settings written into its steps. **Cancel** discards your edits.
+
+Converting never changes the original recipe: its ingredients and steps stay as they were, and the converted steps are saved as a separate Thermomix version on the recipe (or in a new copy when you choose **Save as copy**).
 
 ### Ask for a change
 
