@@ -9,9 +9,11 @@
 | `AUTH_TOKEN`       | unset                                 | If set, require `Authorization: Bearer …`                                                     |
 | `FLARESOLVERR_URL` | `http://flaresolverr:8191` in compose | Optional FlareSolverr base URL for blocked-site imports (remove or clear it to skip the step) |
 
-Thermomix is optional and off by default; its AI key and Cookidoo password are entered in
-**Settings → Thermomix** (stored on the server, never returned in full) rather than environment
-variables. See [Thermomix](thermomix.md).
+Thermomix is optional and off by default; its AI keys (one saved key per provider, plus separate
+reviewer keys per provider) and Cookidoo password are entered in **Settings → Thermomix** (stored on
+the server, never returned in full) rather than environment variables. Switching provider uses that
+provider's saved key; the old single key moves to its saved provider's slot on startup. See
+[Thermomix](thermomix.md).
 
 The **Settings** page has four tabs: **General** (**Units and display**, plus the server password in the full app or **Demo data** in the demo), **Thermomix** (**Thermomix and accessories**, **AI provider and models**, **Cookidoo (optional)** and **Learned techniques (advanced)**), **Backup** (**Back up and restore**) and **Devices** (**Connect a phone**). **Thermomix** and **Devices** are hidden in the demo. The converter and reviewer share one AI provider, with a separate model for each.
 

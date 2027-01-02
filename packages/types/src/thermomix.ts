@@ -469,10 +469,18 @@ export interface ThermomixAiTestResult {
   model: string;
 }
 
+export type ThermomixProviderKeyStates = Partial<Record<ThermomixProvider, ThermomixSecretState>>;
+
 export interface ThermomixSettingsResponse extends ThermomixSettings {
+  /** State of the saved key for the selected AI provider (old single-key field). */
   aiApiKey: ThermomixSecretState;
   cookidooPassword: ThermomixSecretState;
+  /** State of the saved reviewer key for the reviewer's provider. */
   reviewerApiKey: ThermomixSecretState;
+  /** Saved AI keys by provider; only masked state, never key values. */
+  aiProviderKeys: ThermomixProviderKeyStates;
+  /** Saved reviewer keys by provider; only masked state, never key values. */
+  reviewerProviderKeys: ThermomixProviderKeyStates;
 }
 
 export interface ThermomixModelFinderRow {

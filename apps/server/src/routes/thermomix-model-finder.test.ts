@@ -113,7 +113,7 @@ async function withServer(
     aiProvider: "abacus",
     aiModel: "gpt-4.1-mini",
   });
-  store.setThermomixSecret("aiApiKey", SECRET);
+  store.setThermomixProviderKey("ai", "abacus", SECRET);
   const fetchImpl = (async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.endsWith("/models")) {

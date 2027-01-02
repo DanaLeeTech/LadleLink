@@ -16,21 +16,27 @@ import type {
   ThermomixOverride,
   ThermomixProvider,
   ThermomixReviewerOutcome,
+  ThermomixSecretState,
   ThermomixSettings,
   ThermomixStepSetting,
   ThermomixTechniqueSetting,
 } from "@ladlelink/types";
 import {
+  maskThermomixSecret,
   normaliseStoredThermomixSettings,
   THERMOMIX_AI_KEY_SETTING,
   THERMOMIX_COOKIDOO_PASSWORD_SETTING,
   THERMOMIX_MODEL_FINDER_JOB_SETTING,
+  THERMOMIX_PROVIDER_KEYS_MIGRATED_SETTING,
   THERMOMIX_REVIEWER_AI_KEY_SETTING,
   THERMOMIX_SETTINGS_KEY,
+  thermomixProviderKeySetting,
+  type ThermomixKeyKind,
 } from "../thermomix/settings.js";
 import {
   DEFAULT_MEASUREMENT_PREFS,
   FRESH_MEASUREMENT_PREFS,
+  THERMOMIX_PROVIDERS,
   orderModelFinderResult,
   validateCardThemes,
 } from "@ladlelink/types";
@@ -263,7 +269,79 @@ export class RecipeStore {
   constructor(
     private db: Database.Database,
     private photosDir?: string
-  ) {}
+  ) {
+    this.migrateThermomixProviderKeys();
+  }
+
+  private readSetting(key: string): string | null {
+    const row = this.db.prepare("SELECT value FROM settings WHERE key = ?").get(key) as
+      { value: string } | undefined;
+    return row?.value ? row.value : null;
+  }
+
+  private writeSetting(key: string, value: string): void {
+    this.db
+      .prepare(
+        `INSERT INTO settings (key, value) VALUES (?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value`
+      )
+      .run(key, value);
+  }
+
+  /**
+   * Move the old shared key rows into the saved provider's slot once. The legacy rows
+   * stay untouched so a rollback to the old build still finds its key, and existing
+   * per-provider slots are never overwritten.
+   */
+  private migrateThermomixProviderKeys(): void {
+    if (this.readSetting(THERMOMIX_PROVIDER_KEYS_MIGRATED_SETTING)) return;
+    const settings = this.getThermomixSettings();
+    const legacyAi = this.readSetting(THERMOMIX_AI_KEY_SETTING);
+    const legacyReviewer = this.readSetting(THERMOMIX_REVIEWER_AI_KEY_SETTING);
+    const migrate = this.db.transaction(() => {
+      if (legacyAi) {
+        this.db
+          .prepare("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)")
+          .run(thermomixProviderKeySetting("ai", settings.aiProvider), legacyAi);
+      }
+      if (legacyReviewer) {
+        this.db
+          .prepare("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)")
+          .run(thermomixProviderKeySetting("reviewer", settings.reviewer.provider), legacyReviewer);
+      }
+      this.writeSetting(THERMOMIX_PROVIDER_KEYS_MIGRATED_SETTING, "1");
+    });
+    migrate();
+  }
+
+  getThermomixProviderKey(kind: ThermomixKeyKind, provider: ThermomixProvider): string | null {
+    return this.readSetting(thermomixProviderKeySetting(kind, provider));
+  }
+
+  setThermomixProviderKey(
+    kind: ThermomixKeyKind,
+    provider: ThermomixProvider,
+    value: string
+  ): void {
+    this.writeSetting(thermomixProviderKeySetting(kind, provider), value);
+  }
+
+  deleteThermomixProviderKey(kind: ThermomixKeyKind, provider: ThermomixProvider): void {
+    this.db
+      .prepare("DELETE FROM settings WHERE key = ?")
+      .run(thermomixProviderKeySetting(kind, provider));
+  }
+
+  getThermomixProviderKeyStates(
+    kind: ThermomixKeyKind
+  ): Partial<Record<ThermomixProvider, ThermomixSecretState>> {
+    const states: Partial<Record<ThermomixProvider, ThermomixSecretState>> = {};
+    for (const provider of THERMOMIX_PROVIDERS) {
+      const key = this.getThermomixProviderKey(kind, provider);
+      if (key) states[provider] = maskThermomixSecret(key);
+    }
+    return states;
+  }
 
   /** Uploaded photos live in photosDir; a web address is never a local file. */
   private removePhotoFile(photoPath: string | null | undefined): void {
@@ -570,34 +648,19 @@ export class RecipeStore {
     return normalised;
   }
 
-  private thermomixSecretSettingKey(
-    key: "aiApiKey" | "reviewerApiKey" | "cookidooPassword"
-  ): string {
-    if (key === "aiApiKey") return THERMOMIX_AI_KEY_SETTING;
-    if (key === "reviewerApiKey") return THERMOMIX_REVIEWER_AI_KEY_SETTING;
-    return THERMOMIX_COOKIDOO_PASSWORD_SETTING;
+  getThermomixSecret(key: "cookidooPassword"): string | null {
+    void key;
+    return this.readSetting(THERMOMIX_COOKIDOO_PASSWORD_SETTING);
   }
 
-  getThermomixSecret(key: "aiApiKey" | "reviewerApiKey" | "cookidooPassword"): string | null {
-    const settingKey = this.thermomixSecretSettingKey(key);
-    const row = this.db.prepare("SELECT value FROM settings WHERE key = ?").get(settingKey) as
-      { value: string } | undefined;
-    return row?.value ? row.value : null;
+  setThermomixSecret(key: "cookidooPassword", value: string): void {
+    void key;
+    this.writeSetting(THERMOMIX_COOKIDOO_PASSWORD_SETTING, value);
   }
 
-  setThermomixSecret(key: "aiApiKey" | "reviewerApiKey" | "cookidooPassword", value: string): void {
-    const settingKey = this.thermomixSecretSettingKey(key);
-    this.db
-      .prepare(
-        `INSERT INTO settings (key, value) VALUES (?, ?)
-         ON CONFLICT(key) DO UPDATE SET value = excluded.value`
-      )
-      .run(settingKey, value);
-  }
-
-  deleteThermomixSecret(key: "aiApiKey" | "reviewerApiKey" | "cookidooPassword"): void {
-    const settingKey = this.thermomixSecretSettingKey(key);
-    this.db.prepare("DELETE FROM settings WHERE key = ?").run(settingKey);
+  deleteThermomixSecret(key: "cookidooPassword"): void {
+    void key;
+    this.db.prepare("DELETE FROM settings WHERE key = ?").run(THERMOMIX_COOKIDOO_PASSWORD_SETTING);
   }
 
   getThermomixModelFinderJob(): ThermomixModelFinderJob | null {

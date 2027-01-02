@@ -20,10 +20,22 @@ import {
 } from "@ladlelink/types";
 
 export const THERMOMIX_SETTINGS_KEY = "thermomix";
+/** Legacy shared AI key rows, kept unchanged for rollback and one-time migration. */
 export const THERMOMIX_AI_KEY_SETTING = "thermomix.aiApiKey";
 export const THERMOMIX_REVIEWER_AI_KEY_SETTING = "thermomix.reviewerApiKey";
 export const THERMOMIX_COOKIDOO_PASSWORD_SETTING = "thermomix.cookidooPassword";
 export const THERMOMIX_MODEL_FINDER_JOB_SETTING = "thermomix.modelFinderJob";
+export const THERMOMIX_PROVIDER_KEYS_MIGRATED_SETTING = "thermomix.providerKeysMigrated";
+
+export type ThermomixKeyKind = "ai" | "reviewer";
+
+export function thermomixProviderKeySetting(
+  kind: ThermomixKeyKind,
+  provider: ThermomixProvider
+): string {
+  const base = kind === "ai" ? THERMOMIX_AI_KEY_SETTING : THERMOMIX_REVIEWER_AI_KEY_SETTING;
+  return `${base}.${provider}`;
+}
 
 export type SettingsUpdateResult =
   { ok: true; settings: ThermomixSettings } | { ok: false; error: string };

@@ -6,9 +6,11 @@ import {
   aiTestLabel,
   aiTestResultText,
   fetchThermomixSettings,
+  providerKeyStatusText,
   removeThermomixSecret,
   saveThermomixSecret,
   saveThermomixSettings,
+  savedProviderKeysSummary,
   testThermomixAi,
   testThermomixReviewerAi,
 } from "./thermomix-settings";
@@ -52,6 +54,8 @@ const settings: ThermomixSettingsResponse = {
   aiApiKey: { saved: true, last4: "5678" },
   cookidooPassword: { saved: false },
   reviewerApiKey: { saved: false },
+  aiProviderKeys: { abacus: { saved: true, last4: "5678" } },
+  reviewerProviderKeys: {},
 };
 
 describe("thermomix-settings client", () => {
@@ -169,9 +173,44 @@ describe("thermomix-settings client", () => {
       assert.deepEqual(await removeThermomixSecret("reviewer-api-key"), { saved: false });
       assert.equal(seen[4]!.url, "/api/thermomix/secrets/reviewer-api-key");
       assert.equal(seen[4]!.method, "DELETE");
+      assert.deepEqual(await saveThermomixSecret("ai-key", "provider-secret", "openai"), {
+        saved: true,
+        last4: "abcd",
+      });
+      assert.equal(seen[5]!.url, "/api/thermomix/secrets/ai-key/openai");
+      assert.deepEqual(await removeThermomixSecret("reviewer-api-key", "gemini"), {
+        saved: false,
+      });
+      assert.equal(seen[6]!.url, "/api/thermomix/secrets/reviewer-api-key/gemini");
+      assert.equal(seen[6]!.method, "DELETE");
     } finally {
       globalThis.fetch = realFetch;
     }
+  });
+
+  it("describes per-provider key status and saved-provider summaries", () => {
+    assert.equal(providerKeyStatusText("openai", undefined), "No key saved for OpenAI");
+    assert.equal(providerKeyStatusText("openai", { saved: false }), "No key saved for OpenAI");
+    assert.equal(
+      providerKeyStatusText("abacus", { saved: true, last4: "1234" }),
+      "Key saved ••••1234"
+    );
+    assert.equal(providerKeyStatusText("openai", { saved: true }), "Key saved");
+    assert.equal(
+      savedProviderKeysSummary({
+        abacus: { saved: true, last4: "1234" },
+        openai: { saved: true, last4: "5678" },
+      }),
+      "Keys saved for: OpenAI, Abacus.AI"
+    );
+    assert.equal(savedProviderKeysSummary({}), "Keys saved for: none");
+    assert.equal(
+      savedProviderKeysSummary(
+        { gemini: { saved: true, last4: "0000" } },
+        "Reviewer keys saved for"
+      ),
+      "Reviewer keys saved for: Google Gemini"
+    );
   });
 
   it("calls the AI test route and labels success and failure codes inline", async () => {

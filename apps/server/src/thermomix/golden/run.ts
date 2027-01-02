@@ -78,7 +78,8 @@ async function runLive(): Promise<Failure[]> {
   const store = new RecipeStore(db, paths.photosDir);
   try {
     const settings = store.getThermomixSettings();
-    const apiKey = store.getThermomixSecret("aiApiKey");
+    const apiKey = store.getThermomixProviderKey("ai", settings.aiProvider);
+    const reviewerApiKey = store.getThermomixProviderKey("reviewer", settings.reviewer.provider);
     if (!apiKey) {
       console.error("No AI API key is saved in that data folder.");
       process.exitCode = 1;
@@ -91,7 +92,13 @@ async function runLive(): Promise<Failure[]> {
       for (const model of THERMOMIX_MODELS) {
         const want = expected.models[entry.id]?.[model];
         try {
-          const draft = await convertRecipe({ recipe: entry.recipe, model, settings, apiKey });
+          const draft = await convertRecipe({
+            recipe: entry.recipe,
+            model,
+            settings,
+            apiKey,
+            reviewerApiKey,
+          });
           const steps = normaliseGoldenSteps(draft.steps);
           if (!isDeepStrictEqual(steps, want)) {
             failures.push({
@@ -106,7 +113,7 @@ async function runLive(): Promise<Failure[]> {
             model,
             message: scrubThermomixSecrets(
               `Live conversion failed: ${err instanceof Error ? err.message : String(err)}`,
-              [apiKey]
+              [apiKey, reviewerApiKey]
             ),
           });
         }

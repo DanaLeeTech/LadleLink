@@ -2826,6 +2826,16 @@ textarea::placeholder {
   margin: 0;
 }
 
+.tm-provider-key-controls form,
+.tm-key-confirm {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.tm-key-confirm p {
+  margin: 0;
+}
+
 .tm-provider-key a {
   display: inline-flex;
   align-items: center;

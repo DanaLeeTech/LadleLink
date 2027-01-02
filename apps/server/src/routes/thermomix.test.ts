@@ -154,8 +154,10 @@ describe("Thermomix settings routes", () => {
       assert.equal(settings.cookidooCountry, "au");
       assert.equal(settings.cookidooLanguage, "en-AU");
       assert.deepEqual(settings.aiApiKey, { saved: false });
+      assert.deepEqual(settings.aiProviderKeys, {});
       assert.deepEqual(settings.cookidooPassword, { saved: false });
       assert.deepEqual(settings.reviewerApiKey, { saved: false });
+      assert.deepEqual(settings.reviewerProviderKeys, {});
       assert.deepEqual(settings.reviewer, DEFAULT_THERMOMIX_SETTINGS.reviewer);
       assert.equal(settings.reviewer.enabled, false);
       assert.deepEqual(
@@ -174,8 +176,10 @@ describe("Thermomix settings routes", () => {
             cookidooEmail: "",
           },
           aiApiKey: { saved: false },
+          aiProviderKeys: {},
           cookidooPassword: { saved: false },
           reviewerApiKey: { saved: false },
+          reviewerProviderKeys: {},
         }
       );
     });
@@ -596,6 +600,22 @@ describe("Thermomix AI test and conversion routes", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ value: "form-test-secret-key" }),
       });
+      // Keys belong to the provider they were saved for, so Abacus has no key yet.
+      const noAbacusKey = await fetch(`${baseUrl}/api/thermomix/ai/test`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ aiProvider: "abacus", aiModel: "gpt-4o-mini" }),
+      });
+      assert.equal(noAbacusKey.status, 200);
+      const noAbacusBody = (await noAbacusKey.json()) as Record<string, unknown>;
+      assert.equal(noAbacusBody.ok, false);
+      assert.equal(noAbacusBody.code, "no_key");
+      assert.equal(calls.length, 0);
+      await fetch(`${baseUrl}/api/thermomix/secrets/ai-key/abacus`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ value: "abacus-form-test-secret" }),
+      });
       const res = await fetch(`${baseUrl}/api/thermomix/ai/test`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -608,7 +628,9 @@ describe("Thermomix AI test and conversion routes", () => {
       assert.equal(body.model, "gpt-4o-mini");
       assert.equal(calls[0]!.url, `${THERMOMIX_ABACUS_BASE_URL}/chat/completions`);
       assert.equal(calls[0]!.body.model, "gpt-4o-mini");
+      assert.equal(calls[0]!.headers.get("authorization"), "Bearer abacus-form-test-secret");
       assert.equal(JSON.stringify(body).includes("form-test-secret-key"), false);
+      assert.equal(JSON.stringify(body).includes("abacus-form-test-secret"), false);
 
       const saved = await fetch(`${baseUrl}/api/thermomix/settings`);
       const savedBody = (await saved.json()) as { aiProvider: string; aiModel: string };

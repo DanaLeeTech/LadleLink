@@ -3,6 +3,7 @@ import type {
   ThermomixCustomTechnique,
   ThermomixOverride,
   ThermomixProvider,
+  ThermomixProviderKeyStates,
   ThermomixReviewerSettings,
   ThermomixSecretState,
   ThermomixSettings,
@@ -31,9 +32,11 @@ import {
   aiTestResultText,
   thermomixRequest,
   fetchThermomixSettings,
+  providerKeyStatusText,
   removeThermomixSecret,
   saveThermomixSecret,
   saveThermomixSettings,
+  savedProviderKeysSummary,
   testThermomixAi,
   testThermomixReviewerAi,
 } from "../lib/thermomix-settings";
@@ -66,6 +69,112 @@ interface SecretControlsProps {
 }
 
 type TmNoticeSource = "load" | "save" | "aikey" | "reviewer" | "cookidoo";
+
+interface ProviderKeyControlsProps {
+  idPrefix: string;
+  provider: ThermomixProvider;
+  label: string;
+  state: ThermomixSecretState | undefined;
+  busy: boolean;
+  onSave: (value: string) => Promise<void>;
+  onRemove: () => Promise<void>;
+}
+
+function ProviderKeyControls({
+  idPrefix,
+  provider,
+  label,
+  state,
+  busy,
+  onSave,
+  onRemove,
+}: ProviderKeyControlsProps) {
+  const [draft, setDraft] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const providerLabel = THERMOMIX_PROVIDER_LABELS[provider];
+  const saved = state?.saved === true;
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!draft.trim()) return;
+    await onSave(draft);
+    setDraft("");
+  }
+
+  return (
+    <div className="field tm-provider-key-controls">
+      <span className="field-label">{label}</span>
+      <p className="meta tm-key-status">{providerKeyStatusText(provider, state)}</p>
+      {saved && !confirming && (
+        <div className="toolbar">
+          <button
+            className="btn secondary"
+            type="button"
+            disabled={busy}
+            onClick={() => setConfirming(true)}
+          >
+            Remove key
+          </button>
+        </div>
+      )}
+      {saved && confirming && (
+        <div className="tm-key-confirm" role="group" aria-label="Remove saved key confirmation">
+          <p>Remove the saved {providerLabel} key?</p>
+          <div className="toolbar">
+            <button
+              className="btn danger"
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                void onRemove().then(() => setConfirming(false));
+              }}
+            >
+              Remove
+            </button>
+            <button
+              className="btn secondary"
+              type="button"
+              disabled={busy}
+              autoFocus
+              onClick={() => setConfirming(false)}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+      <form onSubmit={(e) => void submit(e)}>
+        <label htmlFor={`${idPrefix}-input`}>
+          {saved ? `Replace ${providerLabel} key` : `Save ${providerLabel} key`}
+        </label>
+        <input
+          id={`${idPrefix}-input`}
+          type="password"
+          autoComplete="off"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder={saved ? "Enter a new key" : "Enter the API key"}
+        />
+        <div className="toolbar">
+          <button className="btn secondary" type="submit" disabled={busy || !draft.trim()}>
+            {saved ? "Replace key" : "Save key"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function updateProviderKeyState(
+  current: ThermomixProviderKeyStates,
+  provider: ThermomixProvider,
+  state: ThermomixSecretState
+): ThermomixProviderKeyStates {
+  const next = { ...current };
+  if (state.saved) next[provider] = state;
+  else delete next[provider];
+  return next;
+}
 
 function SecretControls({ idPrefix, label, state, busy, onSave, onRemove }: SecretControlsProps) {
   const [editing, setEditing] = useState(false);
@@ -146,8 +255,8 @@ export function ThermomixSettingsSection() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [settings, setSettings] = useState<ThermomixSettings | null>(null);
-  const [aiKey, setAiKey] = useState<ThermomixSecretState>({ saved: false });
-  const [reviewerApiKey, setReviewerApiKey] = useState<ThermomixSecretState>({ saved: false });
+  const [aiKeys, setAiKeys] = useState<ThermomixProviderKeyStates>({});
+  const [reviewerKeys, setReviewerKeys] = useState<ThermomixProviderKeyStates>({});
   const [cookidooPassword, setCookidooPassword] = useState<ThermomixSecretState>({
     saved: false,
   });
@@ -216,15 +325,19 @@ export function ThermomixSettingsSection() {
       try {
         const response = await fetchThermomixSettings();
         const {
-          aiApiKey,
+          aiApiKey: _aiApiKey,
+          aiProviderKeys,
           cookidooPassword: password,
-          reviewerApiKey: reviewerKey,
+          reviewerApiKey: _reviewerApiKey,
+          reviewerProviderKeys,
           ...nonSecret
         } = response;
+        void _aiApiKey;
+        void _reviewerApiKey;
         setSettings(nonSecret);
-        setAiKey(aiApiKey);
+        setAiKeys(aiProviderKeys);
         setCookidooPassword(password);
-        setReviewerApiKey(reviewerKey);
+        setReviewerKeys(reviewerProviderKeys);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Could not load Thermomix settings.", "load");
       } finally {
@@ -319,15 +432,19 @@ export function ThermomixSettingsSection() {
     try {
       const response = await saveThermomixSettings(withSharedProvider(settings));
       const {
-        aiApiKey,
+        aiApiKey: _aiApiKey,
+        aiProviderKeys,
         cookidooPassword: password,
-        reviewerApiKey: reviewerKey,
+        reviewerApiKey: _reviewerApiKey,
+        reviewerProviderKeys,
         ...nonSecret
       } = response;
+      void _aiApiKey;
+      void _reviewerApiKey;
       setSettings(nonSecret);
-      setAiKey(aiApiKey);
+      setAiKeys(aiProviderKeys);
       setCookidooPassword(password);
-      setReviewerApiKey(reviewerKey);
+      setReviewerKeys(reviewerProviderKeys);
       setMessage("Thermomix settings saved.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Save failed");
@@ -336,15 +453,16 @@ export function ThermomixSettingsSection() {
     }
   }
 
-  async function onSaveAiKey(value: string) {
+  async function onSaveAiKey(provider: ThermomixProvider, value: string) {
     noticeSource.current = "aikey";
     setBusy(true);
     setMessage(null);
     setError(null);
     try {
-      setAiKey(await saveThermomixSecret("ai-key", value));
+      const state = await saveThermomixSecret("ai-key", value, provider);
+      setAiKeys((current) => updateProviderKeyState(current, provider, state));
       setAiTestResult(null);
-      setMessage("AI API key saved.");
+      setMessage(`${THERMOMIX_PROVIDER_LABELS[provider]} AI API key saved.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save the AI API key.");
     } finally {
@@ -352,15 +470,16 @@ export function ThermomixSettingsSection() {
     }
   }
 
-  async function onRemoveAiKey() {
+  async function onRemoveAiKey(provider: ThermomixProvider) {
     noticeSource.current = "aikey";
     setBusy(true);
     setMessage(null);
     setError(null);
     try {
-      setAiKey(await removeThermomixSecret("ai-key"));
+      const state = await removeThermomixSecret("ai-key", provider);
+      setAiKeys((current) => updateProviderKeyState(current, provider, state));
       setAiTestResult(null);
-      setMessage("AI API key removed.");
+      setMessage(`${THERMOMIX_PROVIDER_LABELS[provider]} AI API key removed.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not remove the AI API key.");
     } finally {
@@ -449,15 +568,16 @@ export function ThermomixSettingsSection() {
     }
   }
 
-  async function onSaveReviewerAiKey(value: string) {
+  async function onSaveReviewerAiKey(provider: ThermomixProvider, value: string) {
     noticeSource.current = "reviewer";
     setBusy(true);
     setMessage(null);
     setError(null);
     try {
-      setReviewerApiKey(await saveThermomixSecret("reviewer-api-key", value));
+      const state = await saveThermomixSecret("reviewer-api-key", value, provider);
+      setReviewerKeys((current) => updateProviderKeyState(current, provider, state));
       setReviewerTestResult(null);
-      setMessage("Reviewer AI API key saved.");
+      setMessage(`${THERMOMIX_PROVIDER_LABELS[provider]} reviewer AI API key saved.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save the reviewer AI API key.");
     } finally {
@@ -465,15 +585,16 @@ export function ThermomixSettingsSection() {
     }
   }
 
-  async function onRemoveReviewerAiKey() {
+  async function onRemoveReviewerAiKey(provider: ThermomixProvider) {
     noticeSource.current = "reviewer";
     setBusy(true);
     setMessage(null);
     setError(null);
     try {
-      setReviewerApiKey(await removeThermomixSecret("reviewer-api-key"));
+      const state = await removeThermomixSecret("reviewer-api-key", provider);
+      setReviewerKeys((current) => updateProviderKeyState(current, provider, state));
       setReviewerTestResult(null);
-      setMessage("Reviewer AI API key removed.");
+      setMessage(`${THERMOMIX_PROVIDER_LABELS[provider]} reviewer AI API key removed.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not remove the reviewer AI API key.");
     } finally {
@@ -516,15 +637,19 @@ export function ThermomixSettingsSection() {
       try {
         const response = await saveThermomixSettings(withSharedProvider(settings));
         const {
-          aiApiKey,
+          aiApiKey: _aiApiKey,
+          aiProviderKeys,
           cookidooPassword: password,
-          reviewerApiKey: reviewerKey,
+          reviewerApiKey: _reviewerApiKey,
+          reviewerProviderKeys,
           ...nonSecret
         } = response;
+        void _aiApiKey;
+        void _reviewerApiKey;
         setSettings(nonSecret);
-        setAiKey(aiApiKey);
+        setAiKeys(aiProviderKeys);
         setCookidooPassword(password);
-        setReviewerApiKey(reviewerKey);
+        setReviewerKeys(reviewerProviderKeys);
       } catch (err) {
         setCookidooTestResult({
           ok: false,
@@ -768,8 +893,8 @@ export function ThermomixSettingsSection() {
                 <div className="tm-model-finder">
                   <h3 className="tm-settings-heading">Find best models</h3>
                   <p className="hint">
-                    Compares candidate models using your saved key. Nothing is saved until you press
-                    Save.
+                    Compares candidate models using the saved key for the selected provider. Nothing
+                    is saved until you press Save.
                   </p>
                   <button
                     className="btn"
@@ -949,13 +1074,16 @@ export function ThermomixSettingsSection() {
                   </div>
                 )}
 
-                <SecretControls
+                <p className="hint tm-key-summary">{savedProviderKeysSummary(aiKeys)}</p>
+                <ProviderKeyControls
+                  key={settings.aiProvider}
                   idPrefix="thermomix-ai-key"
+                  provider={settings.aiProvider}
                   label="AI API key"
-                  state={aiKey}
+                  state={aiKeys[settings.aiProvider]}
                   busy={busy}
-                  onSave={onSaveAiKey}
-                  onRemove={onRemoveAiKey}
+                  onSave={(value) => onSaveAiKey(settings.aiProvider, value)}
+                  onRemove={() => onRemoveAiKey(settings.aiProvider)}
                 />
                 {status("aikey")}
 
@@ -986,14 +1114,21 @@ export function ThermomixSettingsSection() {
                     </fieldset>
 
                     {!settings.reviewer.useMainKey && (
-                      <SecretControls
-                        idPrefix="thermomix-reviewer-ai-key"
-                        label="Reviewer AI API key"
-                        state={reviewerApiKey}
-                        busy={busy}
-                        onSave={onSaveReviewerAiKey}
-                        onRemove={onRemoveReviewerAiKey}
-                      />
+                      <>
+                        <p className="hint tm-key-summary">
+                          {savedProviderKeysSummary(reviewerKeys, "Reviewer keys saved for")}
+                        </p>
+                        <ProviderKeyControls
+                          key={settings.reviewer.provider}
+                          idPrefix="thermomix-reviewer-ai-key"
+                          provider={settings.reviewer.provider}
+                          label="Reviewer AI API key"
+                          state={reviewerKeys[settings.reviewer.provider]}
+                          busy={busy}
+                          onSave={(value) => onSaveReviewerAiKey(settings.reviewer.provider, value)}
+                          onRemove={() => onRemoveReviewerAiKey(settings.reviewer.provider)}
+                        />
+                      </>
                     )}
                     {status("reviewer")}
 

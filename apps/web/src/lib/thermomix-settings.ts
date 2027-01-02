@@ -1,5 +1,7 @@
 import type {
   ThermomixAiTestResult,
+  ThermomixProvider,
+  ThermomixProviderKeyStates,
   ThermomixReviewerSettings,
   ThermomixSecretState,
   ThermomixSettings,
@@ -8,6 +10,7 @@ import type {
 import {
   THERMOMIX_ACCESSORIES,
   THERMOMIX_PROVIDERS,
+  THERMOMIX_PROVIDER_LABELS,
   THERMOMIX_MODELS,
   defaultThermomixAccessories,
   isThermomixAiTestCode,
@@ -96,6 +99,20 @@ function parseAccessories(
   return owned;
 }
 
+function parseProviderKeyStates(value: unknown): ThermomixProviderKeyStates {
+  if (value === undefined) return {};
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("The saved key states could not be read.");
+  }
+  const states: ThermomixProviderKeyStates = {};
+  for (const provider of THERMOMIX_PROVIDERS) {
+    const raw = (value as Record<string, unknown>)[provider];
+    if (raw === undefined) continue;
+    states[provider] = parseSecretState(raw);
+  }
+  return states;
+}
+
 function parseSettingsResponse(value: unknown): ThermomixSettingsResponse {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error("The Thermomix settings could not be read.");
@@ -129,7 +146,27 @@ function parseSettingsResponse(value: unknown): ThermomixSettingsResponse {
     aiApiKey: parseSecretState(data.aiApiKey),
     cookidooPassword: parseSecretState(data.cookidooPassword),
     reviewerApiKey: parseSecretState(data.reviewerApiKey),
+    aiProviderKeys: parseProviderKeyStates(data.aiProviderKeys),
+    reviewerProviderKeys: parseProviderKeyStates(data.reviewerProviderKeys),
   };
+}
+
+export function providerKeyStatusText(
+  provider: ThermomixProvider,
+  state: ThermomixSecretState | undefined
+): string {
+  if (!state?.saved) return `No key saved for ${THERMOMIX_PROVIDER_LABELS[provider]}`;
+  return state.last4 ? `Key saved ••••${state.last4}` : "Key saved";
+}
+
+export function savedProviderKeysSummary(
+  keys: ThermomixProviderKeyStates,
+  prefix = "Keys saved for"
+): string {
+  const labels = THERMOMIX_PROVIDERS.filter((provider) => keys[provider]?.saved).map(
+    (provider) => THERMOMIX_PROVIDER_LABELS[provider]
+  );
+  return `${prefix}: ${labels.length ? labels.join(", ") : "none"}`;
 }
 
 export async function fetchThermomixSettings(): Promise<ThermomixSettingsResponse> {
@@ -149,12 +186,20 @@ export async function saveThermomixSettings(
 
 export type ThermomixSecretKind = "ai-key" | "cookidoo-password" | "reviewer-api-key";
 
+function secretPath(kind: ThermomixSecretKind, provider?: ThermomixProvider): string {
+  const base = `/api/thermomix/secrets/${kind}`;
+  return provider && kind !== "cookidoo-password"
+    ? `${base}/${encodeURIComponent(provider)}`
+    : base;
+}
+
 export async function saveThermomixSecret(
   kind: ThermomixSecretKind,
-  value: string
+  value: string,
+  provider?: ThermomixProvider
 ): Promise<ThermomixSecretState> {
   return parseSecretState(
-    await thermomixRequest<unknown>(`/api/thermomix/secrets/${kind}`, {
+    await thermomixRequest<unknown>(secretPath(kind, provider), {
       method: "PUT",
       body: JSON.stringify({ value }),
     })
@@ -162,10 +207,11 @@ export async function saveThermomixSecret(
 }
 
 export async function removeThermomixSecret(
-  kind: ThermomixSecretKind
+  kind: ThermomixSecretKind,
+  provider?: ThermomixProvider
 ): Promise<ThermomixSecretState> {
   return parseSecretState(
-    await thermomixRequest<unknown>(`/api/thermomix/secrets/${kind}`, { method: "DELETE" })
+    await thermomixRequest<unknown>(secretPath(kind, provider), { method: "DELETE" })
   );
 }
 
