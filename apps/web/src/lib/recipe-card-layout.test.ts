@@ -165,6 +165,54 @@ describe("recipe-card pagination", () => {
     assert.equal(textOf(firstSteps[3]!), "step 4 text");
   });
 
+  it("hides QR codes and gives their space to recipe text, restoring them when off", () => {
+    const fixture = {
+      ingredients: [
+        {
+          title: null,
+          items: Array.from({ length: 12 }, (_, i) => `ingredient ${i + 1}`),
+        },
+      ],
+      steps: [
+        {
+          title: null,
+          items: Array.from({ length: 5 }, (_, i) => `step ${i + 1} text`),
+          start: 1,
+        },
+      ],
+    };
+    const withQr = layout("four-five", fixture);
+    assert.equal(withQr.pages.length, 2);
+    const hidden = layout("four-five", fixture, { hideQr: true });
+    assert.equal(
+      hidden.pages.length,
+      1,
+      "hiding QR codes uses the freed space and needs fewer pages"
+    );
+    assert.equal(hidden.qrPartCount, 0);
+    for (const page of hidden.pages) {
+      assert.equal(opsOfKind(page.ops, "qr").length, 0);
+      assert.equal(opsOfKind(page.ops, "caption").length, 0);
+      const innerBottom = page.cardY + page.cardH - 48;
+      const bodies = [...opsOfKind(page.ops, "ingredient"), ...opsOfKind(page.ops, "step")];
+      assert.equal(bodies.length, 17, "all ingredients and steps stay on the card");
+      for (const body of bodies) {
+        assert.ok(
+          body.y + body.lines.length * body.lineHeight <= innerBottom + 1e-6,
+          "text uses the space down to the card padding"
+        );
+      }
+    }
+
+    const restored = layout("four-five", fixture, { hideQr: false });
+    assert.equal(restored.pages.length, 2);
+    assert.equal(restored.qrPartCount, 2);
+    for (const page of restored.pages) {
+      assert.equal(opsOfKind(page.ops, "qr").length, 1);
+      assert.equal(opsOfKind(page.ops, "caption").length, 1);
+    }
+  });
+
   it("keeps a Banana Spelt portrait 9:16 card as one readable image with two QRs", () => {
     const bananaMeasure = (text: string, font: string) => {
       const match = /(\d+(?:\.\d+)?)px/.exec(font);

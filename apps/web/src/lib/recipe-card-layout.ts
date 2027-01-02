@@ -142,6 +142,8 @@ export interface CardLayoutOptions {
   measureText: (text: string, font: string) => number;
   /** QR parts the payload needs; images stay driven by the recipe text. */
   qrParts?: number;
+  /** Leave QR codes and their caption off every page and use that space for text. */
+  hideQr?: boolean;
 }
 
 export interface CardLayoutResult {
@@ -428,6 +430,15 @@ function pageGeometry(
   qrCount = 1
 ): PageGeometry {
   const innerBottom = cardH - CARD_PAD_BOTTOM;
+  if (qrCount <= 0) {
+    return {
+      contentTop,
+      qrTop: innerBottom,
+      usableBottom: innerBottom,
+      fullWidth: innerW,
+      narrowWidth: innerW,
+    };
+  }
   const qrTop = innerBottom - CARD_FOOTER_HEIGHT;
   if (qrCount >= 2) {
     return {
@@ -733,10 +744,12 @@ function tryMultiQrLayout(
 
 function neededCardHeight(plan: PagePlan): number {
   const headerMin =
-    plan.contentTop +
-    CARD_PAD_BOTTOM +
-    CARD_FOOTER_HEIGHT +
-    (plan.qrCount >= 2 ? CARD_QR_TEXT_GAP : 0);
+    plan.qrCount <= 0
+      ? plan.contentTop + CARD_PAD_BOTTOM
+      : plan.contentTop +
+        CARD_PAD_BOTTOM +
+        CARD_FOOTER_HEIGHT +
+        (plan.qrCount >= 2 ? CARD_QR_TEXT_GAP : 0);
   let contentBottom = plan.maxContentBottom;
   for (const block of plan.blocks) {
     for (const heading of block.headings) {
@@ -747,9 +760,11 @@ function neededCardHeight(plan: PagePlan): number {
     }
   }
   const contentMin =
-    plan.qrCount >= 2
-      ? contentBottom + CARD_QR_TEXT_GAP + CARD_FOOTER_HEIGHT + CARD_PAD_BOTTOM
-      : contentBottom + CARD_PAD_BOTTOM + CARD_QR_CAPTION_LINE + CARD_CONTENT_BOTTOM_GAP;
+    plan.qrCount <= 0
+      ? contentBottom + CARD_PAD_BOTTOM
+      : plan.qrCount >= 2
+        ? contentBottom + CARD_QR_TEXT_GAP + CARD_FOOTER_HEIGHT + CARD_PAD_BOTTOM
+        : contentBottom + CARD_PAD_BOTTOM + CARD_QR_CAPTION_LINE + CARD_CONTENT_BOTTOM_GAP;
   return Math.max(headerMin, contentMin);
 }
 
@@ -895,49 +910,52 @@ function emitPageOps(
   }
 
   const innerBottom = cardY + cardH - CARD_PAD_BOTTOM;
+  const hideQr = plan.qrCount <= 0;
   const footerTop = innerBottom - CARD_FOOTER_HEIGHT;
   const qrX = textLeft + innerW - CARD_QR_SIZE;
   const qrCaptionY = footerTop + CARD_QR_SIZE + CARD_QR_CAPTION_GAP;
-  if (plan.qrCount >= 2) {
-    const qrLeftX = qrX - CARD_QR_GAP - CARD_QR_SIZE;
+  if (!hideQr) {
+    if (plan.qrCount >= 2) {
+      const qrLeftX = qrX - CARD_QR_GAP - CARD_QR_SIZE;
+      ops.push({
+        kind: "qr",
+        x: qrLeftX,
+        y: footerTop,
+        size: CARD_QR_SIZE,
+        partIndex: firstPartIndex,
+      });
+      ops.push({
+        kind: "qr",
+        x: qrX,
+        y: footerTop,
+        size: CARD_QR_SIZE,
+        partIndex: firstPartIndex + 1,
+      });
+    } else {
+      ops.push({
+        kind: "qr",
+        x: qrX,
+        y: footerTop,
+        size: CARD_QR_SIZE,
+        partIndex: firstPartIndex,
+      });
+    }
     ops.push({
-      kind: "qr",
-      x: qrLeftX,
-      y: footerTop,
-      size: CARD_QR_SIZE,
-      partIndex: firstPartIndex,
-    });
-    ops.push({
-      kind: "qr",
-      x: qrX,
-      y: footerTop,
-      size: CARD_QR_SIZE,
-      partIndex: firstPartIndex + 1,
-    });
-  } else {
-    ops.push({
-      kind: "qr",
-      x: qrX,
-      y: footerTop,
-      size: CARD_QR_SIZE,
-      partIndex: firstPartIndex,
+      kind: "caption",
+      x: plan.qrCount >= 2 ? qrX - CARD_QR_GAP / 2 : qrX + CARD_QR_SIZE / 2,
+      y: qrCaptionY,
+      lines: [CARD_QR_CAPTION],
+      fontSize: CARD_QR_CAPTION_SIZE,
+      lineHeight: CARD_QR_CAPTION_LINE,
+      color: "body",
+      align: "center",
     });
   }
-  ops.push({
-    kind: "caption",
-    x: plan.qrCount >= 2 ? qrX - CARD_QR_GAP / 2 : qrX + CARD_QR_SIZE / 2,
-    y: qrCaptionY,
-    lines: [CARD_QR_CAPTION],
-    fontSize: CARD_QR_CAPTION_SIZE,
-    lineHeight: CARD_QR_CAPTION_LINE,
-    color: "body",
-    align: "center",
-  });
   if (totalPages > 1) {
     ops.push({
       kind: "pageNumber",
       x: textLeft,
-      y: qrCaptionY,
+      y: hideQr ? innerBottom + 10 : qrCaptionY,
       lines: [`${plan.index + 1}/${totalPages}`],
       fontSize: CARD_PAGE_NUMBER_SIZE,
       lineHeight: CARD_PAGE_NUMBER_LINE,
@@ -976,7 +994,8 @@ export function layoutRecipeCardPages(options: CardLayoutOptions): CardLayoutRes
     continuedTitleLines,
   };
 
-  const singlePlans = paginateGreedy(maxCardH, ctx);
+  const hideQr = Boolean(options.hideQr);
+  const singlePlans = paginateGreedy(maxCardH, ctx, hideQr ? 0 : 1);
   const naturalPages = singlePlans.length;
   if (naturalPages > MAX_RECIPE_CARD_IMAGES) {
     throw new Error(
@@ -988,7 +1007,9 @@ export function layoutRecipeCardPages(options: CardLayoutOptions): CardLayoutRes
     Math.ceil(Number.isFinite(options.qrParts) ? (options.qrParts as number) : 1)
   );
   let plans: PagePlan[];
-  if (requestedQrParts <= naturalPages) {
+  if (hideQr) {
+    plans = singlePlans;
+  } else if (requestedQrParts <= naturalPages) {
     plans = singlePlans;
   } else {
     const targetPages = Math.max(naturalPages, Math.ceil(requestedQrParts / CARD_QR_MAX_PER_PAGE));

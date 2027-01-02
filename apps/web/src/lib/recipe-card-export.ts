@@ -197,6 +197,39 @@ export interface RenderRecipeCardSetOptions {
   coverPhotoUrl?: string | null;
   payload: RecipeCardPayload;
   size?: RecipeCardSizeId;
+  hideQr?: boolean;
+}
+
+const HIDE_QR_PREFERENCE_KEY = "ladlelink.cardExport.hideQr";
+type PreferenceStorage = Pick<Storage, "getItem" | "setItem">;
+
+function defaultPreferenceStorage(): PreferenceStorage | null {
+  try {
+    return typeof localStorage === "undefined" ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function readHideQrPreference(
+  storage: PreferenceStorage | null = defaultPreferenceStorage()
+): boolean {
+  try {
+    return storage?.getItem(HIDE_QR_PREFERENCE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function writeHideQrPreference(
+  value: boolean,
+  storage: PreferenceStorage | null = defaultPreferenceStorage()
+): void {
+  try {
+    storage?.setItem(HIDE_QR_PREFERENCE_KEY, value ? "1" : "0");
+  } catch {
+    // Storage can be unavailable; the choice still applies for this open dialog.
+  }
 }
 
 export interface RenderedRecipeCardSet {
@@ -257,18 +290,25 @@ export async function renderRecipeCardSet(
     measureText,
   };
 
-  const neededParts = await planQrParts(options.payload, 1);
-  const layout = layoutRecipeCardPages({ ...layoutBase, qrParts: neededParts.length });
-  const parts =
-    layout.qrPartCount === neededParts.length
-      ? neededParts
-      : await planQrParts(options.payload, layout.qrPartCount);
-  if (parts.length !== layout.qrPartCount) {
-    throw new Error("Could not plan the QR codes for the recipe card set.");
+  let layout: ReturnType<typeof layoutRecipeCardPages>;
+  let qrImages: HTMLImageElement[] = [];
+  let partCount = 0;
+  if (options.hideQr) {
+    layout = layoutRecipeCardPages({ ...layoutBase, hideQr: true });
+  } else {
+    const neededParts = await planQrParts(options.payload, 1);
+    layout = layoutRecipeCardPages({ ...layoutBase, qrParts: neededParts.length });
+    const parts =
+      layout.qrPartCount === neededParts.length
+        ? neededParts
+        : await planQrParts(options.payload, layout.qrPartCount);
+    if (parts.length !== layout.qrPartCount) {
+      throw new Error("Could not plan the QR codes for the recipe card set.");
+    }
+    const qrDataUrls = await Promise.all(parts.map((part) => renderQrPartDataUrl(part)));
+    qrImages = await Promise.all(qrDataUrls.map((url) => loadImage(url)));
+    partCount = parts.length;
   }
-
-  const qrDataUrls = await Promise.all(parts.map((part) => renderQrPartDataUrl(part)));
-  const qrImages = await Promise.all(qrDataUrls.map((url) => loadImage(url)));
 
   const blobs: Blob[] = [];
   for (let i = 0; i < layout.pages.length; i++) {
@@ -298,7 +338,7 @@ export async function renderRecipeCardSet(
     width: size.width,
     height: size.height,
     blobs,
-    partCount: parts.length,
+    partCount,
     shrunkStepNumbers: layout.shrunkStepNumbers,
   };
 }

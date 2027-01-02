@@ -16,7 +16,7 @@ You can try it first in the [online demo](https://danaleetech.github.io/LadleLin
 - **Has a cooking mode.** One step at a time, with ingredients you can tick off and the screen kept awake.
 - **Looks after photos and sections.** Keep several photos in any order, and split ingredients or steps into named groups such as "Wet ingredients" and "Dry ingredients".
 - **Converts recipes for Thermomix.** Optional AI conversion for TM31, TM5, TM6 and TM7, with a reviewer, your own accessories and a dedicated Thermomix view. See [Thermomix](#thermomix-optional).
-- **Exports recipe cards.** Save a recipe as one or more images with a QR code, and import them back into LadleLink from the images alone.
+- **Exports recipe cards.** Save a recipe as one or more images with QR codes (which you can hide), and import them back into LadleLink from the images alone.
 
 It also has tags, notes, source links, search, a delete confirmation with a few seconds to undo, dark mode and JSON backup. The recipe list shows the newest first, and editing or reimporting never moves a recipe.
 

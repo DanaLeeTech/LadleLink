@@ -12,8 +12,10 @@ import {
   cardImageFilename,
   cardZipFilename,
   generateQrDataUrl,
+  readHideQrPreference,
   renderRecipeCardSet,
   slugFilename,
+  writeHideQrPreference,
 } from "./recipe-card-export";
 import { extractPngRecipeMetadata } from "./recipe-card-payload";
 import { defaultTemperatureUnit, formatTemperatures } from "./temperature";
@@ -576,6 +578,69 @@ describe("recipe-card QR parts", () => {
     }
   });
 
+  it("hides QR codes and uses the freed space for recipe text", async () => {
+    const env = installFakeCanvas();
+    try {
+      const recipe: Recipe = {
+        ...usRecipe(),
+        notes: "Best next day. ".repeat(120) + pseudoRandomText(2400),
+        sourceUrl: "https://example.com/cookies",
+      };
+      const payload = buildExportPayload(recipe, scaled, 4);
+      const result = await renderRecipeCardSet({
+        title: recipe.title,
+        ingredients: ["125 g flour"],
+        steps: recipe.steps,
+        colors: DEFAULT_RECIPE_CARD_COLORS,
+        payload,
+        size: "square",
+        hideQr: true,
+      });
+      assert.equal(result.partCount, 0);
+      assert.equal(result.blobs.length, 1, "no extra QR-only images are added");
+      assert.equal(
+        env.drawCalls.filter((args) => fakeImageSrc(args).startsWith("data:")).length,
+        0,
+        "no QR code is drawn"
+      );
+      assert.equal(
+        env.imageSources.some((src) => src.startsWith("data:")),
+        false,
+        "no QR image is generated"
+      );
+      const drawn = env.fillCalls.map((call) => call.text).join("\n");
+      assert.doesNotMatch(drawn, /Import into LadleLink/);
+      const metadata = extractPngRecipeMetadata(
+        new Uint8Array(await result.blobs[0]!.arrayBuffer())
+      );
+      assert.equal(metadata?.recipe.notes, recipe.notes);
+    } finally {
+      env.restore();
+    }
+  });
+
+  it("restores QR codes when hiding is turned off", async () => {
+    const env = installFakeCanvas();
+    try {
+      const recipe = usRecipe();
+      const payload = buildExportPayload(recipe, scaled, 4);
+      const shown = await renderRecipeCardSet({
+        title: recipe.title,
+        ingredients: ["125 g flour"],
+        steps: recipe.steps,
+        colors: DEFAULT_RECIPE_CARD_COLORS,
+        payload,
+        hideQr: false,
+      });
+      assert.ok(shown.partCount >= 1);
+      const qrDraws = env.drawCalls.filter((args) => fakeImageSrc(args).startsWith("data:"));
+      assert.equal(qrDraws.length, shown.partCount);
+      assert.match(env.fillCalls.map((call) => call.text).join("\n"), /Import into LadleLink/);
+    } finally {
+      env.restore();
+    }
+  });
+
   it("renders every size at its pixel dimensions", async () => {
     for (const size of RECIPE_CARD_SIZES) {
       const env = installFakeCanvas();
@@ -626,6 +691,68 @@ describe("recipe-card QR parts", () => {
     } finally {
       env.restore();
     }
+  });
+});
+
+describe("recipe-card hide QR codes option", () => {
+  function withFakeStorage(fn: (storage: Storage) => void) {
+    const values = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        values.set(key, value);
+      },
+      removeItem: (key: string) => {
+        values.delete(key);
+      },
+      clear: () => values.clear(),
+      key: (index: number) => Array.from(values.keys())[index] ?? null,
+      get length() {
+        return values.size;
+      },
+    } as Storage;
+    const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true });
+    try {
+      fn(storage);
+    } finally {
+      if (original) Object.defineProperty(globalThis, "localStorage", original);
+      else delete (globalThis as { localStorage?: unknown }).localStorage;
+    }
+  }
+
+  it("puts the option directly under the colour selection", () => {
+    const markup = cardMarkup();
+    const colorGrid = markup.indexOf("recipe-card-color-grid");
+    const option = markup.indexOf("recipe-card-hide-qr");
+    const themes = markup.indexOf("recipe-card-themes");
+    assert.ok(colorGrid >= 0 && option > colorGrid, "option sits under the colour grid");
+    assert.ok(themes === -1 || option < themes, "option sits above saved themes");
+    assert.match(markup, /<span>Hide QR codes<\/span>/);
+    const optionHtml = markup.slice(option, markup.indexOf("Hide QR codes") + 15);
+    assert.doesNotMatch(optionHtml, /checked=""/);
+  });
+
+  it("persists the hide QR choice locally and restores it on reopen", () => {
+    withFakeStorage(() => {
+      assert.equal(readHideQrPreference(), false);
+      writeHideQrPreference(true);
+      assert.equal(readHideQrPreference(), true);
+      const markupOn = cardMarkup();
+      const optionStart = markupOn.indexOf("recipe-card-hide-qr");
+      const optionHtml = markupOn.slice(
+        optionStart,
+        markupOn.indexOf("Hide QR codes", optionStart) + 15
+      );
+      assert.match(optionHtml, /checked=""/, "reopening shows the saved choice");
+
+      writeHideQrPreference(false);
+      assert.equal(readHideQrPreference(), false);
+      const markupOff = cardMarkup();
+      const offStart = markupOff.indexOf("recipe-card-hide-qr");
+      const offHtml = markupOff.slice(offStart, markupOff.indexOf("Hide QR codes", offStart) + 15);
+      assert.doesNotMatch(offHtml, /checked=""/);
+    });
   });
 });
 

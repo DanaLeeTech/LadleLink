@@ -17,8 +17,10 @@ import {
   cardZipFilename,
   downloadBlob,
   formatIngredientLine,
+  readHideQrPreference,
   recipeCardSize,
   renderRecipeCardSet,
+  writeHideQrPreference,
   type RecipeCardColors,
   type RecipeCardSizeId,
   type RenderedRecipeCardSet,
@@ -62,6 +64,7 @@ export function RecipeCardExportModal({
   onCloseRef.current = onClose;
   const [size, setSize] = useState<RecipeCardSizeId>(DEFAULT_RECIPE_CARD_SIZE);
   const [colors, setColors] = useState<RecipeCardColors>(DEFAULT_RECIPE_CARD_COLORS);
+  const [hideQr, setHideQr] = useState(() => readHideQrPreference());
   const [cards, setCards] = useState<PreviewCards | null>(null);
   const [rendering, setRendering] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -110,6 +113,7 @@ export function RecipeCardExportModal({
         coverPhotoUrl: coverPhoto,
         payload,
         size,
+        hideQr,
       })
         .then((result) => {
           if (cancelled) return;
@@ -142,6 +146,7 @@ export function RecipeCardExportModal({
     temperatureDefaultUnit,
     colors,
     size,
+    hideQr,
     coverPhoto,
     ingredientLines,
     payload,
@@ -425,9 +430,9 @@ export function RecipeCardExportModal({
             Export image
           </h2>
           <p className="lede">
-            Choose a size. Long recipes split into a numbered set automatically; every image has a
-            QR code and the full recipe in its file data. Import the images back in LadleLink to
-            open the recipe — nothing is uploaded anywhere.
+            Choose a size. Long recipes split into a numbered set automatically; every image has the
+            full recipe in its file data, with optional QR codes. Import the images back in
+            LadleLink to open the recipe — nothing is uploaded anywhere.
           </p>
         </div>
 
@@ -550,6 +555,19 @@ export function RecipeCardExportModal({
                 </label>
               ))}
             </div>
+
+            <label className="recipe-card-hide-qr">
+              <input
+                type="checkbox"
+                checked={hideQr}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setHideQr(next);
+                  writeHideQrPreference(next);
+                }}
+              />
+              <span>Hide QR codes</span>
+            </label>
 
             {!demo && (
               <div className="recipe-card-themes">
