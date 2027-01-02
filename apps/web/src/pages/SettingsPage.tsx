@@ -393,8 +393,8 @@ export function SettingsPage() {
                 >
                   Sync now
                 </button>
-                {status("datasource")}
               </div>
+              {status("datasource")}
 
               {syncJob.status !== "idle" && (
                 <p
@@ -573,8 +573,8 @@ export function SettingsPage() {
               <button className="btn" type="submit">
                 Save measurement settings
               </button>
-              {status("measurement")}
             </div>
+            {status("measurement")}
           </fieldset>
         </form>
 
@@ -647,8 +647,8 @@ export function SettingsPage() {
                     Remove
                   </button>
                 )}
-                {status("token")}
               </div>
+              {status("token")}
             </div>
           </>
         )}
@@ -691,8 +691,8 @@ export function SettingsPage() {
               }}
             />
           </label>
-          {status("portability")}
         </div>
+        {status("portability")}
 
         {importReasons.length > 0 && (
           <details className="import-reasons">

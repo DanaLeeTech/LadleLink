@@ -1458,6 +1458,8 @@ textarea::placeholder {
 .error {
   color: var(--danger);
   margin: 0.75rem 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .field-error {
@@ -1469,6 +1471,8 @@ textarea::placeholder {
 .success {
   color: var(--ok);
   margin: 0.75rem 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .settings-warning {
@@ -2607,6 +2611,18 @@ textarea::placeholder {
   margin: 0;
 }
 
+.tm-action-bar .error,
+.tm-action-bar .success,
+.editor-save-bar .error,
+.editor-save-bar .success {
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
+}
+
 .tm-settings {
   max-width: 34rem;
 }
@@ -2659,7 +2675,12 @@ textarea::placeholder {
 .tm-test-result {
   margin: 4px 0 0;
   min-height: 1.2em;
+  min-width: 0;
+  max-width: 100%;
   font-size: 0.9rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
 }
 
 .tm-outdated {
@@ -3228,8 +3249,12 @@ html {
 
 .settings-status {
   margin: 0;
-  align-self: center;
+  min-width: 0;
+  max-width: 100%;
   font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
 }
 
 .settings-actions {
@@ -3425,6 +3450,12 @@ html {
 .settings-page .settings-grid {
   gap: 0.65rem;
 }
+.settings-page p {
+  overflow-wrap: anywhere;
+}
+.tm-settings-card {
+  min-width: 0;
+}
 .settings-page .field {
   gap: 0.25rem;
 }
@@ -3611,11 +3642,12 @@ html {
 }
 @media (max-width: 719px) {
   .settings-page .tm-save-row {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+    gap: 0.35rem;
   }
   .settings-page .tm-save-row .btn {
-    padding-left: 0.6rem;
-    padding-right: 0.6rem;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
     font-size: 0.92rem;
     white-space: nowrap;
   }

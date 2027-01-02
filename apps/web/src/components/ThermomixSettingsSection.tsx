@@ -1202,8 +1202,8 @@ export function ThermomixSettingsSection({ active = true }: { active?: boolean }
                 >
                   {aiTesting ? "Testing…" : "Test AI connection"}
                 </button>
-                {status("save")}
               </div>
+              {status("save")}
               <p
                 className={`tm-test-result${aiTesting ? "" : aiTestResult ? (aiTestResult.ok ? " success" : " error") : ""}`}
                 role="status"
@@ -1286,12 +1286,14 @@ export function ThermomixSettingsSection({ active = true }: { active?: boolean }
           )}
 
           {!settings.enabled && (
-            <div className="toolbar settings-actions">
-              <button className="btn" type="button" disabled={busy} onClick={() => void onSave()}>
-                Save Thermomix settings
-              </button>
+            <>
+              <div className="toolbar settings-actions">
+                <button className="btn" type="button" disabled={busy} onClick={() => void onSave()}>
+                  Save Thermomix settings
+                </button>
+              </div>
               {status("save")}
-            </div>
+            </>
           )}
 
           {status("load")}
