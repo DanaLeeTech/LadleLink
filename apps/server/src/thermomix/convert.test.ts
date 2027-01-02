@@ -1,7 +1,14 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { ThermomixSettings } from "@ladlelink/types";
-import { DEFAULT_MEASUREMENT_PREFS, DEFAULT_THERMOMIX_SETTINGS } from "@ladlelink/types";
+import {
+  DEFAULT_MEASUREMENT_PREFS,
+  DEFAULT_THERMOMIX_SETTINGS,
+  thermomixSourceStepIndexes,
+} from "@ladlelink/types";
 import {
   applyPostValidationAutoFixes,
   convertRecipe,
@@ -18,6 +25,7 @@ import {
   preferredIngredientAmount,
   preferredIngredientLineForPrompt,
 } from "./ingredients.js";
+import { detectNonThermomixText } from "./repairs.js";
 
 interface CapturedCall {
   url: string;
@@ -7209,5 +7217,131 @@ describe("Thermomix duration text sync (dup-regress)", () => {
     assert.match(text, /simmer for 30 minutes to thicken the sauce/);
     assert.doesNotMatch(text, /2 h 2 h|2 h.*simmer for 2 h/);
     assert.equal((text.match(/\b2 h\b/g) ?? []).length, 1);
+  });
+});
+
+interface BatteryFixture {
+  recipe: ConvertibleRecipe;
+  aiSteps: AiStepOutput[];
+}
+
+const batteryFixtures = JSON.parse(
+  readFileSync(join(dirname(fileURLToPath(import.meta.url)), "dup-regress2.fixtures.json"), "utf8")
+) as Record<string, BatteryFixture>;
+
+async function runBatteryFixture(name: string) {
+  const fixture = batteryFixtures[name]!;
+  return convertRecipe({
+    recipe: fixture.recipe,
+    model: "TM7",
+    settings: { ...DEFAULT_THERMOMIX_SETTINGS },
+    apiKey: "key",
+    fetchImpl: sequenceFetch([completion(JSON.stringify({ steps: fixture.aiSteps }))]).fetchImpl,
+  });
+}
+
+describe("Thermomix battery regressions (dup-regress2)", () => {
+  it("keeps the blend sub-step with the continued soup simmer (battery22/B26)", async () => {
+    const fixture = batteryFixtures["battery22-B26"]!;
+    const result = await runBatteryFixture("battery22-B26");
+    const blendStep = result.steps.find((step) =>
+      (step.subSteps ?? []).some(
+        (sub) => sub.techniqueId === "blend_smooth" || sub.techniqueId === "puree"
+      )
+    );
+    assert.ok(blendStep, "blend sub-step is kept");
+    const sources = thermomixSourceStepIndexes(blendStep);
+    assert.ok(sources.includes(6), "blend step covers recipe step 7");
+    assert.ok(sources.includes(7), "blend step covers the continued simmer step 8");
+    assert.equal(blendStep.timeSec, 420);
+    assert.match(blendStep.text ?? "", /remaining chopped broccoli florets/i);
+    let blendLost = 0;
+    fixture.recipe.steps.forEach((source, index) => {
+      if (!/\b(?:blend|blitz|pur[eé]e|process until smooth|until smooth)\b/i.test(source)) {
+        return;
+      }
+      const mapped = result.steps.filter((step) =>
+        thermomixSourceStepIndexes(step).includes(index)
+      );
+      const kept =
+        mapped.some((step) => /blend|pur[eé]e|puree/i.test(`${step.techniqueId} ${step.text}`)) ||
+        mapped.some((step) =>
+          (step.subSteps ?? []).some((sub) =>
+            /blend|pur[eé]e|puree/i.test(`${sub.techniqueId} ${sub.text}`)
+          )
+        );
+      if (!kept) blendLost += 1;
+    });
+    assert.equal(blendLost, 0);
+  });
+
+  it("keeps oven baking times out of the mix step time check (battery23/B22)", async () => {
+    const result = await runBatteryFixture("battery23-B22");
+    const issues = detectNonThermomixText(
+      batteryFixtures["battery23-B22"]!.recipe,
+      "TM7",
+      result.steps
+    );
+    assert.equal(
+      issues.some((issue) =>
+        ["time_mismatch", "temperature_mismatch", "speed_mismatch", "hot_blend_wording"].includes(
+          issue.code
+        )
+      ),
+      false
+    );
+    const mix = result.steps.find((step) => step.techniqueId === "mix_combine")!;
+    assert.equal(mix.timeSec, 20);
+    assert.match(mix.text ?? "", /bake for 25-30 minutes/i);
+    assert.match(mix.text ?? "", /cool in the tins for 10 minutes/i);
+  });
+
+  it("rewrites pan wording on bowl steps and keeps it on off-machine steps (battery24/B15)", async () => {
+    const result = await runBatteryFixture("battery24-B15");
+    const issues = detectNonThermomixText(
+      batteryFixtures["battery24-B15"]!.recipe,
+      "TM7",
+      result.steps
+    );
+    assert.equal(
+      issues.some((issue) => issue.code === "equipment_wording" || issue.code === "batch_blending"),
+      false
+    );
+    const bowlStep = result.steps.find((step) => step.techniqueId === "melt_butter")!;
+    assert.doesNotMatch(bowlStep.text ?? "", /\bpan\b/i);
+    assert.match(bowlStep.text ?? "", /press into the bowl/i);
+    assert.match(
+      result.steps.find((step) => /tilting the pan/i.test(step.text ?? ""))?.text ?? "",
+      /tilting the pan/i
+    );
+    assert.match(
+      result.steps.find((step) => /shake pan/i.test(step.text ?? ""))?.text ?? "",
+      /shake pan/i
+    );
+    assert.match(
+      result.steps.find((step) => /bake the base/i.test(step.text ?? ""))?.text ?? "",
+      /bake the base/i
+    );
+  });
+
+  it("aligns per-batch wording with the batch time setting (stress-set/S02)", async () => {
+    const result = await runBatteryFixture("stress-set-S02");
+    const issues = detectNonThermomixText(
+      batteryFixtures["stress-set-S02"]!.recipe,
+      "TM7",
+      result.steps
+    );
+    assert.equal(
+      issues.some((issue) =>
+        ["time_mismatch", "temperature_mismatch", "speed_mismatch", "hot_blend_wording"].includes(
+          issue.code
+        )
+      ),
+      false
+    );
+    const sear = result.steps.find((step) => step.techniqueId === "browning_mode")!;
+    assert.equal(sear.timeSec, 300);
+    assert.match(sear.text ?? "", /5 min per batch/i);
+    assert.doesNotMatch(sear.text ?? "", /1 minute per batch/i);
   });
 });

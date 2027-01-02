@@ -1,0 +1,789 @@
+{
+  "battery22-B26": {
+    "recipe": {
+      "title": "Broccoli Cheese Soup",
+      "servings": 6,
+      "ingredients": [
+        {
+          "quantity": 3,
+          "unit": "tbsp",
+          "name": "unsalted butter",
+          "conversionKey": "butter"
+        },
+        {
+          "quantity": 2,
+          "unit": "",
+          "name": "yellow onions",
+          "size": "medium",
+          "conversionKey": "onion",
+          "notes": "coarsely chopped"
+        },
+        {
+          "quantity": 6,
+          "unit": "clove",
+          "name": "garlic, smashed and peeled",
+          "conversionKey": "garlic",
+          "size": "medium"
+        },
+        {
+          "quantity": 0.5,
+          "unit": "tsp",
+          "name": "red pepper flakes (reduce or omit if sensitive to spice)",
+          "conversionKey": "spice"
+        },
+        {
+          "quantity": 1.25,
+          "unit": "tsp",
+          "name": "fine sea salt",
+          "conversionKey": "sea salt",
+          "notes": "divided, to taste"
+        },
+        {
+          "quantity": 0,
+          "unit": "to_taste",
+          "name": "Freshly ground black pepper",
+          "conversionKey": "black pepper"
+        },
+        {
+          "quantity": 2,
+          "unit": "lb",
+          "name": "broccoli with stalks (3 large or 4 medium)",
+          "conversionKey": "broccoli"
+        },
+        {
+          "quantity": 1,
+          "unit": "",
+          "name": "russet potato",
+          "size": "large",
+          "conversionKey": "potato",
+          "notes": "about 12 ounces, peeled and cut into 1 to 2-inch chunks"
+        },
+        {
+          "quantity": 6,
+          "unit": "cup",
+          "name": "water",
+          "conversionKey": "water"
+        },
+        {
+          "quantity": 4,
+          "unit": "oz",
+          "name": "grated sharp cheddar cheese, depending on your mood",
+          "conversionKey": "cheese",
+          "quantityMax": 8
+        },
+        {
+          "quantity": 0,
+          "unit": "garnish",
+          "name": "Thinly sliced chives or green onions",
+          "conversionKey": "green onion",
+          "notes": "optional"
+        }
+      ],
+      "steps": [
+        "Melt the butter in a large Dutch oven or soup pot over medium-low heat. Add the onion, garlic, red pepper flakes, ¼ teaspoon of the salt, and about 10 twists of black pepper.",
+        "Stir to combine, then cover the pot and cook, stirring occasionally, until the onions have softened and are just starting to turn golden, about 8 to 10 minutes.",
+        "Meanwhile, slice off and discard the rough bottom ends of broccoli stalks. Use a vegetable peeler to peel off the tough outer skin on the stalks, then discard those bits. Slice the stalks off and cut them into pieces about 1 to 2-inches big. Set aside.",
+        "Working with the broccoli tops now, cut as closely to the base of the florets as you can. Slice any remaining stalks into chunks to match to the rest. Reserve the broccoli florets—we’ll use them in a bit.",
+        "Add the chunks of broccoli stalk and potato to the pot and stir. Pour in 6 cups water and the remaining 1 teaspoon salt. Raise the heat to high and bring the mixture to a boil, then reduce the heat to medium-low and cover the pot.",
+        "Simmer until the broccoli stalks and potatoes are tender throughout and easily split apart when pierced with a fork, about 20-25 minutes. Meanwhile, chop the reserved florets into small pieces (I chop them all in one direction, then turn the cutting board and chop again).",
+        "Once the potato and stalks are tender, add half of the florets to pot, stir, cover, and cook until they’re bright green, about 3 to 5 minutes. Remove the pot from the heat. Working in a couple of batches (never fill your blender past the maximum fill line or it could explode!), carefully transfer several cups of the mixture—both the liquid and solids—to your stand blender. Blend until completely smooth, then transfer the mixture to a heat-proof vessel temporarily as you blend the rest. Alternatively, use an immersion blender (it just won’t be as lusciously creamy). Return the purée to the pot.",
+        "Return the pot to medium heat and add the remaining florets. Cover the pot and cook until they’re bright green and easily pierced through by a fork, another 4 to 7 minutes. Add almost all 4 ounces of the grated cheddar cheese (reserve a small handful for garnish) and stir until smooth. Carefully taste (it’s hot) and stir in more cheese if you’d like more indulgent flavor/creamy texture, more salt for more overall flavor, and/or more black pepper for kick.",
+        "Divide the soup into bowls and top with a sprinkle of cheese, plus some thinly sliced chives and/or red pepper flakes, if desired. Leftover soup keeps well in the refrigerator for up to 4 days (though the color darkens a bit with time). I haven’t tried freezing this soup but suspect it will work fine—please let us know in the comments if you do."
+      ]
+    },
+    "aiSteps": [
+      {
+        "stepIndex": 0,
+        "text": "Melt 55 g unsalted butter, add the chopped onions, garlic, 0.6 g red pepper flakes and 1.75 g salt, and sauté for 10 min until the onions have softened and are just starting to turn golden.",
+        "techniqueId": "saute",
+        "timeSec": 600,
+        "ingredientRefs": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "note": "Combined melting butter and sautéing with aromatics; used upper stated time.",
+        "varomaSuggestion": "Steam the russet potato in the Varoma on top while the bowl cooks",
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard.",
+        "sourceStepIndexes": [
+          0,
+          1
+        ]
+      },
+      {
+        "stepIndex": 1,
+        "text": "By hand: slice off and discard the rough bottom ends of broccoli stalks. Use a vegetable peeler to peel off the tough outer skin on the stalks, then discard those bits. Slice the stalks off and cut them into pieces about 1 to 2-inches big.",
+        "techniqueId": "manual_offmachine",
+        "timeSec": null,
+        "ingredientRefs": [],
+        "note": "",
+        "sourceStepIndexes": [
+          2
+        ]
+      },
+      {
+        "stepIndex": 2,
+        "text": "Empty the bowl into a clean bowl and rinse the mixing bowl. Chop 2 yellow onions and 6 cloves garlic, then set aside.",
+        "techniqueId": "chop_fine",
+        "timeSec": 3,
+        "ingredientRefs": [
+          1,
+          2
+        ],
+        "note": "Chop onions and garlic finely for better texture and flavor release; adjusted time to 10 s as per chop_fine default.",
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard.",
+        "sourceStepIndexes": [
+          2,
+          3
+        ]
+      },
+      {
+        "stepIndex": 3,
+        "text": "Peel and cut 907 g broccoli stalks into 1 to 2-inch chunks and cut 1 peeled russet potato (about 340 g) into 1 to 2-inch chunks.",
+        "techniqueId": "manual_offmachine",
+        "timeSec": null,
+        "ingredientRefs": [
+          6,
+          7
+        ],
+        "note": "Peeling and cutting broccoli stalks and potato done by hand before cooking.",
+        "sourceStepIndexes": [
+          2,
+          3
+        ]
+      },
+      {
+        "stepIndex": 4,
+        "text": "Add 907 g broccoli stalk chunks and potato chunks to the bowl, pour in 1.5 L water and the remaining 5.25 g salt, then bring to a boil and simmer for 25 min until tender.",
+        "techniqueId": "simmer",
+        "timeSec": 1500,
+        "ingredientRefs": [
+          6,
+          7,
+          8,
+          4
+        ],
+        "note": "Bringing the pot to a boil is a simmer step at 100 °C, reverse, speed 1.",
+        "cleaningNote": "No need to clean the bowl.",
+        "sourceStepIndexes": [
+          4,
+          5
+        ]
+      },
+      {
+        "stepIndex": 5,
+        "text": "Empty the bowl into a clean bowl and rinse the mixing bowl. Chop the reserved broccoli florets into small pieces.",
+        "techniqueId": "chop_fine",
+        "timeSec": 1500,
+        "ingredientRefs": [
+          6
+        ],
+        "note": "",
+        "cleaningNote": "Rinse and dry the bowl thoroughly before this step.",
+        "sourceStepIndexes": [
+          5
+        ]
+      },
+      {
+        "stepIndex": 6,
+        "text": "Add half of the chopped broccoli florets to the bowl, stir and cook for 5 min until bright green, then blend the mixture 30 sec, gradually increasing to speed 1, until completely smooth, keeping the measuring cup on.",
+        "techniqueId": "simmer",
+        "timeSec": 300,
+        "ingredientRefs": [
+          6
+        ],
+        "note": "Cook the florets in the pot at 100 °C, reverse, speed 1, then blend smooth in Blend mode.",
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard.",
+        "sourceStepIndexes": [
+          6
+        ],
+        "subSteps": [
+          {
+            "techniqueId": "blend_smooth",
+            "text": "Blend until completely smooth. Increase the speed gradually to speed 8. Keep the measuring cup on.",
+            "timeSec": 30,
+            "note": ""
+          }
+        ]
+      },
+      {
+        "stepIndex": 7,
+        "text": "Add the remaining chopped broccoli florets to the bowl, cook for 7 min until bright green and tender, then stir in 113 g grated sharp cheddar cheese until melted and smooth.",
+        "techniqueId": "simmer",
+        "timeSec": 420,
+        "ingredientRefs": [
+          6,
+          9
+        ],
+        "note": "Cooking in the pot is a simmer step at 100 °C, reverse, speed 1, keeping the stated time.",
+        "cleaningNote": "No need to clean the bowl",
+        "sourceStepIndexes": [
+          7
+        ]
+      },
+      {
+        "stepIndex": 8,
+        "text": "Divide the soup into bowls and garnish with reserved cheese, thinly sliced chives or green onions, and optional red pepper flakes.",
+        "techniqueId": "manual_offmachine",
+        "timeSec": null,
+        "ingredientRefs": [
+          9,
+          10,
+          3
+        ],
+        "note": "Garnish and serve by hand.",
+        "sourceStepIndexes": [
+          8
+        ]
+      }
+    ]
+  },
+  "battery23-B22": {
+    "recipe": {
+      "title": "Vegan chocolate cake",
+      "servings": 12,
+      "ingredients": [
+        {
+          "quantity": 150,
+          "unit": "g",
+          "name": "dairy-free spread plus extra for the tins"
+        },
+        {
+          "quantity": 300,
+          "unit": "ml",
+          "name": "dairy-free milk (we used oat milk)",
+          "conversionKey": "milk"
+        },
+        {
+          "quantity": 1,
+          "unit": "tbsp",
+          "name": "cider vinegar",
+          "conversionKey": "vinegar"
+        },
+        {
+          "quantity": 300,
+          "unit": "g",
+          "name": "self-raising flour",
+          "conversionKey": "flour"
+        },
+        {
+          "quantity": 200,
+          "unit": "g",
+          "name": "golden caster sugar",
+          "conversionKey": "sugar"
+        },
+        {
+          "quantity": 4,
+          "unit": "tbsp",
+          "name": "cocoa powder",
+          "conversionKey": "cocoa"
+        },
+        {
+          "quantity": 1,
+          "unit": "tsp",
+          "name": "bicarbonate of soda",
+          "conversionKey": "baking soda"
+        },
+        {
+          "quantity": 0.5,
+          "unit": "tsp",
+          "name": "vanilla extract",
+          "conversionKey": "vanilla extract"
+        },
+        {
+          "quantity": 100,
+          "unit": "g",
+          "name": "dairy-free dark chocolate",
+          "conversionKey": "chocolate chips"
+        },
+        {
+          "quantity": 200,
+          "unit": "g",
+          "name": "dairy-free spread"
+        },
+        {
+          "quantity": 400,
+          "unit": "g",
+          "name": "icing sugar",
+          "conversionKey": "powdered sugar"
+        },
+        {
+          "quantity": 5,
+          "unit": "tbsp",
+          "name": "cocoa powder",
+          "conversionKey": "cocoa"
+        },
+        {
+          "quantity": 1,
+          "unit": "tbsp",
+          "name": "dairy-free milk such as oat milk",
+          "conversionKey": "oat milk"
+        },
+        {
+          "quantity": 1,
+          "unit": "handful",
+          "name": "fresh, seasonal fruits such as cherries, blackberries or figs",
+          "conversionKey": "blackberries"
+        }
+      ],
+      "steps": [
+        "Heat the oven to 190C/170C fan/gas 5. Line the base and sides of 2 x 20cm sandwich tins with dairy-free spread, then put baking parchment on the bases.",
+        "Put the dairy-free milk in a jug and add the vinegar – it will split but don’t worry. Put all of the other cake ingredients into a large bowl, pour over the milk mixture and beat well until smooth. Divide the mixture between the prepared tins and bake for 25-30 mins or until a skewer inserted into the middle of the cakes comes out clean. Leave to cool in the tins for 10 mins then turn out onto wire racks to cool completely.",
+        "To make the buttercream, put the chocolate into a heatproof bowl and melt in the microwave, stirring every 30 seconds. Leave the melted chocolate to cool for 5 mins. Beat the dairy-free spread and icing sugar together with a wooden spoon then sift in the cocoa powder with a pinch of salt. Pour in the melted chocolate and dairy-free milk and keep mixing until smooth.",
+        "Sandwich the two cooled sponges together with half of the buttercream then pile the rest on top and down the sides. Decorate with the fresh fruit. Cake will keep in an airtight container for up to three days."
+      ]
+    },
+    "aiSteps": [
+      {
+        "stepIndex": 0,
+        "text": "Heat the oven to 190 °C/170 °C fan/gas 5. Line the base and sides of 2 x 20 cm sandwich tins with dairy-free spread, then put baking parchment on the bases.",
+        "techniqueId": "manual_offmachine",
+        "timeSec": null,
+        "ingredientRefs": [],
+        "note": "Oven preparation and lining tins are done by hand; the Thermomix does not bake or line tins.",
+        "sourceStepIndexes": [
+          0
+        ]
+      },
+      {
+        "stepIndex": 1,
+        "text": "Put 300 ml dairy-free milk and 20 ml cider vinegar in a jug and mix; it will split but don’t worry. Put 150 g dairy-free spread, 300 g self-raising flour, 200 g golden caster sugar, 33 g cocoa powder, 6 g bicarbonate of soda and 2.5 ml vanilla extract into the bowl, pour over the milk mixture and mix well until smooth. Divide the mixture between the prepared tins and bake for 25-30 minutes or until a skewer inserted into the middle of the cakes comes out clean. Leave to cool in the tins for 10 minutes then turn out onto wire racks to cool completely.",
+        "techniqueId": "mix_combine",
+        "timeSec": 20,
+        "ingredientRefs": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "note": "Mix all cake ingredients until smooth in the bowl; baking and cooling are manual steps.",
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard.",
+        "sourceStepIndexes": [
+          1
+        ]
+      },
+      {
+        "stepIndex": 2,
+        "text": "Melt 100 g dairy-free dark chocolate gently in the bowl for about 3 minutes at 50 °C/speed 2, then leave to cool for 5 minutes. Beat 200 g dairy-free spread and 400 g icing sugar together with a wooden spoon, then sift in 41 g cocoa powder with a pinch of salt. Pour in the melted chocolate and 20 ml dairy-free milk and mix until smooth.",
+        "techniqueId": "melt_chocolate",
+        "timeSec": 180,
+        "ingredientRefs": [
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "note": "Melt chocolate gently in the bowl; mixing buttercream ingredients is manual or by hand as described.",
+        "cleaningNote": "No need to clean the bowl",
+        "sourceStepIndexes": [
+          2
+        ],
+        "subSteps": [
+          {
+            "techniqueId": "mix_combine",
+            "text": "Mix the buttercream ingredients until smooth after melting the chocolate.",
+            "timeSec": 20,
+            "note": "Mix to combine"
+          }
+        ]
+      },
+      {
+        "stepIndex": 3,
+        "text": "Sandwich the two cooled sponges together with half of the buttercream then pile the rest on top and down the sides. Decorate with 1 handful fresh, seasonal fruits such as cherries, blackberries or figs. Cake will keep in an airtight container for up to three days.",
+        "techniqueId": "manual_offmachine",
+        "timeSec": null,
+        "ingredientRefs": [
+          13
+        ],
+        "note": "Assembling, decorating and storing the cake are manual steps.",
+        "sourceStepIndexes": [
+          3
+        ]
+      }
+    ]
+  },
+  "battery24-B15": {
+    "recipe": {
+      "title": "Caramel Slice",
+      "servings": 12,
+      "ingredients": [
+        {
+          "quantity": 1,
+          "unit": "cup",
+          "name": "flour",
+          "conversionKey": "flour",
+          "notes": "plain/all purpose"
+        },
+        {
+          "quantity": 0.5,
+          "unit": "cup",
+          "name": "brown sugar",
+          "conversionKey": "brown sugar",
+          "notes": "loosely packed"
+        },
+        {
+          "quantity": 0.5,
+          "unit": "cup",
+          "name": "desiccated coconut (US: sweetened finely shredded coconut, Note 1)",
+          "conversionKey": "coconut"
+        },
+        {
+          "quantity": 125,
+          "unit": "g",
+          "name": "unsalted butter",
+          "conversionKey": "butter",
+          "notes": "melted"
+        },
+        {
+          "quantity": 125,
+          "unit": "g",
+          "name": "unsalted butter",
+          "conversionKey": "butter",
+          "notes": "roughly chopped"
+        },
+        {
+          "quantity": 80,
+          "unit": "g",
+          "name": "brown sugar",
+          "conversionKey": "brown sugar",
+          "notes": "loosely packed"
+        },
+        {
+          "quantity": 1,
+          "unit": "tsp",
+          "name": "vanilla extract (or essence)",
+          "conversionKey": "vanilla extract"
+        },
+        {
+          "quantity": 395,
+          "unit": "g",
+          "name": "sweetened condensed milk (Note 1b)",
+          "conversionKey": "milk"
+        },
+        {
+          "quantity": 200,
+          "unit": "g",
+          "name": "dark or milk melting chocolate (US: semi-sweet chocolate chips)",
+          "conversionKey": "chocolate chips"
+        },
+        {
+          "quantity": 1,
+          "unit": "tbsp",
+          "name": "vegetable oil",
+          "conversionKey": "oil"
+        }
+      ],
+      "steps": [
+        "Preheat oven to 180°C/350°F (fan 160°C)",
+        "Grease and line a 28x 18cm (lamington pan) / 7\" x 11\" rectangle pan with baking/parchment paper (Note 2). Have overhang for ease of removal.",
+        "Mix together Base ingredients and press into a pan (I use an egg flip)",
+        "Bake for 15 minutes until the surface is golden. Cool in fridge if you have time (Note 3).",
+        "Lower oven to oven to 160°C/320°F (fan 140°C)",
+        "Place butter, sugar and vanilla in a saucepan over medium low heat. When the butter is melted, whisk to combine with sugar, then just leave it until it comes to a simmer.",
+        "When bubbles appear, add condensed milk. Whisk constantly for 5 minutes (Note 4), until you start getting some big slow bubbles on the base.",
+        "Once bubbles start appearing, whisk for 1 minute, then pour onto Base. Tilt pan to spread evenly.",
+        "Bake for 12 minutes. Don't worry if you get splotchy brown bits (this happens with ovens that don't distribute heat evenly).",
+        "Cool on counter for 20 minutes then refrigerate 30 minutes - bottom of pan should be warm but surface cool (not cold) to touch. (Note 5)",
+        "Place chocolate and oil in a microwave proof bowl. Microwave in 30 second bursts, stirring in between, until chocolate is fully melted (takes me 4 x 30 sec).",
+        "Pour over caramel, spread with spatula. Then gently shake pan to make the surface completely flat.",
+        "Refrigerate 1 hour or until set. Remove from fridge and leave out for 5 minutes to take chill out of chocolate slightly. Then cut into bars or squares to serve!"
+      ]
+    },
+    "aiSteps": [
+      {
+        "stepIndex": 0,
+        "text": "Preheat oven to 180°C/350°F (fan 160°C)",
+        "techniqueId": "manual_offmachine",
+        "timeSec": null,
+        "ingredientRefs": [],
+        "note": "Step missing from the AI reply; set it manually.",
+        "sourceStepIndexes": [
+          0
+        ]
+      },
+      {
+        "stepIndex": 1,
+        "text": "Grease and line a 28x 18cm (lamington pan) / 7\" x 11\" rectangle pan with baking/parchment paper (Note 2). Have overhang for ease of removal.",
+        "techniqueId": "manual_offmachine",
+        "timeSec": null,
+        "ingredientRefs": [],
+        "note": "Step missing from the AI reply; set it manually.",
+        "sourceStepIndexes": [
+          1
+        ]
+      },
+      {
+        "stepIndex": 2,
+        "text": "Mix together 130 g plain/all purpose flour, 115 g brown sugar and 44 g desiccated coconut, then press into a pan. Melt 125 g unsalted butter and add to the base mixture.",
+        "techniqueId": "melt_butter",
+        "timeSec": 180,
+        "ingredientRefs": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "note": "Mix base ingredients and press into pan by hand; Thermomix mixing is used for combining. Melt butter gently in the bowl before combining with base ingredients.",
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard.",
+        "sourceStepIndexes": [
+          2
+        ]
+      },
+      {
+        "stepIndex": 3,
+        "text": "Bake the base for 15 minutes until the surface is golden. Cool in fridge if you have time.",
+        "techniqueId": "manual_offmachine",
+        "timeSec": null,
+        "ingredientRefs": [],
+        "note": "Bake in the oven; Thermomix does not bake.",
+        "sourceStepIndexes": [
+          3
+        ]
+      },
+      {
+        "stepIndex": 4,
+        "text": "Lower oven to oven to 160°C/320°F (fan 140°C)",
+        "techniqueId": "manual_offmachine",
+        "timeSec": null,
+        "ingredientRefs": [],
+        "note": "Step missing from the AI reply; set it manually.",
+        "sourceStepIndexes": [
+          4
+        ]
+      },
+      {
+        "stepIndex": 5,
+        "text": "Place 125 g unsalted butter, 80 g brown sugar and 5 ml vanilla extract in the bowl and cook caramel mixture until butter is melted and sugar combined.",
+        "techniqueId": "cook_caramel",
+        "timeSec": 300,
+        "ingredientRefs": [
+          4,
+          5,
+          6
+        ],
+        "note": "Cook butter, sugar and vanilla at about 100–110 °C while stirring to form caramel.",
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard.",
+        "sourceStepIndexes": [
+          5
+        ]
+      },
+      {
+        "stepIndex": 6,
+        "text": "Add 395 g sweetened condensed milk and whisk constantly for 5 minutes until bubbling starts, then whisk for 1 more minute.",
+        "techniqueId": "cook_caramel",
+        "timeSec": 300,
+        "ingredientRefs": [
+          7
+        ],
+        "note": "Condensed-milk caramel is cooked with heat (Cook caramel), not as custard.",
+        "cleaningNote": "No need to clean the bowl.",
+        "sourceStepIndexes": [
+          6,
+          7
+        ]
+      },
+      {
+        "stepIndex": 7,
+        "text": "Pour caramel onto base and spread evenly by tilting the pan.",
+        "techniqueId": "manual_offmachine",
+        "timeSec": null,
+        "ingredientRefs": [],
+        "note": "Pour and spread caramel by hand; Thermomix does not pour or spread.",
+        "sourceStepIndexes": [
+          7
+        ]
+      },
+      {
+        "stepIndex": 8,
+        "text": "Bake caramel layer for 12 minutes.",
+        "techniqueId": "manual_offmachine",
+        "timeSec": null,
+        "ingredientRefs": [],
+        "note": "Bake in the oven; Thermomix does not bake.",
+        "sourceStepIndexes": [
+          8
+        ]
+      },
+      {
+        "stepIndex": 9,
+        "text": "Cool on counter for 20 minutes then refrigerate for 30 minutes until surface is cool but base is warm.",
+        "techniqueId": "manual_offmachine",
+        "timeSec": null,
+        "ingredientRefs": [],
+        "note": "Cooling and refrigerating are done outside the Thermomix.",
+        "sourceStepIndexes": [
+          9
+        ]
+      },
+      {
+        "stepIndex": 10,
+        "text": "Melt 200 g dark or milk melting chocolate with 20 ml vegetable oil in the bowl until smooth.",
+        "techniqueId": "melt_chocolate",
+        "timeSec": 120,
+        "ingredientRefs": [
+          8,
+          9
+        ],
+        "note": "Melt chocolate gently at 50 °C/speed 2.",
+        "cleaningNote": "Rinse and dry the bowl thoroughly before this step.",
+        "sourceStepIndexes": [
+          10
+        ]
+      },
+      {
+        "stepIndex": 11,
+        "text": "Pour melted chocolate over caramel and spread with a spatula, then gently shake pan to flatten surface.",
+        "techniqueId": "manual_offmachine",
+        "timeSec": null,
+        "ingredientRefs": [],
+        "note": "Pouring, spreading and shaking pan are manual steps.",
+        "sourceStepIndexes": [
+          11
+        ]
+      },
+      {
+        "stepIndex": 12,
+        "text": "Refrigerate for 1 hour or until set. Remove from fridge and leave out for 5 minutes before cutting into bars or squares to serve.",
+        "techniqueId": "manual_offmachine",
+        "timeSec": null,
+        "ingredientRefs": [],
+        "note": "Refrigeration, resting and cutting are manual steps.",
+        "sourceStepIndexes": [
+          12
+        ]
+      }
+    ]
+  },
+  "stress-set-S02": {
+    "recipe": {
+      "title": "Beef and Broccoli Stir-Fry",
+      "servings": 4,
+      "ingredients": [
+        {
+          "quantity": 500,
+          "unit": "g",
+          "name": "flank steak, thinly sliced"
+        },
+        {
+          "quantity": 400,
+          "unit": "g",
+          "name": "broccoli florets"
+        },
+        {
+          "quantity": 3,
+          "unit": "clove",
+          "name": "garlic, minced"
+        },
+        {
+          "quantity": 1,
+          "unit": "tbsp",
+          "name": "fresh ginger, grated"
+        },
+        {
+          "quantity": 60,
+          "unit": "ml",
+          "name": "soy sauce"
+        },
+        {
+          "quantity": 1,
+          "unit": "tbsp",
+          "name": "cornflour"
+        },
+        {
+          "quantity": 2,
+          "unit": "tbsp",
+          "name": "sesame oil"
+        }
+      ],
+      "steps": [
+        "Whisk soy sauce, cornflour and 60 ml water in a small bowl.",
+        "Heat a wok over very high heat until smoking. Add 1 tbsp sesame oil and sear beef in 2 batches for 1 minute per batch. Remove.",
+        "Add remaining oil, garlic, ginger and broccoli florets and stir-fry on high heat for 3 minutes.",
+        "Return beef and pour in sauce. Toss over high heat for 1 minute until glossy and thickened.",
+        "Serve immediately over rice."
+      ]
+    },
+    "aiSteps": [
+      {
+        "stepIndex": 0,
+        "text": "Whisk 60 ml soy sauce, 11 g cornflour and 60 ml water in a small bowl.",
+        "techniqueId": "mix_combine",
+        "timeSec": 20,
+        "ingredientRefs": [
+          4,
+          5
+        ],
+        "note": "Whisk by hand; Thermomix does not whisk liquids without eggs or cream.",
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard.",
+        "sourceStepIndexes": [
+          0
+        ]
+      },
+      {
+        "stepIndex": 1,
+        "text": "Brown 500 g thinly sliced flank steak in 2 batches with 15 ml sesame oil each batch for 1 minute per batch in Browning mode at 140 °C.",
+        "techniqueId": "browning_mode",
+        "timeSec": 300,
+        "ingredientRefs": [
+          0,
+          6
+        ],
+        "note": "Use Browning mode Intense at 140 °C for searing beef; do in 2 batches with 15 ml oil each.",
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard.",
+        "sourceStepIndexes": [
+          1
+        ]
+      },
+      {
+        "stepIndex": 2,
+        "text": "Add remaining 25 ml sesame oil, 3 cloves minced garlic, 20 ml grated fresh ginger and 400 g broccoli florets and sauté for 3 minutes at 120 °C.",
+        "techniqueId": "saute",
+        "timeSec": 180,
+        "ingredientRefs": [
+          2,
+          3,
+          1,
+          6
+        ],
+        "note": "Add remaining oil and aromatics with broccoli; sauté at 120 °C, reverse, speed 1 for 3 minutes.",
+        "cleaningNote": "Place the simmering basket on the lid instead of the measuring cup as a splash guard.",
+        "sourceStepIndexes": [
+          2
+        ]
+      },
+      {
+        "stepIndex": 3,
+        "text": "Return the browned beef and pour in the prepared sauce. Toss and cook for 1 minute at 120 °C, reverse, speed 1 until glossy and thickened.",
+        "techniqueId": "saute",
+        "timeSec": 60,
+        "ingredientRefs": [
+          0,
+          4
+        ],
+        "note": "Add beef and sauce; sauté 1 minute to thicken and coat.",
+        "cleaningNote": "No need to clean the bowl",
+        "sourceStepIndexes": [
+          3
+        ]
+      },
+      {
+        "stepIndex": 4,
+        "text": "Serve immediately over rice.",
+        "techniqueId": "manual_offmachine",
+        "timeSec": null,
+        "ingredientRefs": [],
+        "note": "Serving step done by hand.",
+        "sourceStepIndexes": [
+          4
+        ]
+      }
+    ]
+  }
+}

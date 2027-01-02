@@ -5778,8 +5778,14 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Mix together the base ingredients and press into a pan.",
-          "flags": []
+          "text": "Mix together the base ingredients and press into the bowl.",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            }
+          ]
         },
         {
           "stepIndex": 1,
@@ -5893,8 +5899,14 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Mix together the base ingredients and press into a pan.",
-          "flags": []
+          "text": "Mix together the base ingredients and press into the bowl.",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            }
+          ]
         },
         {
           "stepIndex": 1,
@@ -6008,8 +6020,14 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Mix together the base ingredients and press into a pan.",
-          "flags": []
+          "text": "Mix together the base ingredients and press into the bowl.",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            }
+          ]
         },
         {
           "stepIndex": 1,
@@ -6123,8 +6141,14 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Mix together the base ingredients and press into a pan.",
-          "flags": []
+          "text": "Mix together the base ingredients and press into the bowl.",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            }
+          ]
         },
         {
           "stepIndex": 1,
@@ -7539,18 +7563,13 @@
           "sourceStepIndexes": [
             2
           ],
-          "text": "Heat ghee in a small pan until hot but not smoking.",
+          "text": "Heat ghee in a small pan over medium heat until hot but not smoking.",
           "note": "Tempering spices in a separate small pan is done outside the Thermomix.",
           "flags": [
             {
               "code": "post_process_fix",
               "severity": "info",
               "message": "Tempering in a separate small pan is kept as a manual step."
-            },
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
             }
           ]
         },
@@ -7649,18 +7668,13 @@
           "sourceStepIndexes": [
             2
           ],
-          "text": "Heat ghee in a small pan until hot but not smoking.",
+          "text": "Heat ghee in a small pan over medium heat until hot but not smoking.",
           "note": "Tempering spices in a separate small pan is done outside the Thermomix.",
           "flags": [
             {
               "code": "post_process_fix",
               "severity": "info",
               "message": "Tempering in a separate small pan is kept as a manual step."
-            },
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
             }
           ]
         },
@@ -7759,18 +7773,13 @@
           "sourceStepIndexes": [
             2
           ],
-          "text": "Heat ghee in a small pan until hot but not smoking.",
+          "text": "Heat ghee in a small pan over medium heat until hot but not smoking.",
           "note": "Tempering spices in a separate small pan is done outside the Thermomix.",
           "flags": [
             {
               "code": "post_process_fix",
               "severity": "info",
               "message": "Tempering in a separate small pan is kept as a manual step."
-            },
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
             }
           ]
         },
@@ -7869,18 +7878,13 @@
           "sourceStepIndexes": [
             2
           ],
-          "text": "Heat ghee in a small pan until hot but not smoking.",
+          "text": "Heat ghee in a small pan over medium heat until hot but not smoking.",
           "note": "Tempering spices in a separate small pan is done outside the Thermomix.",
           "flags": [
             {
               "code": "post_process_fix",
               "severity": "info",
               "message": "Tempering in a separate small pan is kept as a manual step."
-            },
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
             }
           ]
         },
@@ -8178,7 +8182,7 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Return soup to pan, stir through cream and reheat gently. Season and add a little more nutmeg.",
+          "text": "Return soup to bowl, stir through cream and reheat gently. Season and add a little more nutmeg.",
           "timeSec": 150,
           "temperature": 90,
           "speed": "2",
@@ -8189,6 +8193,11 @@
               "code": "post_process_fix",
               "severity": "info",
               "message": "Reheating cream gently: about 2–3 minutes at 90 °C, reverse, speed 2."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
             }
           ]
         }
@@ -8200,7 +8209,7 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Return soup to pan, stir through cream and reheat gently. Season and add a little more nutmeg.",
+          "text": "Return soup to bowl, stir through cream and reheat gently. Season and add a little more nutmeg.",
           "timeSec": 150,
           "temperature": 90,
           "speed": "2",
@@ -8211,6 +8220,11 @@
               "code": "post_process_fix",
               "severity": "info",
               "message": "Reheating cream gently: about 2–3 minutes at 90 °C, reverse, speed 2."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
             }
           ]
         }
@@ -8222,7 +8236,7 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Return soup to pan, stir through cream and reheat gently. Season and add a little more nutmeg.",
+          "text": "Return soup to bowl, stir through cream and reheat gently. Season and add a little more nutmeg.",
           "timeSec": 150,
           "temperature": 90,
           "speed": "2",
@@ -8233,6 +8247,11 @@
               "code": "post_process_fix",
               "severity": "info",
               "message": "Reheating cream gently: about 2–3 minutes at 90 °C, reverse, speed 2."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
             }
           ]
         }
@@ -8244,7 +8263,7 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Return soup to pan, stir through cream and reheat gently. Season and add a little more nutmeg.",
+          "text": "Return soup to bowl, stir through cream and reheat gently. Season and add a little more nutmeg.",
           "timeSec": 150,
           "temperature": 90,
           "speed": "2",
@@ -8255,6 +8274,11 @@
               "code": "post_process_fix",
               "severity": "info",
               "message": "Reheating cream gently: about 2–3 minutes at 90 °C, reverse, speed 2."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
             }
           ]
         }
@@ -9337,14 +9361,8 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Place egg yolks in a tall narrow container that is deep enough.",
-          "flags": [
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            }
-          ]
+          "text": "Place egg yolks in a tall narrow container that the blender stick fits in all the way to the base.",
+          "flags": []
         },
         {
           "stepIndex": 1,
@@ -9440,14 +9458,8 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Place egg yolks in a tall narrow container that is deep enough.",
-          "flags": [
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            }
-          ]
+          "text": "Place egg yolks in a tall narrow container that the blender stick fits in all the way to the base.",
+          "flags": []
         },
         {
           "stepIndex": 1,
@@ -9543,14 +9555,8 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Place egg yolks in a tall narrow container that is deep enough.",
-          "flags": [
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            }
-          ]
+          "text": "Place egg yolks in a tall narrow container that the blender stick fits in all the way to the base.",
+          "flags": []
         },
         {
           "stepIndex": 1,
@@ -9646,14 +9652,8 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Place egg yolks in a tall narrow container that is deep enough.",
-          "flags": [
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            }
-          ]
+          "text": "Place egg yolks in a tall narrow container that the blender stick fits in all the way to the base.",
+          "flags": []
         },
         {
           "stepIndex": 1,
@@ -9795,13 +9795,8 @@
           "sourceStepIndexes": [
             2
           ],
-          "text": "Up to 2 hours, over hot water - place bowl with mash over bowl of boiling hot water (turn Thermomix on every now and then to keep water hot) or keep about 3 cm water gently simmering.",
+          "text": "Up to 2 hours, over hot water - place bowl with mash over a pot of boiling hot water (turn stove on every now and then to keep water hot) or keep about 3 cm water gently simmering.",
           "flags": [
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            },
             {
               "code": "technique_suggestion",
               "severity": "info",
@@ -9879,13 +9874,8 @@
           "sourceStepIndexes": [
             2
           ],
-          "text": "Up to 2 hours, over hot water - place bowl with mash over bowl of boiling hot water (turn Thermomix on every now and then to keep water hot) or keep about 3 cm water gently simmering.",
+          "text": "Up to 2 hours, over hot water - place bowl with mash over a pot of boiling hot water (turn stove on every now and then to keep water hot) or keep about 3 cm water gently simmering.",
           "flags": [
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            },
             {
               "code": "technique_suggestion",
               "severity": "info",
@@ -9963,13 +9953,8 @@
           "sourceStepIndexes": [
             2
           ],
-          "text": "Up to 2 hours, over hot water - place bowl with mash over bowl of boiling hot water (turn Thermomix on every now and then to keep water hot) or keep about 3 cm water gently simmering.",
+          "text": "Up to 2 hours, over hot water - place bowl with mash over a pot of boiling hot water (turn stove on every now and then to keep water hot) or keep about 3 cm water gently simmering.",
           "flags": [
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            },
             {
               "code": "technique_suggestion",
               "severity": "info",
@@ -10047,13 +10032,8 @@
           "sourceStepIndexes": [
             2
           ],
-          "text": "Up to 2 hours, over hot water - place bowl with mash over bowl of boiling hot water (turn Thermomix on every now and then to keep water hot) or keep about 3 cm water gently simmering.",
+          "text": "Up to 2 hours, over hot water - place bowl with mash over a pot of boiling hot water (turn stove on every now and then to keep water hot) or keep about 3 cm water gently simmering.",
           "flags": [
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            },
             {
               "code": "technique_suggestion",
               "severity": "info",
@@ -10136,15 +10116,9 @@
           "sourceStepIndexes": [
             2
           ],
-          "text": "Rest - Remove from Thermomix, still with lid, and leave for 10 minutes.",
+          "text": "Rest - Remove from stove, still with lid, and leave for 10 minutes.",
           "note": "Simmering on stovetop; Thermomix equivalent is cook_rice_basket but recipe uses a large saucepan, so manual_offmachine.",
-          "flags": [
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            }
-          ]
+          "flags": []
         },
         {
           "stepIndex": 3,
@@ -10241,15 +10215,9 @@
           "sourceStepIndexes": [
             2
           ],
-          "text": "Rest - Remove from Thermomix, still with lid, and leave for 10 minutes.",
+          "text": "Rest - Remove from stove, still with lid, and leave for 10 minutes.",
           "note": "Simmering on stovetop; Thermomix equivalent is cook_rice_basket but recipe uses a large saucepan, so manual_offmachine.",
-          "flags": [
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            }
-          ]
+          "flags": []
         },
         {
           "stepIndex": 3,
@@ -10346,15 +10314,9 @@
           "sourceStepIndexes": [
             2
           ],
-          "text": "Rest - Remove from Thermomix, still with lid, and leave for 10 minutes.",
+          "text": "Rest - Remove from stove, still with lid, and leave for 10 minutes.",
           "note": "Simmering on stovetop; Thermomix equivalent is cook_rice_basket but recipe uses a large saucepan, so manual_offmachine.",
-          "flags": [
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            }
-          ]
+          "flags": []
         },
         {
           "stepIndex": 3,
@@ -10451,15 +10413,9 @@
           "sourceStepIndexes": [
             2
           ],
-          "text": "Rest - Remove from Thermomix, still with lid, and leave for 10 minutes.",
+          "text": "Rest - Remove from stove, still with lid, and leave for 10 minutes.",
           "note": "Simmering on stovetop; Thermomix equivalent is cook_rice_basket but recipe uses a large saucepan, so manual_offmachine.",
-          "flags": [
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            }
-          ]
+          "flags": []
         },
         {
           "stepIndex": 3,
@@ -11035,18 +10991,13 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Heat the stock and 1 cup of water in a medium bowl until almost boiling. Keep stock warm.",
+          "text": "Heat the stock and 1 cup of water in a medium saucepan over high heat until almost boiling. Reduce heat to low, cover, and keep stock warm.",
           "note": "Technique “warm_up” is not in the library; kept this step manual.",
           "flags": [
             {
               "code": "post_process_fix",
               "severity": "info",
               "message": "Normalised unknown technique “warm_up” to manual_offmachine."
-            },
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
             }
           ]
         }
@@ -11058,18 +11009,13 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Heat the stock and 1 cup of water in a medium bowl until almost boiling. Keep stock warm.",
+          "text": "Heat the stock and 1 cup of water in a medium saucepan over high heat until almost boiling. Reduce heat to low, cover, and keep stock warm.",
           "note": "Technique “warm_up” is not in the library; kept this step manual.",
           "flags": [
             {
               "code": "post_process_fix",
               "severity": "info",
               "message": "Normalised unknown technique “warm_up” to manual_offmachine."
-            },
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
             }
           ]
         }
@@ -11081,18 +11027,13 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Heat the stock and 1 cup of water in a medium bowl until almost boiling. Keep stock warm.",
+          "text": "Heat the stock and 1 cup of water in a medium saucepan over high heat until almost boiling. Reduce heat to low, cover, and keep stock warm.",
           "note": "Technique “warm_up” is not in the library; kept this step manual.",
           "flags": [
             {
               "code": "post_process_fix",
               "severity": "info",
               "message": "Normalised unknown technique “warm_up” to manual_offmachine."
-            },
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
             }
           ]
         }
@@ -11104,18 +11045,13 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Heat the stock and 1 cup of water in a medium bowl until almost boiling. Keep stock warm.",
+          "text": "Heat the stock and 1 cup of water in a medium saucepan over high heat until almost boiling. Reduce heat to low, cover, and keep stock warm.",
           "note": "Technique “warm_up” is not in the library; kept this step manual.",
           "flags": [
             {
               "code": "post_process_fix",
               "severity": "info",
               "message": "Normalised unknown technique “warm_up” to manual_offmachine."
-            },
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
             }
           ]
         }
@@ -11132,7 +11068,7 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Return soup to pan, stir through 125 ml cream 1/2 cup (125ml) thin cream and reheat gently. Season and add a little more nutmeg if desired.",
+          "text": "Return soup to bowl, stir through 125 ml cream 1/2 cup (125ml) thin cream and reheat gently. Season and add a little more nutmeg if desired.",
           "note": "Reheating cream gently: about 2–3 minutes at 90 °C, reverse, speed 2.",
           "timeSec": 150,
           "temperature": 90,
@@ -11143,6 +11079,11 @@
               "code": "post_process_fix",
               "severity": "info",
               "message": "Reheating cream gently: about 2–3 minutes at 90 °C, reverse, speed 2."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
             }
           ]
         },
@@ -11181,7 +11122,7 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Return soup to pan, stir through 125 ml cream 1/2 cup (125ml) thin cream and reheat gently. Season and add a little more nutmeg if desired.",
+          "text": "Return soup to bowl, stir through 125 ml cream 1/2 cup (125ml) thin cream and reheat gently. Season and add a little more nutmeg if desired.",
           "note": "Reheating cream gently: about 2–3 minutes at 90 °C, reverse, speed 2.",
           "timeSec": 150,
           "temperature": 90,
@@ -11192,6 +11133,11 @@
               "code": "post_process_fix",
               "severity": "info",
               "message": "Reheating cream gently: about 2–3 minutes at 90 °C, reverse, speed 2."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
             }
           ]
         },
@@ -11230,7 +11176,7 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Return soup to pan, stir through 125 ml cream 1/2 cup (125ml) thin cream and reheat gently. Season and add a little more nutmeg if desired.",
+          "text": "Return soup to bowl, stir through 125 ml cream 1/2 cup (125ml) thin cream and reheat gently. Season and add a little more nutmeg if desired.",
           "note": "Reheating cream gently: about 2–3 minutes at 90 °C, reverse, speed 2.",
           "timeSec": 150,
           "temperature": 90,
@@ -11241,6 +11187,11 @@
               "code": "post_process_fix",
               "severity": "info",
               "message": "Reheating cream gently: about 2–3 minutes at 90 °C, reverse, speed 2."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
             }
           ]
         },
@@ -11279,7 +11230,7 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Return soup to pan, stir through 125 ml cream 1/2 cup (125ml) thin cream and reheat gently. Season and add a little more nutmeg if desired.",
+          "text": "Return soup to bowl, stir through 125 ml cream 1/2 cup (125ml) thin cream and reheat gently. Season and add a little more nutmeg if desired.",
           "note": "Reheating cream gently: about 2–3 minutes at 90 °C, reverse, speed 2.",
           "timeSec": 150,
           "temperature": 90,
@@ -11290,6 +11241,11 @@
               "code": "post_process_fix",
               "severity": "info",
               "message": "Reheating cream gently: about 2–3 minutes at 90 °C, reverse, speed 2."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
             }
           ]
         },
@@ -13023,18 +12979,13 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Heat 1 l stock and 250 ml of water in a medium bowl until almost boiling. Keep warm.",
+          "text": "Heat 1 l stock and 250 ml of water in a medium saucepan over high heat until almost boiling. Remove from heat and cover to keep warm.",
           "note": "Heating stock or water in a saucepan or kettle to keep warm is done outside the Thermomix.",
           "flags": [
             {
               "code": "post_process_fix",
               "severity": "info",
               "message": "Heating stock or water to keep warm stays manual_offmachine."
-            },
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
             }
           ]
         }
@@ -13050,18 +13001,13 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Heat 1 l stock and 250 ml of water in a medium bowl until almost boiling. Keep warm.",
+          "text": "Heat 1 l stock and 250 ml of water in a medium saucepan over high heat until almost boiling. Remove from heat and cover to keep warm.",
           "note": "Heating stock or water in a saucepan or kettle to keep warm is done outside the Thermomix.",
           "flags": [
             {
               "code": "post_process_fix",
               "severity": "info",
               "message": "Heating stock or water to keep warm stays manual_offmachine."
-            },
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
             }
           ]
         }
@@ -13077,18 +13023,13 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Heat 1 l stock and 250 ml of water in a medium bowl until almost boiling. Keep warm.",
+          "text": "Heat 1 l stock and 250 ml of water in a medium saucepan over high heat until almost boiling. Remove from heat and cover to keep warm.",
           "note": "Heating stock or water in a saucepan or kettle to keep warm is done outside the Thermomix.",
           "flags": [
             {
               "code": "post_process_fix",
               "severity": "info",
               "message": "Heating stock or water to keep warm stays manual_offmachine."
-            },
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
             }
           ]
         }
@@ -13104,18 +13045,13 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Heat 1 l stock and 250 ml of water in a medium bowl until almost boiling. Keep warm.",
+          "text": "Heat 1 l stock and 250 ml of water in a medium saucepan over high heat until almost boiling. Remove from heat and cover to keep warm.",
           "note": "Heating stock or water in a saucepan or kettle to keep warm is done outside the Thermomix.",
           "flags": [
             {
               "code": "post_process_fix",
               "severity": "info",
               "message": "Heating stock or water to keep warm stays manual_offmachine."
-            },
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
             }
           ]
         }
@@ -14137,18 +14073,13 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Place egg yolks in a tall narrow container that is deep enough.",
+          "text": "Place egg yolks in a tall narrow container that the blender stick fits in all the way to the base.",
           "note": "Placement is preparation only; the cooking or mixing happens in the next step.",
           "flags": [
             {
               "code": "post_process_fix",
               "severity": "info",
               "message": "Kept a prep-only placement step manual_offmachine."
-            },
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
             }
           ]
         },
@@ -14180,18 +14111,13 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Place egg yolks in a tall narrow container that is deep enough.",
+          "text": "Place egg yolks in a tall narrow container that the blender stick fits in all the way to the base.",
           "note": "Placement is preparation only; the cooking or mixing happens in the next step.",
           "flags": [
             {
               "code": "post_process_fix",
               "severity": "info",
               "message": "Kept a prep-only placement step manual_offmachine."
-            },
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
             }
           ]
         },
@@ -14223,18 +14149,13 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Place egg yolks in a tall narrow container that is deep enough.",
+          "text": "Place egg yolks in a tall narrow container that the blender stick fits in all the way to the base.",
           "note": "Placement is preparation only; the cooking or mixing happens in the next step.",
           "flags": [
             {
               "code": "post_process_fix",
               "severity": "info",
               "message": "Kept a prep-only placement step manual_offmachine."
-            },
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
             }
           ]
         },
@@ -14266,18 +14187,13 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Place egg yolks in a tall narrow container that is deep enough.",
+          "text": "Place egg yolks in a tall narrow container that the blender stick fits in all the way to the base.",
           "note": "Placement is preparation only; the cooking or mixing happens in the next step.",
           "flags": [
             {
               "code": "post_process_fix",
               "severity": "info",
               "message": "Kept a prep-only placement step manual_offmachine."
-            },
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
             }
           ]
         },
@@ -14311,23 +14227,13 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Place in the bowl with 1 tbsp salt. Add water so it’s 10cm / 4” above potatoes.",
+          "text": "Place in a large pot with 1 tbsp salt. Add water so it’s 10cm / 4” above potatoes.",
           "note": "Placement is preparation only; the cooking or mixing happens in the next step.",
           "flags": [
             {
               "code": "post_process_fix",
               "severity": "info",
               "message": "Kept a prep-only placement step manual_offmachine."
-            },
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            },
-            {
-              "code": "technique_suggestion",
-              "severity": "info",
-              "message": "This step looks like Mix or combine (mix_combine) could be done in the Thermomix; review the technique."
             }
           ]
         },
@@ -14370,23 +14276,13 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Place in the bowl with 1 tbsp salt. Add water so it’s 10cm / 4” above potatoes.",
+          "text": "Place in a large pot with 1 tbsp salt. Add water so it’s 10cm / 4” above potatoes.",
           "note": "Placement is preparation only; the cooking or mixing happens in the next step.",
           "flags": [
             {
               "code": "post_process_fix",
               "severity": "info",
               "message": "Kept a prep-only placement step manual_offmachine."
-            },
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            },
-            {
-              "code": "technique_suggestion",
-              "severity": "info",
-              "message": "This step looks like Mix or combine (mix_combine) could be done in the Thermomix; review the technique."
             }
           ]
         },
@@ -14429,23 +14325,13 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Place in the bowl with 1 tbsp salt. Add water so it’s 10cm / 4” above potatoes.",
+          "text": "Place in a large pot with 1 tbsp salt. Add water so it’s 10cm / 4” above potatoes.",
           "note": "Placement is preparation only; the cooking or mixing happens in the next step.",
           "flags": [
             {
               "code": "post_process_fix",
               "severity": "info",
               "message": "Kept a prep-only placement step manual_offmachine."
-            },
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            },
-            {
-              "code": "technique_suggestion",
-              "severity": "info",
-              "message": "This step looks like Mix or combine (mix_combine) could be done in the Thermomix; review the technique."
             }
           ]
         },
@@ -14488,23 +14374,13 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Place in the bowl with 1 tbsp salt. Add water so it’s 10cm / 4” above potatoes.",
+          "text": "Place in a large pot with 1 tbsp salt. Add water so it’s 10cm / 4” above potatoes.",
           "note": "Placement is preparation only; the cooking or mixing happens in the next step.",
           "flags": [
             {
               "code": "post_process_fix",
               "severity": "info",
               "message": "Kept a prep-only placement step manual_offmachine."
-            },
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            },
-            {
-              "code": "technique_suggestion",
-              "severity": "info",
-              "message": "This step looks like Mix or combine (mix_combine) could be done in the Thermomix; review the technique."
             }
           ]
         },
@@ -16390,8 +16266,14 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Mix together Base ingredients and press into a pan (I use an egg flip).",
-          "flags": []
+          "text": "Mix together Base ingredients and press into the bowl (I use an egg flip).",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            }
+          ]
         },
         {
           "stepIndex": 1,
@@ -16424,8 +16306,14 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Mix together Base ingredients and press into a pan (I use an egg flip).",
-          "flags": []
+          "text": "Mix together Base ingredients and press into the bowl (I use an egg flip).",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            }
+          ]
         },
         {
           "stepIndex": 1,
@@ -16458,8 +16346,14 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Mix together Base ingredients and press into a pan (I use an egg flip).",
-          "flags": []
+          "text": "Mix together Base ingredients and press into the bowl (I use an egg flip).",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            }
+          ]
         },
         {
           "stepIndex": 1,
@@ -16492,8 +16386,14 @@
           "sourceStepIndexes": [
             0
           ],
-          "text": "Mix together Base ingredients and press into a pan (I use an egg flip).",
-          "flags": []
+          "text": "Mix together Base ingredients and press into the bowl (I use an egg flip).",
+          "flags": [
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            }
+          ]
         },
         {
           "stepIndex": 1,
@@ -21954,14 +21854,18 @@
           "stepIndex": 4,
           "techniqueId": "simmer",
           "ingredientRefs": [
-            6
+            4,
+            5,
+            6,
+            9
           ],
           "sourceStepIndexes": [
-            6
+            6,
+            7
           ],
-          "text": "Add half of the chopped broccoli florets to the bowl, stir, cook for 5 min until bright green. Blend the mixture in the Thermomix 1 min, gradually increasing to speed 8, until completely smooth. Return the purée to the bowl. Keep the measuring cup on.",
-          "note": "Cook the florets in the pot at 100 °C, reverse, speed 1, then blend smooth in Blend mode.",
-          "timeSec": 300,
+          "text": "Add half of the chopped broccoli florets to the bowl, stir, cook for 5 min until bright green. Blend the mixture in the Thermomix 1 min, gradually increasing to speed 8, until completely smooth. Return the purée to the bowl. Keep the measuring cup on. Add the remaining chopped broccoli florets, cook for 7 min until bright green and tender. Stir in 113 g grated sharp cheddar cheese until melted, then add more cheese, 6.9 g salt, and black pepper to taste.",
+          "note": "Cook the florets in the pot at 100 °C, reverse, speed 1, then blend smooth in Blend mode. Cooking in the pot is a simmer step at 100 °C, reverse, speed 1, keeping the stated time.",
+          "timeSec": 420,
           "temperature": 100,
           "speed": "1",
           "reverse": true,
@@ -21981,6 +21885,11 @@
               "code": "post_process_fix",
               "severity": "info",
               "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Combined the continued simmer step after blending into one step."
             }
           ],
           "subSteps": [
@@ -21996,33 +21905,6 @@
         },
         {
           "stepIndex": 5,
-          "techniqueId": "simmer",
-          "timeSec": 420,
-          "temperature": 100,
-          "speed": "1",
-          "reverse": true,
-          "ingredientRefs": [
-            6,
-            9,
-            4,
-            5
-          ],
-          "sourceStepIndexes": [
-            7
-          ],
-          "text": "Add the remaining chopped broccoli florets, cook for 7 min until bright green and tender. Stir in 113 g grated sharp cheddar cheese until melted, then add more cheese, 6.9 g salt, and black pepper to taste.",
-          "note": "Cooking in the pot is a simmer step at 100 °C, reverse, speed 1, keeping the stated time.",
-          "cleaningNote": "No need to clean the bowl",
-          "flags": [
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            }
-          ]
-        },
-        {
-          "stepIndex": 6,
           "techniqueId": "manual_offmachine",
           "ingredientRefs": [
             9,
@@ -22149,14 +22031,18 @@
           "stepIndex": 4,
           "techniqueId": "simmer",
           "ingredientRefs": [
-            6
+            4,
+            5,
+            6,
+            9
           ],
           "sourceStepIndexes": [
-            6
+            6,
+            7
           ],
-          "text": "Add half of the chopped broccoli florets to the bowl, stir, cook for 5 min until bright green. Blend the mixture in the Thermomix 1 min, gradually increasing to speed 8, until completely smooth. Return the purée to the bowl. Keep the measuring cup on.",
-          "note": "Cook the florets in the pot at 100 °C, reverse, speed 1, then blend smooth in Blend mode.",
-          "timeSec": 300,
+          "text": "Add half of the chopped broccoli florets to the bowl, stir, cook for 5 min until bright green. Blend the mixture in the Thermomix 1 min, gradually increasing to speed 8, until completely smooth. Return the purée to the bowl. Keep the measuring cup on. Add the remaining chopped broccoli florets, cook for 7 min until bright green and tender. Stir in 113 g grated sharp cheddar cheese until melted, then add more cheese, 6.9 g salt, and black pepper to taste.",
+          "note": "Cook the florets in the pot at 100 °C, reverse, speed 1, then blend smooth in Blend mode. Cooking in the pot is a simmer step at 100 °C, reverse, speed 1, keeping the stated time.",
+          "timeSec": 420,
           "temperature": 100,
           "speed": "1",
           "reverse": true,
@@ -22176,6 +22062,11 @@
               "code": "post_process_fix",
               "severity": "info",
               "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Combined the continued simmer step after blending into one step."
             }
           ],
           "subSteps": [
@@ -22191,33 +22082,6 @@
         },
         {
           "stepIndex": 5,
-          "techniqueId": "simmer",
-          "timeSec": 420,
-          "temperature": 100,
-          "speed": "1",
-          "reverse": true,
-          "ingredientRefs": [
-            6,
-            9,
-            4,
-            5
-          ],
-          "sourceStepIndexes": [
-            7
-          ],
-          "text": "Add the remaining chopped broccoli florets, cook for 7 min until bright green and tender. Stir in 113 g grated sharp cheddar cheese until melted, then add more cheese, 6.9 g salt, and black pepper to taste.",
-          "note": "Cooking in the pot is a simmer step at 100 °C, reverse, speed 1, keeping the stated time.",
-          "cleaningNote": "No need to clean the bowl",
-          "flags": [
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            }
-          ]
-        },
-        {
-          "stepIndex": 6,
           "techniqueId": "manual_offmachine",
           "ingredientRefs": [
             9,
@@ -22344,14 +22208,18 @@
           "stepIndex": 4,
           "techniqueId": "simmer",
           "ingredientRefs": [
-            6
+            4,
+            5,
+            6,
+            9
           ],
           "sourceStepIndexes": [
-            6
+            6,
+            7
           ],
-          "text": "Add half of the chopped broccoli florets to the bowl, stir, cook for 5 min until bright green. Blend the mixture in the Thermomix 30 sec, gradually increasing to speed 8, until completely smooth. Return the purée to the bowl. Keep the measuring cup on.",
-          "note": "Cook the florets in the pot at 100 °C, reverse, speed 1, then blend smooth in Blend mode.",
-          "timeSec": 300,
+          "text": "Add half of the chopped broccoli florets to the bowl, stir, cook for 5 min until bright green. Blend the mixture in the Thermomix 30 sec, gradually increasing to speed 8, until completely smooth. Return the purée to the bowl. Keep the measuring cup on. Add the remaining chopped broccoli florets, cook for 7 min until bright green and tender. Stir in 113 g grated sharp cheddar cheese until melted, then add more cheese, 6.9 g salt, and black pepper to taste.",
+          "note": "Cook the florets in the pot at 100 °C, reverse, speed 1, then blend smooth in Blend mode. Cooking in the pot is a simmer step at 100 °C, reverse, speed 1, keeping the stated time.",
+          "timeSec": 420,
           "temperature": 100,
           "speed": "1",
           "reverse": true,
@@ -22371,6 +22239,11 @@
               "code": "post_process_fix",
               "severity": "info",
               "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Combined the continued simmer step after blending into one step."
             }
           ],
           "subSteps": [
@@ -22387,33 +22260,6 @@
         },
         {
           "stepIndex": 5,
-          "techniqueId": "simmer",
-          "timeSec": 420,
-          "temperature": 100,
-          "speed": "1",
-          "reverse": true,
-          "ingredientRefs": [
-            6,
-            9,
-            4,
-            5
-          ],
-          "sourceStepIndexes": [
-            7
-          ],
-          "text": "Add the remaining chopped broccoli florets, cook for 7 min until bright green and tender. Stir in 113 g grated sharp cheddar cheese until melted, then add more cheese, 6.9 g salt, and black pepper to taste.",
-          "note": "Cooking in the pot is a simmer step at 100 °C, reverse, speed 1, keeping the stated time.",
-          "cleaningNote": "No need to clean the bowl",
-          "flags": [
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            }
-          ]
-        },
-        {
-          "stepIndex": 6,
           "techniqueId": "manual_offmachine",
           "ingredientRefs": [
             9,
@@ -22540,14 +22386,18 @@
           "stepIndex": 4,
           "techniqueId": "simmer",
           "ingredientRefs": [
-            6
+            4,
+            5,
+            6,
+            9
           ],
           "sourceStepIndexes": [
-            6
+            6,
+            7
           ],
-          "text": "Add half of the chopped broccoli florets to the bowl, stir, cook for 5 min until bright green. Blend the mixture in the Thermomix 30 sec, gradually increasing to speed 8, until completely smooth. Return the purée to the bowl. Keep the measuring cup on.",
-          "note": "Cook the florets in the pot at 100 °C, reverse, speed 1, then blend smooth in Blend mode.",
-          "timeSec": 300,
+          "text": "Add half of the chopped broccoli florets to the bowl, stir, cook for 5 min until bright green. Blend the mixture in the Thermomix 30 sec, gradually increasing to speed 8, until completely smooth. Return the purée to the bowl. Keep the measuring cup on. Add the remaining chopped broccoli florets, cook for 7 min until bright green and tender. Stir in 113 g grated sharp cheddar cheese until melted, then add more cheese, 6.9 g salt, and black pepper to taste.",
+          "note": "Cook the florets in the pot at 100 °C, reverse, speed 1, then blend smooth in Blend mode. Cooking in the pot is a simmer step at 100 °C, reverse, speed 1, keeping the stated time.",
+          "timeSec": 420,
           "temperature": 100,
           "speed": "1",
           "reverse": true,
@@ -22567,6 +22417,11 @@
               "code": "post_process_fix",
               "severity": "info",
               "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
+            },
+            {
+              "code": "post_process_fix",
+              "severity": "info",
+              "message": "Combined the continued simmer step after blending into one step."
             }
           ],
           "subSteps": [
@@ -22583,33 +22438,6 @@
         },
         {
           "stepIndex": 5,
-          "techniqueId": "simmer",
-          "timeSec": 420,
-          "temperature": 100,
-          "speed": "1",
-          "reverse": true,
-          "ingredientRefs": [
-            6,
-            9,
-            4,
-            5
-          ],
-          "sourceStepIndexes": [
-            7
-          ],
-          "text": "Add the remaining chopped broccoli florets, cook for 7 min until bright green and tender. Stir in 113 g grated sharp cheddar cheese until melted, then add more cheese, 6.9 g salt, and black pepper to taste.",
-          "note": "Cooking in the pot is a simmer step at 100 °C, reverse, speed 1, keeping the stated time.",
-          "cleaningNote": "No need to clean the bowl",
-          "flags": [
-            {
-              "code": "post_process_fix",
-              "severity": "info",
-              "message": "Rewrote stovetop wording and aligned step text times/settings with the Thermomix."
-            }
-          ]
-        },
-        {
-          "stepIndex": 6,
           "techniqueId": "manual_offmachine",
           "ingredientRefs": [
             9,

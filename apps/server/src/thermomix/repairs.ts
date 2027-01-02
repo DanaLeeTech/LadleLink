@@ -1987,10 +1987,20 @@ function parseTimeToken(token: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-function timeMentionsIn(
-  text: string
-): Array<{ start: number; end: number; values: number[]; ignored?: boolean }> {
-  const mentions: Array<{ start: number; end: number; values: number[]; ignored?: boolean }> = [];
+function timeMentionsIn(text: string): Array<{
+  start: number;
+  end: number;
+  values: number[];
+  ignored?: boolean;
+  perBatch?: boolean;
+}> {
+  const mentions: Array<{
+    start: number;
+    end: number;
+    values: number[];
+    ignored?: boolean;
+    perBatch?: boolean;
+  }> = [];
   const covered: Array<[number, number]> = [];
   // Burst counts such as "4 x 30 sec" refer to the full settings time.
   for (const match of text.matchAll(
@@ -2020,13 +2030,38 @@ function timeMentionsIn(
     if (!values.length) continue;
     const before = text.slice(Math.max(0, start - 35), start).toLowerCase();
     const after = text.slice(end, end + 25).toLowerCase();
-    const ignored =
-      /\b(?:watch(?:ing)?|knead(?:ing)?|rest(?:ing)?|stand(?:ing)?|rise|rising|prove|proving|proof|chill\w*|cool\w*|freez\w*|marinat\w*|wait(?:ing)?|every|each|set aside|leave)\b/.test(
-        before
-      ) ||
-      /^\s*(?:of\s+)?(?:bursts?|each|every|intervals?)\b/.test(after) ||
-      /\b(?:bursts?)\s*$/i.test(before);
-    mentions.push({ start, end, values, ...(ignored ? { ignored: true } : {}) });
+    const perBatch =
+      /^\s*(?:per|a|each|for\s+each)\s+batch\b/i.test(after) ||
+      /\b(?:each|per|every)\s+batch(?:\s+for)?\s*$/i.test(before);
+    const sentenceStart = Math.max(
+      text.lastIndexOf(".", start - 1),
+      text.lastIndexOf("!", start - 1),
+      text.lastIndexOf("?", start - 1)
+    );
+    const sentenceTail = text.slice(end);
+    const sentenceEnd = /[.!?]/.exec(sentenceTail);
+    const sentence = text
+      .slice(sentenceStart + 1, end + (sentenceEnd?.index ?? sentenceTail.length))
+      .toLowerCase();
+    const offMachineTime =
+      /\b(?:bake|bakes|baking|baked|oven|roast|roasts|roasting|roasted|grill|grills|grilling|grilled)\b/.test(
+        sentence
+      );
+    const ignored = perBatch
+      ? false
+      : offMachineTime ||
+        /\b(?:watch(?:ing)?|knead(?:ing)?|rest(?:ing)?|stand(?:ing)?|rise|rising|prove|proving|proof|chill\w*|cool\w*|freez\w*|marinat\w*|wait(?:ing)?|every|each|set aside|leave)\b/.test(
+          before
+        ) ||
+        /^\s*(?:of\s+)?(?:bursts?|each|every|intervals?)\b/.test(after) ||
+        /\b(?:bursts?)\s*$/i.test(before);
+    mentions.push({
+      start,
+      end,
+      values,
+      ...(ignored ? { ignored: true } : {}),
+      ...(perBatch ? { perBatch: true } : {}),
+    });
   }
   mentions.sort((a, b) => a.start - b.start);
   const combined: typeof mentions = [];
@@ -2049,6 +2084,7 @@ function timeMentionsIn(
         end: next.end,
         values: [current.values[0]! + next.values[0]!],
         ...(current.ignored && next.ignored ? { ignored: true } : {}),
+        ...(current.perBatch || next.perBatch ? { perBatch: true } : {}),
       });
       i += 1;
       continue;
@@ -2100,11 +2136,11 @@ function replaceTimeToSettings(text: string, settingsTimes: number[]): string {
       const endMatch = /[.!?]/.exec(after);
       const sentenceEnd = mention.end + (endMatch ? endMatch.index! : after.length);
       const sentence = text.slice(sentenceStart, sentenceEnd).toLowerCase();
-      return /\b(?:cook|simmer|bake|roast|fry|saut[eé]|steam|heat|boil|grill|knead|whip|beat|mix|blend|chop|pulse|stir|thicken|reduce|caramel|melt)/i.test(
+      return /\b(?:cook|simmer|bake|roast|fry|saut[eé]|sear|brown|steam|heat|boil|grill|knead|whip|beat|mix|blend|chop|pulse|stir|thicken|reduce|caramel|melt)/i.test(
         sentence
       );
     };
-    const actionable = singles.filter(sentenceHasAction);
+    const actionable = singles.filter((mention) => mention.perBatch || sentenceHasAction(mention));
     if (!actionable.length) return text;
     candidate = actionable.reduce((best, mention) => {
       const distance = Math.abs(mention.values[0]! - mainSeconds);
@@ -2250,7 +2286,7 @@ function cleanNativeWording(
   );
   result = result.replace(/\bremove\s+from\s+Thermomix\b/gi, "remove from the bowl");
   result = result.replace(
-    /\b(?:a\s+)?(?:large\s+|small\s+|heavy\s+(?:based\s+)?|deep\s+)?(?:dutch\s+oven\s+or\s+(?:soup\s+|cooking\s+)?pot|dutch\s+oven|soup\s+pot|cooking\s+pot|stock\s+pot|saucepan|sauce\s+pan|frying\s+pan|fry\s+pan|skillet|wok|pot)\b/gi,
+    /\b(?:a\s+)?(?:large\s+|small\s+|heavy\s+(?:based\s+)?|deep\s+)?(?:dutch\s+oven\s+or\s+(?:soup\s+|cooking\s+)?pot|dutch\s+oven|soup\s+pot|cooking\s+pot|stock\s+pot|saucepan|sauce\s+pan|frying\s+pan|fry\s+pan|skillet|wok|pans?|pot)\b/gi,
     "bowl"
   );
   result = result.replace(/\bstovetop\b|\bstove\b|\bhob\b/gi, "Thermomix");
@@ -2263,6 +2299,8 @@ function cleanNativeWording(
   result = result.replace(/\bmicrowave\b/gi, /chocolate/i.test(result) ? "Melt" : "Heat");
   result = result.replace(/\bin a bowl\b/gi, "in the bowl");
   result = result.replace(/\bin bowl\b/gi, "in the bowl");
+  result = result.replace(/\binto bowl\b/gi, "into the bowl");
+  result = result.replace(/\bonto bowl\b/gi, "onto the bowl");
   result = result.replace(/\bto a Thermomix\b/gi, "to the Thermomix");
   result = result.replace(/\bwith a Thermomix\b/gi, "with the Thermomix");
   result = result.replace(/\ba Thermomix\b/gi, "the Thermomix");
@@ -2350,7 +2388,8 @@ export function detectNonThermomixText(
     > & { techniqueId?: string | null } = step
   ) => {
     if (!text.trim()) return;
-    if (STOVETOP_WORDING.test(text)) {
+    const offMachineStep = step.techniqueId === "manual_offmachine";
+    if (!offMachineStep && STOVETOP_WORDING.test(text)) {
       if (
         !/\b(?:stand blender|stick blender|blender|in batches)\b/i.test(text) &&
         GENUINE_EQUIPMENT_EXCEPTION.test(text)
@@ -2506,10 +2545,11 @@ export function repairThermomixNativeText(
     let text = step.text ?? "";
     if (text) {
       const genuineException =
-        GENUINE_EQUIPMENT_EXCEPTION.test(text) &&
-        !/\b(?:pot|saucepan|skillet|stovetop|hob|remove\s+from\s+heat|stand\s+blender|stick\s+blender|in\s+batches)\b/i.test(
-          text
-        );
+        step.techniqueId === "manual_offmachine" ||
+        (GENUINE_EQUIPMENT_EXCEPTION.test(text) &&
+          !/\b(?:pot|saucepan|skillet|stovetop|hob|remove\s+from\s+heat|stand\s+blender|stick\s+blender|in\s+batches)\b/i.test(
+            text
+          ));
       if (!genuineException) {
         const issue = beforeIssues.some(
           (item) => item.stepIndex === step.stepIndex && item.scope === "step"
@@ -5014,6 +5054,112 @@ export function repairIngredientUsage(
   return { steps: result, issues };
 }
 
+function stepHasBlendAction(step: ThermomixStepSetting): boolean {
+  if (
+    step.techniqueId === "blend_smooth" ||
+    step.techniqueId === "puree" ||
+    step.mode === "blend"
+  ) {
+    return true;
+  }
+  return (step.subSteps ?? []).some(
+    (sub) =>
+      sub.techniqueId === "blend_smooth" || sub.techniqueId === "puree" || sub.mode === "blend"
+  );
+}
+
+/** Keep a blend step with the continued same-bowl cook that follows it. */
+function mergeContinuedBlendSteps(steps: ThermomixStepSetting[]): ThermomixStepSetting[] {
+  const out: ThermomixStepSetting[] = [];
+  let changed = false;
+  for (let i = 0; i < steps.length; i += 1) {
+    const current = steps[i]!;
+    const next = steps[i + 1];
+    if (!next || current.reordered || next.reordered || !stepHasBlendAction(current)) {
+      out.push(current);
+      continue;
+    }
+    const technique = String(current.techniqueId ?? "");
+    const times = [current.timeSec, next.timeSec].filter(
+      (value): value is number => typeof value === "number" && value > 0
+    );
+    const sameSettings =
+      technique !== "" &&
+      technique !== "manual_offmachine" &&
+      technique === String(next.techniqueId ?? "") &&
+      current.temperature === next.temperature &&
+      String(current.speed ?? "") === String(next.speed ?? "") &&
+      Boolean(current.reverse) === Boolean(next.reverse) &&
+      (current.mode ?? null) === (next.mode ?? null) &&
+      times.length === 2;
+    const currentSources = thermomixSourceStepIndexes(current);
+    const nextSources = thermomixSourceStepIndexes(next);
+    const consecutive =
+      currentSources.length > 0 &&
+      nextSources.length > 0 &&
+      Math.min(...nextSources) === Math.max(...currentSources) + 1;
+    if (!sameSettings || !consecutive) {
+      out.push(current);
+      continue;
+    }
+    const flags = [...(current.flags ?? []), ...(next.flags ?? [])].filter(
+      (flag, index, list) =>
+        list.findIndex((item) => item.code === flag.code && item.message === flag.message) === index
+    );
+    const subSteps = [...(current.subSteps ?? [])];
+    for (const sub of next.subSteps ?? []) {
+      if (
+        !subSteps.some(
+          (existing) =>
+            existing.techniqueId === sub.techniqueId &&
+            existing.text === sub.text &&
+            existing.timeSec === sub.timeSec
+        )
+      ) {
+        subSteps.push(sub);
+      }
+    }
+    const notes = [current.note, next.note]
+      .map((note) => note?.trim())
+      .filter((note, index, list): note is string => Boolean(note) && list.indexOf(note) === index);
+    const firstText = (current.text ?? "").trim();
+    const secondText = (next.text ?? "").trim();
+    const text =
+      firstText && secondText
+        ? `${firstText}${/[.!?]$/.test(firstText) ? "" : "."} ${secondText}`
+        : firstText || secondText;
+    const merged: ThermomixStepSetting = {
+      ...current,
+      text,
+      timeSec: Math.max(...times),
+      ingredientRefs: [
+        ...new Set([...(current.ingredientRefs ?? []), ...(next.ingredientRefs ?? [])]),
+      ].sort((a, b) => a - b),
+      sourceStepIndexes: [...new Set([...currentSources, ...nextSources])].sort((a, b) => a - b),
+      flags,
+    };
+    if (subSteps.length) merged.subSteps = subSteps;
+    else delete merged.subSteps;
+    if (notes.length) merged.note = notes.join(" ");
+    else delete merged.note;
+    const cleaningNote = current.cleaningNote ?? next.cleaningNote;
+    if (cleaningNote) merged.cleaningNote = cleaningNote;
+    else delete merged.cleaningNote;
+    const varomaSuggestion = current.varomaSuggestion ?? next.varomaSuggestion;
+    if (varomaSuggestion) merged.varomaSuggestion = varomaSuggestion;
+    else delete merged.varomaSuggestion;
+    out.push(
+      addInfoFlag(
+        merged,
+        `Combined the continued ${technique.replace(/_/g, " ")} step after blending into one step.`
+      )
+    );
+    i += 1;
+    changed = true;
+  }
+  return changed ? renumberSteps(out) : steps;
+}
+
 export function applyDeterministicRepairs(
   model: ThermomixModel,
   recipe: RecipeLike,
@@ -5208,6 +5354,7 @@ export function applyDeterministicRepairs(
     return cleaned === text ? step : { ...step, text: cleaned };
   });
   steps = steps.map((step) => carryBlendSettingsIntoText(step));
+  steps = mergeContinuedBlendSteps(steps);
   // Keep the source rest range (e.g. 40–50 min) on rests between stretch-and-fold sets.
   steps = steps.map((step) => {
     const text = step.text ?? "";
