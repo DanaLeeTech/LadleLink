@@ -3414,7 +3414,7 @@ html {
 /* WAN-51: compact, consistent Settings page */
 .settings-tabs {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.35rem;
   max-width: 34rem;
   margin: 0.75rem 0 0.25rem;
@@ -3424,9 +3424,11 @@ html {
 .settings-tab {
   appearance: none;
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
   min-height: 44px;
+  white-space: nowrap;
   padding: 0.4rem 0.9rem;
   border: 1px solid var(--control-border);
   border-bottom-width: 1px;
@@ -3455,6 +3457,17 @@ html {
   outline-offset: 2px;
   position: relative;
   z-index: 1;
+}
+@media (max-width: 480px) {
+  .settings-tabs {
+    gap: 0.15rem;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 4px 0.5rem;
+  }
+  .settings-tab {
+    padding-inline: 0.4rem;
+  }
 }
 .settings-tabpanel[hidden] {
   display: none;

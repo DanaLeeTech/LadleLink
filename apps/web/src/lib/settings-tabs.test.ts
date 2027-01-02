@@ -161,4 +161,13 @@ describe("settings tabs", () => {
     assert.match(css, /\.settings-tab:focus-visible\s*\{[^}]*outline: 2px solid/);
     assert.match(css, /\.settings-tab\[aria-selected="true"\]/);
   });
+
+  it("keeps the tab row on one line with horizontal scroll on narrow screens", () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const css = readFileSync(join(here, "../styles.css"), "utf8");
+    assert.match(css, /\.settings-tabs\s*\{[^}]*flex-wrap: nowrap;/);
+    assert.match(css, /\.settings-tab\s*\{[^}]*flex: 0 0 auto;[^}]*white-space: nowrap;/);
+    assert.match(css, /@media \(max-width: 480px\) \{\s*\.settings-tabs \{[^}]*overflow-x: auto;/);
+    assert.match(css, /\.settings-tab \{\s*padding-inline: 0\.4rem;/);
+  });
 });
